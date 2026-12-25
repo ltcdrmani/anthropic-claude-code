@@ -425,19 +425,29 @@ const dayPlan = day => { const d=difficulty(day), w=WEATHER[weatherOn(day)]; if(
 /* ---- Cozy Rush: serve this many in a row without burning, binning or losing anyone. ---- */
 const RUSH = { need:3, seconds:20, tipTimes:2, pour:.7 };
 
-/* ---- Daily sticky note. needs: only offered when possible that day. done / failed get the day's stats.
-   atEnd: true = judged when the café closes. ---- */
-const NOTES = [
-  { text:'No burnt cookies today!', needs:q=>q.some(g=>g.items.some(i=>/gingerbread|megacookies/.test(i.id))), failed:s=>s.burntCookies>0, atEnd:true },
-  { text:'Serve Mani before his call drops!', needs:q=>q.some(g=>g.vip?.call), done:s=>s.onCall>0, failed:s=>s.callDropped>0 },
-  { text:'Nobody leaves hungry today!', failed:s=>s.lost>0, atEnd:true },
-  { text:'Start a Cozy Rush!', done:s=>s.rushes>0 },
-  { text:'Keep the bin empty today!', failed:s=>s.trashed>0, atEnd:true },
-  { text:'Serve someone in under 8 seconds!', done:s=>s.fastest!==null&&s.fastest<8 },
-  { text:'Serve 3 hot drinks!', needs:q=>q.filter(g=>g.items.some(i=>HOT_DRINKS.includes(i.id))).length>=3, done:s=>s.drinks>=3 },
-  { text:'Slip Dino a secret snack!', needs:q=>q.some(g=>g.dino), done:s=>s.dino>0 },
-];
-const noteReward = day => Math.min(20+day*2,50);
+/* ---- Daily sticky note. Four levels: days 1-3, 4-7, 8-11, then 12 and later. by(a,b,c,d) picks the number for the level.
+   needs: only offered when possible that day. goal + count: how many, and how many so far. failed: lost for good.
+   atEnd: true = judged when the café closes. guests = how many are coming today. ---- */
+const noteLevel = day => day<4?0:day<8?1:day<12?2:3;
+const notesFor = (day,queue) => { const L=noteLevel(day), by=(...v)=>v[L], guests=queue.length;
+  const drinkers=queue.filter(g=>g.items.some(i=>HOT_DRINKS.includes(i.id))).length;
+  const quick=by(1,2,3,4), secs=by(8,8,7,6), drinks=by(3,4,6,8), stars=Math.ceil(guests*by(.4,.5,.6,.7)), row=by(3,5,7,9), callLeft=by(0,5,9,12), snack=by(0,14,10,7);
+  return [
+    { id:'burn',  text:by('No burnt cookies today!','Burn nothing today!','Burn nothing and bin nothing!','A perfect day: nobody lost, nothing burnt or binned!'),
+      needs:q=>L>0||q.some(g=>g.items.some(i=>/gingerbread|megacookies/.test(i.id))),
+      failed:s=>L===0?s.burntCookies>0:s.burnt>0||L>1&&s.trashed>0||L>2&&s.lost>0, atEnd:true },
+    { id:'call',  text:L?`Serve Mani with ${callLeft} seconds left on his call!`:'Serve Mani before his call drops!', needs:q=>q.some(g=>g.vip?.call),
+      goal:1, count:s=>s.callLeft>=callLeft&&s.onCall?1:0, failed:s=>s.callDropped>0||s.onCall>0&&s.callLeft<callLeft },
+    { id:'lost',  text:by('Nobody leaves hungry today!','Nobody leaves hungry, nothing burnt!','Every guest gives 4 stars or more!','Every guest gives 4 stars, nothing burnt!'),
+      failed:s=>s.lost>0||(L===1||L===3)&&s.burnt>0||L>1&&s.reviews.some(x=>x.stars<4), atEnd:true },
+    { id:'rush',  text:L?`Serve ${row} in a row without a mistake!`:'Start a Cozy Rush!', needs:()=>guests>=row+1, goal:row, count:s=>s.longest },
+    { id:'stars', text:`Earn ${stars} five-star reviews!`, goal:stars, count:s=>s.reviews.filter(x=>x.stars===5).length },
+    { id:'fast',  text:quick>1?`Serve ${quick} guests in under ${secs} seconds each!`:`Serve someone in under ${secs} seconds!`, goal:quick, count:s=>s.times.filter(t=>t<secs).length },
+    { id:'drink', text:`Serve ${drinks} hot drink orders!`, needs:()=>drinkers>=drinks, goal:drinks, count:s=>s.drinks },
+    { id:'dino',  text:L?`Feed Dino within ${snack} seconds of him peeking!`:'Slip Dino a secret snack!', needs:q=>q.some(g=>g.dino),
+      goal:1, count:s=>s.dino&&(!L||s.dinoTime<=snack)?1:0, failed:s=>s.dinoGone>0||s.dino>0&&L>0&&s.dinoTime>snack },
+  ].filter(n=>!n.needs||n.needs(queue)); };
+const noteReward = day => Math.min(20+day*2,40)+noteLevel(day)*5;
 
 /* ---- Your own PNGs. Set a key to a path or data: URI and it replaces the drawing everywhere.
    Guests:   guest.vihaan guest.suji guest.mani guest.bear guest.fox ...   (about 400 x 430)
@@ -954,7 +964,7 @@ const burnTime=()=>G.cfg.burnAfter+4*lvl('warmer');
 
 const G={ owned:{}, streak:0, rush:0, note:null, dino:null, inflight:0, flight:{}, dawn:0, phase:'title', paused:false, day:1, coins:0, guests:[], queue:[], plates:[null,null,null,null], sel:-1, st:{}, stats:null, cfg:null,
   mega:null, megaMode:true, clock:0, spawnIn:0, uid:0, endIn:0 };
-const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[],reviews:[],best:0,rushes:0,drinks:0,dino:0,onCall:0,callDropped:0,burntCookies:0,bonus:0});
+const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[],reviews:[],best:0,rushes:0,drinks:0,dino:0,dinoTime:0,dinoGone:0,onCall:0,callLeft:0,times:[],run:0,longest:0,callDropped:0,burntCookies:0,bonus:0});
 
 function save(day=G.day){ try{localStorage.setItem(SAVE,JSON.stringify({day,coins:G.coins,owned:G.owned}))}catch(e){} }
 function load(){ try{const s=JSON.parse(localStorage.getItem(SAVE)); return s&&Number.isInteger(s.day)&&s.day>0&&Number.isFinite(s.coins)?s:null}catch(e){return null} }
@@ -964,7 +974,7 @@ function loadOwned(o){ const out={}; for(const w of [...STORE.recipes,...STORE.t
 function startDay(){
   G.cfg=dayPlan(G.day); G.dawn=G.coins; G.streak=0; G.rush=0; G.dino=null; G.inflight=0; G.flight={}; G.stats=freshStats(); G.guests=[]; G.plates=Array(plateCount()).fill(null); G.sel=-1; G.mega=null; G.clock=0; G.spawnIn=3; G.endIn=0;
   G.st={oven0:null,oven1:null,pot:null,griddle:null}; tapList().forEach(t=>G.st[t]=null);
-  G.queue=makeQueue(); G.total=G.queue.length; const can=NOTES.filter(n=>n!==G.note?.def&&(!n.needs||n.needs(G.queue))); G.note={def:rnd(can),state:'open',pay:noteReward(G.day)}; G.phase='play'; G.paused=false; overlay.innerHTML='';
+  G.queue=makeQueue(); G.total=G.queue.length; const can=notesFor(G.day,G.queue).filter(n=>n.id!==G.note?.def.id); G.note={def:rnd(can),state:'open',pay:noteReward(G.day)}; G.phase='play'; G.paused=false; overlay.innerHTML='';
   build(); showMorning(true); Sound.mix(); hint(G.day===1?'Doors open! Check each bubble, make the food, then tap the food to serve it.':`Day ${G.day}. Doors open!`,4);
 }
 const vipsOn=day=>Array.from({length:Math.min(dayPlan(day).vips,VIP_FAMILY.length)},(_,k)=>VIP_FAMILY[(day-1+k)%VIP_FAMILY.length]);
@@ -1002,7 +1012,7 @@ function tick(dt){
   G.clock+=dt;
   if(G.noteTime>0){ G.noteTime-=dt; if(G.noteTime<=0) showMorning(false); }
   if(G.rush>0){ G.rush-=dt; if(G.rush<=0){ G.rush=0; G.streak=0; renderStreak(); } }
-  if(G.dino){ G.dino.t-=dt; if(G.dino.t<=0) endDino(); }
+  if(G.dino){ G.dino.t-=dt; if(G.dino.t<=0){ G.stats.dinoGone++; endDino(); } }
   checkNote();
   // arrivals
   G.spawnIn-=dt; const here=G.guests.filter(g=>g.state!=='leaving').length;
@@ -1032,7 +1042,7 @@ function tick(dt){
 }
 const review=(g,stars)=>G.stats.reviews.push({sprite:g.sprite,name:g.vip?g.vip.name:REVIEWERS[g.sprite]||'A guest',food:FOODS[g.items[0].id].name,vip:!!g.vip,stars});
 function loseGuest(g){ G.stats.lost++; review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,'Too slow!'); }
-function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } if(G.dino?.uid===g.uid) endDino(); renderHud(); }
+function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } if(G.dino?.uid===g.uid){ G.stats.dinoGone++; endDino(); } renderHud(); }
 
 function put(food,top=null){ const i=G.plates.findIndex(p=>!p); if(i<0) return false; G.plates[i]={id:food,top,fresh:true,n:++G.uid}; G.sel=i; renderPlates(); return true; }
 function collect(id,quiet){ const s=G.st[id]; if(put(s.food)){ G.st[id]=null; if(isTap(id)&&G.plates.filter(p=>p&&isTap(p.id)).length>1) Sound.clink(); else Sound.plop(); renderStation(id); return true; } if(!quiet){ Sound.nope(); } hint('All your plates are full. Serve one or bin one.'); return false; }
@@ -1060,16 +1070,16 @@ function toss(el,box,g){              // the dish slides across the counter to t
   const dx=(g.slot+.3)*lay.slotW-X-W/2+40, dy=lay.D-30-Y-h/2; c.animate([{transform:'none',opacity:1},{transform:`translate(${dx*.5}px,${dy*.5-46}px) scale(1.080)`,opacity:1,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.6)`,opacity:.2}],{duration:380,easing:'ease-in-out'}).onfinish=()=>c.remove(); setTimeout(()=>c.remove(),600); }
 
 /* ---- streaks, Cozy Rush, sticky note, dino, coins in flight ---- */
-function addStreak(){ const s=G.stats; G.streak++; s.best=Math.max(s.best,G.streak);
+function addStreak(){ const s=G.stats; G.streak++; s.run++; s.longest=Math.max(s.longest,s.run); s.best=Math.max(s.best,G.streak);
   if(G.rush<=0&&G.streak>=RUSH.need){ G.rush=RUSH.seconds; s.rushes++; setTimeout(()=>Sound.rush(),260); hint('Cozy Rush! Double tips and faster drinks!',3.2); } renderStreak(); }
-function breakStreak(){ G.streak=0; G.rush=0; renderStreak(); }
+function breakStreak(){ G.stats.run=0; G.streak=0; G.rush=0; renderStreak(); }
 function checkNote(end){ const n=G.note, s=G.stats; if(!n||n.state!=='open') return;
   if(n.def.failed?.(s)) n.state='missed';
-  else if(n.def.done?.(s)||(end&&n.def.atEnd)){ n.state='done'; G.coins+=n.pay; s.coins+=n.pay; s.bonus+=n.pay;
+  else if(n.def.goal&&n.def.count(s)>=n.def.goal||(end&&n.def.atEnd)){ n.state='done'; G.coins+=n.pay; s.coins+=n.pay; s.bonus+=n.pay;
     if(!end){ const r=lay.note; flyCoins(r.x+r.w/2,r.y,[[n.pay,'+'+n.pay]]); setTimeout(()=>Sound.note3(),350); hint('Sticky note done! +'+n.pay+' coins'); } }
   else if(end) n.state='missed'; else return;
   renderNote(); }
-function feedDino(){ const d=G.dino, g=G.guests.find(g=>g.uid===d.uid); G.coins+=d.tip; G.stats.coins+=d.tip; G.stats.tips+=d.tip; G.stats.dino++; Sound.squeak(true);
+function feedDino(){ const d=G.dino, g=G.guests.find(g=>g.uid===d.uid); G.coins+=d.tip; G.stats.coins+=d.tip; G.stats.tips+=d.tip; G.stats.dino++; G.stats.dinoTime=g.vip.dino.seconds-d.t; Sound.squeak(true);
   flyCoins((g.slot+.8)*lay.slotW,lay.D+20,[[d.tip,'+'+d.tip]]); hint('Rawr! Dino left a secret tip.'); endDino(); }
 function endDino(){ G.dino=null; renderDino(); }
 function bounce(){ if(!matchMedia('(prefers-reduced-motion:reduce)').matches) $('#view').animate([{transform:'none'},{transform:'translateY(6px) scale(1.004)'},{transform:'translateY(-2px)'},{transform:'none'}],{duration:190,easing:'ease-out'}); }
@@ -1133,7 +1143,7 @@ function finish(g){
   const tip=Math.round(full*.5*g.left/g.max*(1+.25*lvl('tipjar'))*times)+(g.treat?v.healthy.bonus:0)+(w?.tipBonus||0);
   G.coins+=base+tip; st.coins+=base+tip; st.tips+=tip; st.served++; review(g,reviewStars(g.left/g.max)); st.fastest=st.fastest===null?time:Math.min(st.fastest,time);
   if(g.items.some(o=>HOT_DRINKS.includes(o.id)||o.id==='megacocoa')) st.drinks++;
-  if(onCall) st.onCall++;
+  st.times.push(time); if(onCall){ st.onCall++; st.callLeft=g.call; }
   if(v){ const rec=st.vips.find(x=>x.v===v); rec.happy=true; if(onCall) rec.quotes=v.call.quotes; if(g.treat) rec.quotes=v.healthy.quotes; }
   g.happy=true; Sound.serve(G.rush>0); flyCoins((g.slot+.5)*lay.slotW,lay.D+20,[[base,'+'+base],[tip,'+'+tip+' tip']]);
   addStreak();
@@ -1228,7 +1238,7 @@ function renderStreak(){ const e=$('#streak'); if(!e) return; const on=G.rush>0;
 function renderNote(){ const e=$('#note'), n=G.note; if(!e) return; e.style.visibility=n&&G.phase!=='title'?'':'hidden'; if(!n) return;
   e.className=n.state; e.setAttribute('aria-label',`Sticky note: ${n.def.text} ${n.state==='open'?'':n.state}`); e.innerHTML=`<span>Secret<br>note</span><b>${n.state==='done'?ICON.tick:n.state==='missed'?'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#9c2b26" stroke-width="4" stroke-linecap="round"/></svg>':ICON.star}</b>`; }
 function showMorning(on,noteOnly){ const e=$('#morning'), w=G.cfg?.weather, n=G.note; if(!e) return; e.hidden=!on; G.noteTime=on?(noteOnly?4:6):0; if(!on) return;
-  e.innerHTML=(w&&!noteOnly?`<span class="banner ${weatherOn(G.day)}">${ICON[weatherOn(G.day)]}<b>${w.name}</b><small>${w.text}</small></span>`:'')+`<span class="big"><small>Today’s secret challenge</small><b>${n.def.text}</b><small>${n.state==='open'?`Worth ${n.pay} bonus coins`:n.state==='done'?`Done! +${n.pay} coins`:'Missed. Try the next one!'}</small></span>`; }
+  e.innerHTML=(w&&!noteOnly?`<span class="banner ${weatherOn(G.day)}">${ICON[weatherOn(G.day)]}<b>${w.name}</b><small>${w.text}</small></span>`:'')+`<span class="big"><small>Today’s secret challenge</small><b>${n.def.text}</b><small>${n.state==='open'?`${n.def.goal>1?`${Math.min(n.def.count(G.stats),n.def.goal)} of ${n.def.goal} so far. `:''}Worth ${n.pay} bonus coins`:n.state==='done'?`Done! +${n.pay} coins`:'Missed. Try the next one!'}</small></span>`; }
 function renderDino(){ const e=$('#dino'), d=G.dino; if(!e) return; G.guests.forEach(g=>g.el.dataset.dino=d?.uid===g.uid?'1':''); const g=d&&G.guests.find(g=>g.uid===d.uid); e.hidden=!g; if(!g) return;
   e.style.cssText=pos(g.dinoBox); e.className=d.sel?'sel':''; e.setAttribute('aria-label','Dino wants a tiny bit of '+TOPPINGS[d.top]); e.innerHTML=`<span>${sprite('top.'+d.top)}</span>`; }
 function flyCoins(x,y,list){ const flight=G.flight, still=matchMedia('(prefers-reduced-motion:reduce)').matches, bx=44, by=lay.hud/2;
@@ -1276,7 +1286,7 @@ function endDay(){
     <blockquote><figure><span class="face" data-mood="${v.happy?'happy':'sad'}">${sprite(v.v.sprite)}</span><figcaption>VIP guest<b>${v.v.name}</b>${v.v.role}</figcaption></figure><span>${quote}${also?`<span class="also">Also at the counter: ${also}</span>`:''}</span></blockquote>
     ${reviews}
     <div class="stats"><div><b>${s.coins}</b>Coins Earned</div><div><b>${s.served}</b>Guests Served</div><div><b>${wasted+s.lost}</b>Mistakes Made</div></div>
-    <p class="small">Tips ${s.tips} · Lost guests ${s.lost} · Burnt ${s.burnt} · Binned ${s.trashed} · Fastest order ${s.fastest===null?'none':s.fastest.toFixed(1)+'s'} · Best streak ${s.best}</p><p class="small">Sticky note: “${G.note.def.text}” ${G.note.state==='done'?`<b>Done, +${G.note.pay} coins</b>`:'Missed'}</p>
+    <p class="small">Tips ${s.tips} · Lost guests ${s.lost} · Burnt ${s.burnt} · Binned ${s.trashed} · Fastest order ${s.fastest===null?'none':s.fastest.toFixed(1)+'s'} · Best streak ${s.longest}</p><p class="small">Sticky note: “${G.note.def.text}” ${G.note.state==='done'?`<b>Done, +${G.note.pay} coins</b>`:'Missed'}</p>
     <div class="acts"><button class="go" data-act="next">Start Next Day</button><button class="go shop" data-act="store">Visit the store (${G.coins} coins)</button></div></div></div></section></div>`;
 }
 const toggleHtml=()=>`<div class="tog"><button data-act="music" aria-pressed="${Sound.on&&Sound.musicOn}">Music<b>${Sound.on&&Sound.musicOn?'On':'Off'}</b></button><button data-act="effects" aria-pressed="${Sound.on&&Sound.fxOn}">Sounds<b>${Sound.on&&Sound.fxOn?'On':'Off'}</b></button></div>`;
