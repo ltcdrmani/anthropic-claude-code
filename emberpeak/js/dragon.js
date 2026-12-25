@@ -15,7 +15,7 @@ function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483
 let scaleTex;
 export function scales() {
   if (scaleTex) return scaleTex;
-  const S = 512, C = 16, r = rng(77), cv = new Uint8Array(S * S * 4), pts = [];
+  const S = 1024, C = 16, r = rng(77), cv = new Uint8Array(S * S * 4), pts = [];
   for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) pts.push([(i + (j % 2) * .5 + (r() - .5) * .34) / C, (j + .5 + (r() - .5) * .3) / C, r()]);
   const lat = [4, 8, 16].map(n => ({ n, v: Array.from({ length: n * n }, r) }));
   const noise = (x, y) => { let s = 0, a = .55; for (const { n, v } of lat) { const fx = x * n, fy = y * n, i = Math.floor(fx), j = Math.floor(fy), u = ss(0, 1, fx - i), w = ss(0, 1, fy - j), g = (a, b) => v[(a % n) + (b % n) * n]; s += a * lerp(lerp(g(i, j), g(i + 1, j), u), lerp(g(i, j + 1), g(i + 1, j + 1), u), w); a *= .5; } return s; };
@@ -31,7 +31,7 @@ export function scales() {
     cv[o] = clamp(h) * 255; cv[o + 1] = id * 255; cv[o + 2] = noise(u, v) * 255; cv[o + 3] = 255;
   }
   scaleTex = new THREE.DataTexture(cv, S, S); scaleTex.wrapS = scaleTex.wrapT = THREE.RepeatWrapping;
-  scaleTex.generateMipmaps = true; scaleTex.minFilter = THREE.LinearMipmapLinearFilter; scaleTex.magFilter = THREE.LinearFilter; scaleTex.anisotropy = 4; scaleTex.needsUpdate = true;
+  scaleTex.generateMipmaps = true; scaleTex.minFilter = THREE.LinearMipmapLinearFilter; scaleTex.magFilter = THREE.LinearFilter; scaleTex.anisotropy = 8; scaleTex.needsUpdate = true;
   return scaleTex;
 }
 
@@ -129,7 +129,7 @@ function wingMaterial(L) {
 const eyeTex = {};
 function eyeTexture(h) {
   if (eyeTex[h]) return eyeTex[h];
-  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), k = col(h), hex = '#' + k.getHexString(), r = rng(h + 5);
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.scale(2, 2); const k = col(h), hex = '#' + k.getHexString(), r = rng(h + 5);
   g.fillStyle = '#120a08'; g.fillRect(0, 0, 256, 256);
   const gr = g.createRadialGradient(128, 128, 8, 128, 128, 104); gr.addColorStop(0, '#fff6d8'); gr.addColorStop(.25, hex); gr.addColorStop(.8, '#' + k.clone().multiplyScalar(.4).getHexString()); gr.addColorStop(1, '#080404');
   g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 106, 0, 7); g.fill();
@@ -394,7 +394,7 @@ export class Dragon {
     this.mouth = new THREE.Object3D(); this.mouth.position.set(0, -.1 * hs, (g.hd.end + .12) * hs); this.b.head.add(this.mouth);
     if (type === 'divine') this.addHalo(hs);
     this.height = (p.J.head[1] + .4 * hs) * p.scale; this.radius = 1.55 * p.scale * (type === 'divine' ? 1.05 : 1); this.reach = p.J.head[2] * p.scale;
-    this.phase = Math.random() * 9; this.gait = 0; this.speed = 0; this.turn = 0; this.sprd = 0; this.jawT = 0; this.jaw = 0; this.act = null; this.dead = 0; this.guard = 0; this.flash = 0; this.charge = 0; this.lookY = 0; this.lookP = 0; this.battle = 0; this.air = 0; this.blink = 2;
+    this.phase = Math.random() * 9; this.gait = 0; this.speed = 0; this.turn = 0; this.sprd = 0; this.jawT = 0; this.jaw = 0; this.act = null; this.dead = 0; this.guard = 0; this.flash = 0; this.charge = 0; this.lookY = 0; this.lookP = 0; this.battle = 0; this.air = 0; this.wing = 0; this.effort = 0; this.blink = 2;
   }
   addHalo(hs) {
     const g = this.halo = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xffc040, metalness: 1, roughness: .15, emissive: 0xffb030, emissiveIntensity: 1.5 });
@@ -406,10 +406,10 @@ export class Dragon {
   play(name, dur = .6) { this.act = { name, t: 0, dur }; }
   tint(c, a) { this.mats[0].userData.u.uTint.value.set(c).multiplyScalar(a); }
 
-  update(dt, { speed = 0, turn = 0, battle = false, guard = false, dead = false, air = 0 } = {}) {
+  update(dt, { speed = 0, turn = 0, battle = false, guard = false, dead = false, air = 0, climb = 0 } = {}) {
     const k = (a, b, r) => a + (b - a) * (1 - Math.exp(-r * dt)), b = this.b, s = this.scale, T = this.phase += dt;
     this.speed = k(this.speed, speed, 8); this.turn = k(this.turn, clamp(turn, -1.2, 1.2), 5); this.battle = k(this.battle, battle ? 1 : 0, 4); this.guard = k(this.guard, guard ? 1 : 0, 12); this.dead = k(this.dead, dead ? 1 : 0, 3.2); this.air = k(this.air, air, 5);
-    this.flash = k(this.flash, 0, 9); for (const m of this.mats) if (m.userData.u?.uFlash) m.userData.u.uFlash.value = this.flash;
+    this.effort = k(this.effort, climb, 3); this.wing += dt * lerp(1.6, 3.2 + 4.4 * this.effort, this.air); this.flash = k(this.flash, 0, 9); for (const m of this.mats) if (m.userData.u?.uFlash) m.userData.u.uFlash.value = this.flash;
     const v = this.speed / s, run = clamp((v - 3.5) / 7), move = clamp(v / 1.6) * (1 - this.dead) * (1 - this.air); this.gait += dt * v * lerp(1.55, .95, run);
     let lunge = 0, rear = 0, jaw = .03 + .03 * Math.sin(T * 1.3), neck = 0, flap = 0, swipe = 0, charge = 0, recoil = 0;
     if (this.act) {
@@ -442,7 +442,7 @@ export class Dragon {
       if (S === 'R' && this.act?.name === 'claw') { b.fuR.rotation.x += swipe * -1.25; b.fuR.rotation.z -= Math.abs(swipe) * .25; b.flR.rotation.x += Math.min(0, swipe) * 1.2; b.ffR.rotation.x -= swipe * .5; }
       // wings: folded along the flank, opening for battle, flight, roars and guarding
       const open = clamp(Math.max(this.battle * .62, run * move * .3, G * .55, flap, this.air, recoil * .8) - D * .4 + .02 * Math.sin(T * 1.1)); if (S === 'L') this.sprd = k(this.sprd, open, 5);
-      const o = this.sprd, c = 1 - o, fa = lerp(1.6, 7.5, this.air), beat = Math.sin(T * fa) * lerp(.05 * o, .5, this.air) + Math.sin(T * 14) * flap * .1, lag = Math.sin(T * fa - .9) * lerp(.04, .34, this.air) * o;
+      const o = this.sprd, c = 1 - o, beat = Math.sin(this.wing) * lerp(.05 * o, .24 + .4 * this.effort, this.air) + Math.sin(T * 14) * flap * .1, lag = Math.sin(this.wing - .9) * lerp(.04, .16 + .26 * this.effort, this.air) * o;
       b['wa' + S].rotation.set(c * -.25 + G * .3, sg * (c * .92 - G * .25), sg * (c * .52 + .16 * o + beat + D * -.5), 'YXZ');
       b['wb' + S].rotation.set(0, sg * -c * 2.02, sg * (lag * .5)); b['wc' + S].rotation.set(0, sg * c * 1.72, sg * lag);
       for (let i = 1; i <= 4; i++) b['w' + i + S].rotation.set(0, sg * c * [.62, .32, .04, -.3][i - 1], sg * (lag * .6 - c * .05 * i));

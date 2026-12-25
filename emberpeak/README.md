@@ -7,9 +7,10 @@ There is no build step. Serve this folder with any static server and open `index
 | --- | --- |
 | `js/data.js` | Every dragon type, its look, moves, prices and stat formulas |
 | `js/combat.js` | Battle rules, with no graphics |
-| `js/state.js` | Collection, levels, crystals and saving |
+| `js/state.js` | Collection, levels, diamonds, chest rewards and saving |
 | `js/sculpt.js`, `js/dragon.js` | Dragon modelling, scale shaders and animation |
 | `js/world.js` | Terrain, sky, water, forest, floating mountains, wildlife |
+| `js/chests.js` | Treasure chests |
 | `js/fx.js`, `js/audio.js` | Attack effects; synthesised music and sound |
 | `js/main.js`, `js/ui.js` | Game loop, controls, camera, panels |
 | `vendor/three.js` | Three.js 0.188.0 with its post-processing passes, bundled (MIT) |

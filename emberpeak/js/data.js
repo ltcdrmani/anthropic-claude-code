@@ -77,7 +77,7 @@ export const TYPES = [
     { base: 0xd04a1c, dark: 0x7a1428, belly: 0xffc860, glow: 0xffa020, glowAmt: 1, mem: 0xe8601c, tip: 0xffe060, horn: 0xffc850, eye: 0xffe880, pattern: 4, horns: 'plume', crest: 'flame', tail: 'plume', build: 'regal', rim: 0xffc040 },
     'Pyre Breath', { name: 'Rebirth Blaze', kind: 'nova', fx: 'revive', desc: 'A burning explosion. Once per battle, Phoenix rises again after falling.' }),
 
-  T('divine', 'Divine', 'god', 'Divine', 1000, 'The strongest egg there is. Hatches fully grown, with infinite health and infinite damage.',
+  T('divine', 'Divine', 'god', 'Divine', 0, 'The strongest egg there is. Hatches fully grown, with infinite health and infinite damage.',
     { base: 0xfff0d6, dark: 0xd09a38, belly: 0xffe2a0, glow: 0xffd870, glowAmt: .75, mem: 0xf0dca8, tip: 0xffc850, horn: 0xffb020, eye: 0x70e0ff, pattern: 4, horns: 'divine', crest: 'gold', tail: 'spade', build: 'god', metal: .22, rough: .3, rim: 0xfff0b0, hornMetal: 1 },
     'Divine Fireball', { name: 'Plasma Beam', kind: 'plasma', fx: 'none', desc: 'A stream of plasma from the mouth. Infinite damage.' }),
 ];

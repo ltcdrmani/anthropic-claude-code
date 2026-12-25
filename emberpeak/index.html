@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Emberpeak</title>
-<meta name="claude:search" content="Emberpeak is a 3D fantasy dragon game. Hatch, name and raise dragons from 23 egg types, roam a glowing forest valley with waterfalls and floating mountains, and battle wild dragons in real time to level up and earn crystals. A creature-collecting, pet-raising action RPG that runs in the browser with keyboard, mouse or touch.">
+<meta name="claude:search" content="Emberpeak is a 3D fantasy dragon game. Hatch, name and raise dragons from 23 egg types, fly over a glowing forest valley with waterfalls and floating mountains, open treasure chests, and battle wild dragons in real time to level up and earn diamonds. A creature-collecting, pet-raising action RPG that runs in the browser with keyboard, mouse or touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* A host that serves this folder without a trailing slash still finds the files beside this page. */
 if (/\/emberpeak$/.test(location.pathname)) { const b = document.createElement('base'); b.href = location.pathname + '/'; document.head.append(b); }</script>
@@ -12,20 +12,21 @@ if (/\/emberpeak$/.test(location.pathname)) { const b = document.createElement('
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<canvas id="view" aria-label="The Emberpeak valley. Use W A S D or the arrow keys to move, and 1 to 4 to attack."></canvas>
+<canvas id="view" aria-label="The Emberpeak valley. Use W A S D or the arrow keys to move, F to fly, and 1 to 4 to attack."></canvas>
 <div id="float" aria-hidden="true"></div>
 
 <div id="hud" hidden>
   <section id="me" class="plate"><h2 id="meName"></h2><p id="meSub"></p><div class="bar"><i id="meHp"></i><i id="meShield"></i></div><p class="nums"><span id="meHpN"></span><span id="mePow"></span></p><p id="meSt" class="st"></p></section>
   <section id="foe" class="plate" hidden><h2 id="foeName"></h2><p id="foeSub"></p><div class="bar"><i id="foeHp"></i><i id="foeShield"></i></div><p class="nums"><span id="foeHpN"></span><span id="foePow"></span></p><p id="foeSt" class="st"></p></section>
   <nav id="menu" aria-label="Game menu">
-    <span id="gems" title="Crystals"></span>
+    <span id="gems" title="Diamonds"></span>
     <button id="bEggs"></button><button id="bNest"></button><button id="bSound"></button>
   </nav>
   <canvas id="map" width="150" height="150" aria-label="Map of nearby dragons"></canvas>
   <p id="hint" role="status"></p>
   <p id="warn" role="alert" hidden></p>
   <button id="flee" hidden>Leave battle</button>
+  <div id="wings" role="group" aria-label="Flying"><button id="fly" aria-pressed="false"></button><button id="up" aria-label="Climb"></button><button id="down" aria-label="Descend"></button></div>
   <div id="stick" aria-hidden="true"><i></i></div>
   <div id="moves" role="group" aria-label="Attacks"></div>
 </div>

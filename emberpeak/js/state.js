@@ -1,9 +1,10 @@
-// The save file: collection, levels, crystals. Stored in this browser, and in the player's
+// The save file: collection, levels, diamonds (stored as `crystals`). Stored in this browser, and in the player's
 // claude.ai account when the page runs there.
 import { TYPE, TYPES, stageOf, statsOf } from './data.js';
 
 const KEY = 'emberpeak.save.v1';
-export const fresh = () => ({ v: 1, crystals: 0, wins: 0, dragons: [], active: null, pending: null, nextId: 1,
+export const GIFT = 1_000_000;
+export const fresh = () => ({ v: 1, crystals: GIFT, gift: true, wins: 0, dragons: [], active: null, pending: null, nextId: 1,
   sound: { music: .6, fx: .8, mute: false }, quality: 'auto', at: 0 });
 
 /** Accept only well-formed saves; anything odd in a field falls back to its default. */
@@ -11,7 +12,8 @@ export function clean(raw) {
   const s = fresh();
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return s;
   const num = (v, d) => Number.isFinite(v) && v >= 0 ? v : d;
-  s.crystals = Math.floor(num(raw.crystals, 0)); s.wins = Math.floor(num(raw.wins, 0)); s.at = num(raw.at, 0);
+  s.crystals = Math.floor(num(raw.crystals, 0)) + (raw.gift === true ? 0 : GIFT);   // saves from before the gift receive it once
+  s.wins = Math.floor(num(raw.wins, 0)); s.at = num(raw.at, 0);
   for (const d of Array.isArray(raw.dragons) ? raw.dragons : [])
     if (d && Object.hasOwn(TYPE, d.type)) s.dragons.push({ id: num(d.id, 0), type: d.type, name: cleanName(d.name, d.type),
       level: Math.max(1, Math.floor(num(d.level, 1))), wins: Math.floor(num(d.wins, 0)) });
@@ -26,7 +28,7 @@ export const cleanName = (n, type) => String(n ?? '').replace(/\s+/g, ' ').trim(
 
 export const active = s => s.dragons.find(d => d.id === s.active) || null;
 
-/** The first egg is a gift, as long as it is one of the six elementals. */
+/** The God Egg is always free; so is the first egg, if it is one of the six elementals. */
 export const priceOf = (s, type) => s.dragons.length || TYPE[type].tier !== 'elemental' ? TYPE[type].cost : 0;
 
 export function buyEgg(s, type) {
@@ -48,6 +50,9 @@ export function win(s, rival) {
   s.crystals += crystals;
   return { dragon: d, crystals, before, after: statsOf(d), evolved: stageOf(d) > stage };
 }
+
+/** What a treasure chest holds. Golden ones sit on the floating mountains. */
+export function openChest(s, golden, rnd = Math.random) { const n = Math.round((golden ? 20 : 2) + rnd() * (golden ? 30 : 6)) * 1000; s.crystals += n; return n; }
 
 /** Rivals track the dragon you bring and gain an edge as your total victories mount. */
 export function rivalFor(s, rnd = Math.random) {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPES, TYPE, statsOf, stageOf, movesOf } from '../js/data.js';
 import { FURY, fighter, hit, use, think, tick, ready, alive } from '../js/combat.js';
-import { fresh, clean, buyEgg, hatch, win, active, rivalFor } from '../js/state.js';
+import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest } from '../js/state.js';
 
 const mid = () => .5;
 const count = t => TYPES.filter(x => x.tier === t).length;
@@ -12,7 +12,7 @@ test('6 elemental, 16 legendary, 1 god, all with distinct moves', () => {
   assert.equal(new Set(TYPES.map(t => t.special.name)).size, 23);
   assert.equal(new Set(TYPES.map(t => t.breath)).size, 23);
   assert.equal(new Set(TYPES.map(t => t.special.kind + t.special.fx)).size, 23);
-  assert.ok(TYPES.every(t => t.cost <= TYPE.divine.cost));
+  assert.equal(TYPE.divine.cost, 0);
 });
 test('legendaries beat ordinary dragons at the same level and stay finite', () => {
   for (const level of [1, 5, 12, 500]) {
@@ -40,14 +40,18 @@ test('each win levels only the active dragon and always raises its power', () =>
   assert.equal(active(s).level, 21); assert.equal(s.dragons[0].level, 1);
 });
 test('eggs: first is free, later ones cost, and you cannot overspend', () => {
-  const s = fresh(); assert.ok(buyEgg(s, 'fire')); assert.ok(!buyEgg(s, 'tide')); hatch(s, '  ');
-  assert.equal(s.dragons[0].name, 'Fire'); assert.ok(!buyEgg(s, 'divine')); s.crystals = 1000; assert.ok(buyEgg(s, 'divine')); assert.equal(s.crystals, 0);
+  const s = fresh(); s.crystals = 0; assert.ok(buyEgg(s, 'fire')); assert.ok(!buyEgg(s, 'tide')); hatch(s, '  ');
+  assert.equal(s.dragons[0].name, 'Fire'); assert.ok(!buyEgg(s, 'cosmic')); assert.ok(buyEgg(s, 'divine')); assert.equal(s.crystals, 0);
 });
 test('saves survive a round trip and reject junk', () => {
   const s = fresh(); buyEgg(s, 'fire'); hatch(s, 'Ash'); win(s, { type: 'fire', level: 1 });
   assert.deepEqual(clean(JSON.parse(JSON.stringify(s))), s);
   assert.equal(clean({ v: 1, dragons: [{ type: '__proto__' }, null], crystals: 'x' }).dragons.length, 0);
   assert.equal(clean({ v: 1, dragons: [{ type: 'constructor' }], pending: 'toString' }).pending, null);
+});
+test('a million diamonds arrive once, in new and old saves', () => {
+  assert.equal(fresh().crystals, 1e6); const old = clean({ v: 1, crystals: 38, dragons: [] }); assert.equal(old.crystals, 1000038);
+  assert.equal(clean(JSON.parse(JSON.stringify(old))).crystals, 1000038); assert.ok(openChest(old, true) >= 20000 && openChest(old, false) >= 2000);
 });
 test('guarding cuts a heavy hit to about a fifth, except against Glassblade Storm', () => {
   const go = (type, guard) => { const a = fighter({ type, level: 5 }), d = fighter({ type: 'fire', level: 5 }); if (guard) use(d, 'guard', 0); return hit(a, d, 'special', .5, { rnd: mid }).dmg; };
