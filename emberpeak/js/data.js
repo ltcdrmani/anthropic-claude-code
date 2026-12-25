@@ -109,6 +109,38 @@ TYPE.venomgod = T('venomgod', 'Venom God', 'dark', 'Venom', 0, 'Where he walks, 
   { base: 0x1e4a24, dark: 0x061208, belly: 0xc8d850, glow: 0x80ff28, glowAmt: 1.1, mem: 0x2c7020, tip: 0xe0ff50, horn: 0x20281a, eye: 0xf0ff40, pattern: 1, horns: 'twist', crest: 'plate', tail: 'club', build: 'god', metal: .25, rough: .3, rim: 0xa0ff60, hornMetal: 1, halo: 0x60ff20 },
   'Plague Fire', { name: 'Serpent Rain', kind: 'volley', fx: 'poison', desc: 'Venom that stacks each time it lands.' });
 TYPE.voidgod.might = { hp: 1.5, power: 1.05 }; TYPE.venomgod.might = { hp: 1.6, power: 1 };
+/** Ten more rival gods. Their attacks are listed in `GODS` in main.js. */
+TYPE.frostgod = T('frostgod', 'Frost God', 'dark', 'Frost', 0, 'Winter follows him. Keep moving, or freeze.',
+  { base: 0xc8e4f4, dark: 0x4a7898, belly: 0xffffff, glow: 0x90f0ff, glowAmt: .9, mem: 0x88c0e0, tip: 0xffffff, horn: 0xe8faff, eye: 0x40e8ff, pattern: 2, horns: 'crystal', crest: 'spike', tail: 'crystal', build: 'god', metal: .3, rough: .3, rim: 0x90e8ff, hornMetal: 1, halo: 0x90e8ff },
+  'Absolute Zero', { name: 'Final Winter', kind: 'beam', fx: 'slow', desc: 'A freezing beam that slows the target’s attacks.' });
+TYPE.seagod = T('seagod', 'Sea God', 'dark', 'Tide', 0, 'Every wave in the lake answers to him.',
+  { base: 0x0e6a78, dark: 0x04242e, belly: 0xa8f0e0, glow: 0x20ffe0, glowAmt: .9, mem: 0x148898, tip: 0x80ffe8, horn: 0xf0d8b0, eye: 0xa0fff0, pattern: 1, horns: 'finned', crest: 'fin', tail: 'fan', build: 'god', metal: .3, rough: .3, rim: 0x20e8d0, hornMetal: 1, halo: 0x20e8d0 },
+  'Deep Fire', { name: 'Drowned World', kind: 'wave', fx: 'weaken', desc: 'A wall of water that weakens the target’s attacks.' });
+TYPE.sungod = T('sungod', 'Sun God', 'dark', 'Solar', 0, 'Look away. He burns brighter than noon.',
+  { base: 0xf0b030, dark: 0x984808, belly: 0xfff4c0, glow: 0xfff080, glowAmt: 1.2, mem: 0xf89820, tip: 0xfff8b0, horn: 0xfff0c0, eye: 0xffffff, pattern: 4, horns: 'crown', crest: 'flame', tail: 'plume', build: 'god', metal: .3, rough: .3, rim: 0xffd030, hornMetal: 1, halo: 0xffd030 },
+  'Noon Fire', { name: 'Supernova', kind: 'nova', fx: 'burn', desc: 'An exploding star that burns the target.' });
+TYPE.moongod = T('moongod', 'Moon God', 'dark', 'Lunar', 0, 'He is quiet. His blades are not.',
+  { base: 0x707890, dark: 0x1c2034, belly: 0xe8ecff, glow: 0xc8d4ff, glowAmt: .8, mem: 0x484e78, tip: 0xe8ecff, horn: 0xf8f8ff, eye: 0xd0d8ff, pattern: 2, horns: 'crescent', crest: 'plate', tail: 'blade', build: 'god', metal: .3, rough: .3, rim: 0xb8c4ff, hornMetal: 1, halo: 0xb8c4ff },
+  'Moonfire', { name: 'Falling Moon', kind: 'moon', fx: 'blind', desc: 'A moon dropped on the target, which leaves it half blind.' });
+TYPE.earthgod = T('earthgod', 'Earth God', 'dark', 'Earth', 0, 'The mountains stood up, and this is what they were.',
+  { base: 0x6a4c30, dark: 0x241810, belly: 0xb89868, glow: 0xffa040, glowAmt: .5, mem: 0x5a6a2c, tip: 0xc8a860, horn: 0x988468, eye: 0xffc060, pattern: 3, horns: 'antler', crest: 'plate', tail: 'club', build: 'god', metal: .3, rough: .3, rim: 0xc89050, hornMetal: 1, halo: 0xc89050 },
+  'Dust Fire', { name: 'Mountainfall', kind: 'spikes', fx: 'crit', desc: 'Stone from below. It often hits twice as hard.' });
+TYPE.stargod = T('stargod', 'Star God', 'dark', 'Cosmic', 0, 'Make a wish. He is throwing the stars at you.',
+  { base: 0x283a90, dark: 0x0c1034, belly: 0xff90d0, glow: 0xff80e0, glowAmt: 1.1, mem: 0x5030a8, tip: 0xffc0f0, horn: 0xffe8a0, eye: 0xffffff, pattern: 2, horns: 'spear', crest: 'fin', tail: 'spade', build: 'god', metal: .3, rough: .3, rim: 0xff70d8, hornMetal: 1, halo: 0xff70d8 },
+  'Starfire', { name: 'Last Constellation', kind: 'meteors', fx: 'none', desc: 'Every star in the sky, one after another.' });
+TYPE.crystalgod = T('crystalgod', 'Crystal God', 'dark', 'Crystal', 0, 'Cut from one perfect stone. You will see yourself in him.',
+  { base: 0x38b0a0, dark: 0x0c4a50, belly: 0xe0fff8, glow: 0x80ffe0, glowAmt: .9, mem: 0x60d0c0, tip: 0xffc8f0, horn: 0xb0fff0, eye: 0xffa0e0, pattern: 4, horns: 'crystal', crest: 'crystal', tail: 'crystal', build: 'god', metal: .3, rough: .3, rim: 0x70ffd8, hornMetal: 1, halo: 0x70ffd8 },
+  'Prism Fire', { name: 'Shatterpoint', kind: 'volley', fx: 'weaken', desc: 'Splinters that weaken the target’s attacks.' });
+TYPE.windgod = T('windgod', 'Wind God', 'dark', 'Tempest', 0, 'You cannot outrun the air, but you can try.',
+  { base: 0x9ab8a8, dark: 0x384c48, belly: 0xf4fff4, glow: 0xd0ffe0, glowAmt: .7, mem: 0x80a898, tip: 0xffffff, horn: 0xd8d0b0, eye: 0xb0ffd0, pattern: 1, horns: 'sweep', crest: 'leaf', tail: 'plume', build: 'god', metal: .3, rough: .3, rim: 0xb8ffd8, hornMetal: 1, halo: 0xb8ffd8 },
+  'Gale Fire', { name: 'Eye of the Storm', kind: 'vortex', fx: 'slow', desc: 'A great tornado that slows the target’s attacks.' });
+TYPE.flamegod = T('flamegod', 'Flame God', 'dark', 'Magma', 0, 'The ground catches fire where he lands.',
+  { base: 0xd82808, dark: 0x480404, belly: 0xffc040, glow: 0xffa000, glowAmt: 1.3, mem: 0xf04808, tip: 0xffe040, horn: 0x301008, eye: 0xffff80, pattern: 3, horns: 'plume', crest: 'flame', tail: 'spade', build: 'god', metal: .3, rough: .3, rim: 0xff5a10, hornMetal: 1, halo: 0xff5a10 },
+  'Inferno', { name: 'World Furnace', kind: 'eruption', fx: 'burn', desc: 'The ground splits open and burns the target.' });
+TYPE.timegod = T('timegod', 'Time God', 'dark', 'Time', 0, 'He has already seen how this ends. Prove him wrong.',
+  { base: 0x3a3428, dark: 0x100e0a, belly: 0xe0c070, glow: 0xffe090, glowAmt: .8, mem: 0x705818, tip: 0xffe8a0, horn: 0xf0c850, eye: 0x80fff0, pattern: 4, horns: 'ram', crest: 'gold', tail: 'fan', build: 'god', metal: .3, rough: .3, rim: 0xf0c850, hornMetal: 1, halo: 0xf0c850 },
+  'Hourfire', { name: 'Midnight', kind: 'singularity', fx: 'slow', desc: 'Time folds over the target and slows its attacks.' });
+const TEN = ['frostgod', 'seagod', 'sungod', 'moongod', 'earthgod', 'stargod', 'crystalgod', 'windgod', 'flamegod', 'timegod']; for (const id of TEN) TYPE[id].might = STORE ? { hp: 2.1, power: .73 } : { hp: 1.65, power: 1.07 };
 
 export const STAGES = [
   { name: 'Hatchling', from: 1, mult: 1 },
@@ -139,7 +171,18 @@ export const isGod = d => !STORE && (d.type === 'divine' || !!d.god);
 /** Dragon `d` wearing another type's body. Level, name and wins still read from `d`, and it is never saved. */
 export const formOf = (d, type) => type === d.type ? d : Object.create(d, { type: { value: type }, god: { value: isGod(d) }, kin: { value: d.type } });
 /** The rival gods: their colours for shockwaves and shields. */
-export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, dot: '#ff2844' }, stormgod: { a: 0xb0f0ff, b: 0x1840c0, shield: 0x40b0ff, dot: '#4cc8ff' }, wargod: { a: 0xffd080, b: 0xc03000, shield: 0xff8020, dot: '#ff9a1e' }, voidgod: { a: 0xe8b0ff, b: 0x4a10a0, shield: 0xa030ff, dot: '#c266ff' }, venomgod: { a: 0xd8ff80, b: 0x1c7010, shield: 0x60ff20, dot: '#8dff3a' } };
+export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, dot: '#ff2844' }, stormgod: { a: 0xb0f0ff, b: 0x1840c0, shield: 0x40b0ff, dot: '#4cc8ff' }, wargod: { a: 0xffd080, b: 0xc03000, shield: 0xff8020, dot: '#ff9a1e' }, voidgod: { a: 0xe8b0ff, b: 0x4a10a0, shield: 0xa030ff, dot: '#c266ff' }, venomgod: { a: 0xd8ff80, b: 0x1c7010, shield: 0x60ff20, dot: '#8dff3a' },
+  frostgod: { a: 0xffffff, b: 0x3080c0, shield: 0x90e8ff, dot: '#e2f8ff' },
+  seagod: { a: 0xc0fff4, b: 0x00687c, shield: 0x20e8d0, dot: '#20e8d0' },
+  sungod: { a: 0xfff8c0, b: 0xc06000, shield: 0xffd030, dot: '#ffe14a' },
+  moongod: { a: 0xf4f6ff, b: 0x4850a0, shield: 0xb8c4ff, dot: '#b4c0ff' },
+  earthgod: { a: 0xf0d0a0, b: 0x5a3818, shield: 0xc89050, dot: '#c98d4e' },
+  stargod: { a: 0xffd8f8, b: 0x6028a0, shield: 0xff70d8, dot: '#ff7ad9' },
+  crystalgod: { a: 0xe8fffa, b: 0x208878, shield: 0x70ffd8, dot: '#7dffd6' },
+  windgod: { a: 0xf0fff4, b: 0x507868, shield: 0xb8ffd8, dot: '#c4e8cf' },
+  flamegod: { a: 0xffe090, b: 0xa01800, shield: 0xff5a10, dot: '#ff5a1e' },
+  timegod: { a: 0xfff0c0, b: 0x806010, shield: 0xf0c850, dot: '#d9b13c' },
+};
 export const isBoss = d => d.type in BOSSES;
 export const stageOf = d => isGod(d) || (isBoss(d) && !(STORE && d.kin)) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
 

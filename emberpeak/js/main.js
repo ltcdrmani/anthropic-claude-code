@@ -164,7 +164,7 @@ function infect(r) { r.sick = 0; virus.on.push(r); fx.burst(r.center(), 0xd0ffd8
 function runHack(k) {
   if (k === 'stun' || k === 'swap' || k === 'ko') {
     if (!battle || battle.over || battle.r.orb) return hint('Start a fight first, then run that hack.', 3); const r = battle.r, f = r.f, p = P.f; snd.sfx('zap'); fx.burst(r.center(), 0xd0ffd8, 0x20ff60, 1.6);
-    if (k === 'stun') { f.st.stun = now + 10; battle.act = null; r.dash = r.beam = null; r.power = Math.max(r.power || 0, now + 10); $('warn').hidden = true; ui.pop(r.head(), 'STUNNED', 'crit'); return hint(`${r.data.name} is stunned for 10 seconds.`, 4); }
+    if (k === 'stun') { f.st.stun = now + 10; battle.act = null; r.dash = r.beam = r.hole = r.rays = r.bits = null; r.power = Math.max(r.power || 0, now + 10); $('warn').hidden = true; ui.pop(r.head(), 'STUNNED', 'crit'); return hint(`${r.data.name} is stunned for 10 seconds.`, 4); }
     if (k === 'swap') { const a = p.max === Infinity ? 1 : p.hp / p.max, b = f.hp / f.max; if (a >= b) return hint('You already have more health than your rival.', 3); f.hp = Math.max(1, Math.round(f.max * a)); p.hp = Math.round(p.max * b); fx.heal(P.center(), 50); return hint(`You swapped health with ${r.data.name}.`, 4); }
     ui.pop(r.head(), 'K.O.', 'crit'); f.hp = 0; return after(r, { ko: true });
   }
@@ -229,15 +229,15 @@ function morph(type) {
   intent = goal = null; wingsUi(); const t = TYPE[type], L = t.look; for (const b of [P, M]) { fx.nova(b.center, L.tip, L.glow, 6 * b.size * b.dragon.scale); fx.burst(b.center(), 0xffffff, L.glow, 1.5 * b.size); b.dragon.play('roar', 1.2); } snd.sfx('holy'); snd.sfx('roar', 1.6 / P.dragon.scale); hint(d === St.active(S) ? `${d.name} is back in its own body.` : `${d.name} morphed into ${type in BOSSES ? `the ${t.name}` : `a${/^[AEIOU]/.test(t.name) ? 'n' : ''} ${t.name} dragon`}.`, 4);
 }
 /** The rival gods wait somewhere near the player, and come back a minute after they fall. All but the Dark God go hunting. */
-const bossAt = Object.fromEntries(Object.keys(BOSSES).map(k => [k, 0])), boss = type => type ? rivals.find(r => r.data.type === type) : rivals.filter(r => isBoss(r.data) && !r.dying).sort((a, b) => dist(a, P) - dist(b, P))[0]; const HUNTERS = ['stormgod', 'wargod', 'voidgod', 'venomgod'], hunter = r => (!STORE || P.data.level >= 10) && HUNTERS.includes(r.data.type) && !rivals.some(q => q !== r && !q.dying && HUNTERS.includes(q.data.type) && dist(q, P) < dist(r, P)); let huntAt = 0;   // the closest hunter comes, one at a time
+const bossAt = Object.fromEntries(Object.keys(BOSSES).map(k => [k, 0])), boss = type => type ? rivals.find(r => r.data.type === type) : rivals.filter(r => isBoss(r.data) && !r.dying).sort((a, b) => dist(a, P) - dist(b, P))[0]; const HUNTERS = Object.keys(BOSSES).filter(k => k !== 'darkgod'), hunter = r => (!STORE || P.data.level >= 10) && HUNTERS.includes(r.data.type) && !rivals.some(q => q !== r && !q.dying && HUNTERS.includes(q.data.type) && dist(q, P) < dist(r, P)); let huntAt = 0; const met = new Set();   // the closest hunter comes, one at a time; `met`: gods who have been here before
 function summon(type, quiet) {
-  if (boss(type)) return; let x, z, n = 0; const side = { darkgod: 0, stormgod: 2.2, wargod: 4.2, voidgod: 1.1, venomgod: 5.2 }[type]; do { const a = P.yaw + side + (Math.random() - .5) * 2.4, d = 60 + Math.random() * 35; x = P.pos.x + Math.sin(a) * d; z = P.pos.z + Math.cos(a) * d; } while (n++ < 80 && !(clearSpot(x, z) && rivals.every(q => Math.hypot(q.pos.x - x, q.pos.z - z) > 24)));
-  if (!clearSpot(x, z)) { bossAt[type] = now + 2; return; } const b = new Beast({ type, name: TYPE[type].name, level: St.active(S).level }, x, z, Math.random() * 6.28); b.home = V(x, 0, z); b.tagEl = ui.tag(b); rivals.push(b); b.dragon.lod(LIGHT, false); if (HUNTERS.includes(type)) huntAt = Math.max(huntAt, now + 25);
-  if (!quiet) { snd.sfx('roar', .6); hint(`The ${b.data.name} has returned.`, 5); }
+  if (boss(type)) return; let x, z, n = 0; const i = Object.keys(BOSSES).indexOf(type), side = [0, 2.2, 4.2, 1.1, 5.2][i] ?? i * 2.4; do { const a = P.yaw + side + (Math.random() - .5) * 2.4, d = i < 5 ? 60 + Math.random() * 35 : 110 + Math.random() * 130; x = P.pos.x + Math.sin(a) * d; z = P.pos.z + Math.cos(a) * d; } while (n++ < 80 && !(clearSpot(x, z) && rivals.every(q => Math.hypot(q.pos.x - x, q.pos.z - z) > 24)));
+  if (!clearSpot(x, z)) { bossAt[type] = now + 2; return; } const b = new Beast({ type, name: TYPE[type].name, level: St.active(S).level }, x, z, Math.random() * 6.28); b.home = V(x, 0, z); b.tagEl = ui.tag(b); rivals.push(b); b.dragon.lod(LIGHT, false); if (HUNTERS.includes(type)) huntAt = Math.max(huntAt, now + (met.has(type) ? 25 : 12));
+  met.add(type); if (!quiet) { snd.sfx('roar', .6); hint(`The ${b.data.name} has returned.`, 5); }
 }
 /** Rivals are matched to the dragon you bring, so switching dragons brings a new set. */
 let fill = 0;
-async function repopulate() { if (!STORE) timeOver(); const me = ++fill; empty = false; if (suck) { for (const r of suck.on) r.gone(); suck = null; } spawnAt = now + 1; for (const type in bossAt) bossAt[type] = now + 8; for (const r of rivals) r.gone(); rivals = []; chase = intent = null; spawn(true); await nap(30); if (!P) return; for (const type in bossAt) { summon(type, true); await nap(30); if (!P || me !== fill) return; } while (rivals.length < Q.rivals) { await nap(30); if (!P || me !== fill) return; if (rail) continue; spawn(false); } }
+async function repopulate() { if (!STORE) timeOver(); const me = ++fill; empty = false; if (suck) { for (const r of suck.on) r.gone(); suck = null; } spawnAt = now + 1; Object.keys(bossAt).forEach((type, i) => bossAt[type] = now + 8 + Math.max(0, i - 4) * 3); for (const r of rivals) r.gone(); rivals = []; chase = intent = null; spawn(true); await nap(30); if (!P) return; for (const type of Object.keys(bossAt).slice(0, 5)) { summon(type, true); await nap(30); if (!P || me !== fill) return; } while (rivals.length < Q.rivals) { await nap(30); if (!P || me !== fill) return; if (rail) continue; spawn(false); } }
 
 // ---------- the lobby: dragons on the start screen ----------
 // Fliers go round [x, y, z] at a radius; walkers circle a spot in the meadow. They arrive one by one and leave when the game starts.
@@ -341,7 +341,7 @@ function stopDrill() { clearDrill(); if (P.fly) place(BASE.x, BASE.z - 6, 0); hi
 function begin(r) {
   if (battle || train || rail || r.orb || mode !== 'play') return; battle = { r, act: null, next: now + 1.3, start: now, over: false }; P.f = K.fighter(P.data); if (M) M.f = miniFighter(); if (mintent) mintent.r = r; r.f = K.fighter(r.data); if (!STORE && r.f.boss) P.f.floor = P.f.max === Infinity ? 0 : Math.ceil(P.f.max * .15); chase = null; goal = null; snd.play('battle'); r.dragon.play('roar', 1.1); snd.sfx('roar', 1.1 / Math.sqrt(r.dragon.scale)); $('foe').hidden = false; $('copy').querySelector('span').textContent = `Copy ${r.data.name}`; $('copy').ariaLabel = `Morph into ${r.data.name}`; $('flee').hidden = false; document.body.classList.add('fighting'); hint(r.f.boss ? STORE ? `The ${r.data.name} is far stronger than a wild dragon. Watch for red rings, and Guard!` : `The ${r.data.name} survives infinite damage. Watch for red rings, and keep hitting him!` : !STORE && isGod(P.data) ? 'Every move does infinite damage.' : 'Use your four attacks. Guard when the red warning appears.', 5); view.orbit = 0;
 }
-function endBattle() { const r = battle?.r; huntAt = now + 40; if (r) r.fly = false; battle = null; intent = null; grace = 7; if (P) P.f = null; if (M) M.f = null; mintent = null; if (r) { r.f = null; r.rage = false; r.wards = r.power = r.next = r.shove = r.dash = r.beam = undefined; } $('foe').hidden = true; $('flee').hidden = true; $('warn').hidden = true; document.body.classList.remove('fighting'); snd.play('explore'); }
+function endBattle() { const r = battle?.r; huntAt = now + 40; if (r) r.fly = false; battle = null; intent = null; grace = 7; if (P) P.f = null; if (M) M.f = null; mintent = null; if (r) { r.f = null; r.rage = false; r.wards = r.power = r.next = r.shove = r.dash = r.beam = r.hole = r.rays = r.bits = undefined; } $('foe').hidden = true; $('flee').hidden = true; $('warn').hidden = true; document.body.classList.remove('fighting'); snd.play('explore'); }
 function flee(msg = 'You slipped away. The rival has recovered.') { if (!battle || battle.over || battle.r.orb) return; for (const b of [P, M]) if (b) { b.titan = b.mega = null; skyEnd(b); } const r = battle.r; r.goal = r.home.clone(); r.bold = false; endBattle(); hint(msg, 4); }
 
 /** Attack buttons: run to the target if needed, then strike. */
@@ -397,12 +397,12 @@ function battleStep(dt) {
   if (stun) $('warn').hidden = true; r.move(speed, dt); push(P, r);
 }
 // The rival gods' own powers. Both raise a shield twice a fight and send a shockwave that throws you back. The Dark God calls
-// meteors, the Thunder God calls lightning and strikes from behind, and the others have attacks of their own (`warStep`, `voidStep`, `venomStep`).
+// meteors, the Thunder God calls lightning and strikes from behind, and the others take theirs from `GODS`.
 function godStep(r, dt) {
-  const f = r.f, q = f.hp / f.max, C = BOSSES[r.data.type], storm = r.data.type === 'stormgod', war = r.data.type === 'wargod'; r.power ??= now + 4; r.wards ??= 0;
+  const f = r.f, q = f.hp / f.max, C = BOSSES[r.data.type], storm = r.data.type === 'stormgod'; r.power ??= now + 4; r.wards ??= 0;
   if (r.shove) { const s = r.shove, x = P.pos.x + s.x * dt, z = P.pos.z + s.z * dt; if (Math.hypot(x, z) < EDGE - 4 && (P.fly || steep(x, z) < 1.25 || height(x, z) < P.pos.y)) { P.pos.x = x; P.pos.z = z; pushOut(P.pos, P.r * .55); } s.multiplyScalar(Math.exp(-dt * 3.2)); if (s.length() < 1) r.shove = null; }
   if (r.wards < 2 && q < (r.wards ? 1 / 3 : 2 / 3)) { r.wards++; f.wardUntil = now + K.WOUND.ward; f.st = {}; fx.shield(r.center, C.a, C.shield, r.dragon.height * .95, K.WOUND.ward); r.dragon.play('roar', 1.2); snd.sfx('roar', .55); snd.sfx('guard'); hint(`The ${r.data.name} raised a shield. Only your head gun can pierce it!`, 3.5); r.power = now + .6; r.next = 'rain'; }
-  if (war) return warStep(r, dt); if (r.data.type === 'voidgod') return voidStep(r, dt); if (r.data.type === 'venomgod') return venomStep(r, dt);
+  if (GODS[r.data.type]) return powerStep(r, dt);
   if (now < r.power || K.on(f, 'stun', now)) return; const kind = r.next || 'wave'; r.next = kind === 'wave' ? 'rain' : 'wave'; r.power = now + (r.rage ? 4.5 : 7);
   const live = () => battle?.r === r && !battle.over;
   if (kind === 'wave' && storm) {   // vanish in a flash of sparks and land behind the player
@@ -411,31 +411,49 @@ function godStep(r, dt) {
   if (kind === 'wave') { fx.tell(() => r.pos, .9, 13); snd.sfx('warn'); fx.after(.9, () => { if (!live()) return; fx.nova(r.center, C.a, C.b, 20); snd.sfx('boom'); const d = V(P.pos.x - r.pos.x, 0, P.pos.z - r.pos.z), l = d.length(); if (l < 30) { r.shove = d.normalize().multiplyScalar(isGod(P.data) ? 34 : 48); godHit(r, 1.6); } }); }
   else for (let i = 0; i < (r.rage ? 8 : 5); i++) fx.after(storm ? i >> 1 : i * .45, () => { if (!live()) return; const a = Math.random() * 6.28, l = i % 2 ? 3 + Math.random() * 11 : 0, x = P.pos.x + Math.cos(a) * l, z = P.pos.z + Math.sin(a) * l, at = V(x, l || P.fly ? Math.max(0, height(x, z)) : P.pos.y, z); if (P.fly) at.y = P.pos.y; fx.tell(() => at, .9, 6); const land = () => { snd.sfx('boom', .7); if (live() && at.distanceTo(P.pos) < 6 + P.r) godHit(r, 1.1); }; if (storm) fx.after(.9, () => { fx.bolt(at, C.a, 46); fx.burst(at, C.a, C.shield, 1.4); land(); }); else fx.after(.25, () => fx.doom(at, land)); });
 }
-/** The War God's own attacks, one after another with hardly a pause: three charges, a sweeping war beam, and rings of fire from the ground. */
-function warStep(r, dt) {
-  const f = r.f, live = () => battle?.r === r && !battle.over && !still(), C = BOSSES.wargod;
+/** Which attacks each god uses, in turn (the last one also follows a shield), and the seconds between them: calm, then enraged. */
+const GODS = {
+  wargod: [['charge', 'beam', 'quake'], 4.8, 3.4], voidgod: [['hole', 'blink'], 6, 4.6], venomgod: [['fangs', 'pools'], 5.2, 3.8],
+  frostgod: [['shards', 'cage'], 4.8, 3.6], seagod: [['waves', 'bombs'], 5, 3.8], sungod: [['rays', 'stars'], 5.6, 4.4], moongod: [['blades', 'blink'], 5.4, 4.2], earthgod: [['fangs', 'quake'], 4.8, 3.6],
+  stargod: [['stars', 'hole'], 5.4, 4.2], crystalgod: [['cage', 'shards'], 4.8, 3.6], windgod: [['twisters', 'charge'], 5.8, 4.6], flamegod: [['charge', 'pools'], 5, 3.8], timegod: [['echo', 'blink', 'rays'], 5.4, 4.2],
+};
+const LOW = ['fangs', 'pools', 'quake', 'waves'];   // these stay on the ground, so a flying player gets bombs instead
+function powerStep(r, dt) {
+  const type = r.data.type, [set, calmly, enraged] = GODS[type], on = () => battle?.r === r && !battle.over;
+  for (const hold of [warHold, voidHold, venomHold, bitHold]) { hold(r, dt); if (!on()) return; }
+  if (now < r.power || K.on(r.f, 'stun', now)) return; let kind = set.includes(r.next) || r.next === 'bombs' ? r.next : r.next === 'rain' ? set.at(-1) : set[0]; r.next = set[(set.indexOf(kind) + 1) % set.length]; r.power = now + (r.rage ? enraged : calmly);
+  if (P.fly && type !== 'wargod' && LOW.includes(kind)) kind = 'bombs'; ATTACK[kind](r, kind);
+}
+const aliveFor = r => { const b = battle; return () => battle === b && b?.r === r && !b.over && !still(); };
+/** War: charges, a sweeping beam, and rings of fire from the ground. */
+function warHold(r, dt) {
+  const C = BOSSES[r.data.type];
   if (r.dash) { const D = r.dash; D.t += dt; const k = clamp(D.t / .32, 0, 1); r.pos.lerpVectors(D.from, D.to, k); if (!r.fly) r.pos.y = height(r.pos.x, r.pos.z); r.yaw = D.yaw; fx.emit(r.center(), 6, { c: 0xffd080, c2: 0xff4a08, speed: 4, size: 1.1, life: .6, r: 2 }); if (!D.hit && r.center().distanceTo(P.center()) < r.r + P.r + 1.5) { D.hit = true; snd.sfx('boom', .8); fx.burst(P.center(), C.a, C.shield, 1.2); godHit(r, 1); } if (k >= 1) { r.dash = null; pushOut(r.pos, r.r * .55); } }
   if (r.beam) {
     const B = r.beam; B.t += dt; const m = r.mouth(), want = P.center().sub(m).normalize(); B.dir.lerp(want, 1 - Math.exp(-dt * 1.7)).normalize(); r.yaw = Math.atan2(B.dir.x, B.dir.z);
     if (B.t > .3 + B.n * .45 && B.n < 4) { B.n++; const q = P.center().sub(m), l = q.dot(B.dir); if (l > 0 && l < 90 && q.addScaledVector(B.dir, -l).length() < 2.6 + P.r) godHit(r, .8); } if (B.t > 2) r.beam = null;
   }
-  if (now < r.power || K.on(f, 'stun', now)) return; const kind = r.next === 'rain' ? 'quake' : r.next || 'charge'; r.next = { charge: 'beam', beam: 'quake', quake: 'charge' }[kind]; r.power = now + (r.rage ? 3.4 : 4.8);
+}
+function warDo(r, kind) {
+  const live = aliveFor(r), C = BOSSES[r.data.type], pal = r.data.type === 'wargod' ? GOLD : [C.a, C.shield, C.a, C.b, C.shield, C.b];
   if (kind === 'charge') for (let i = 0; i < 3; i++) fx.after(i * .95, () => { if (!live()) return; const at = P.pos.clone(); fx.tell(() => at, .6, 5); if (!i) { snd.sfx('warn'); r.dragon.play('roar', .6); } fx.after(.6, () => {
     if (!live()) return; const d = V(at.x - r.pos.x, 0, at.z - r.pos.z), l = d.length() || 1, to = at.clone().addScaledVector(d, 5 / l); if (Math.hypot(to.x, to.z) > EDGE - 6 || (!r.fly && steep(to.x, to.z) > 1.25)) to.copy(at); r.dash = { t: 0, from: r.pos.clone(), to, yaw: Math.atan2(d.x, d.z) }; r.dragon.play('claw', .5); snd.sfx('roar', .8); }); });
-  else if (kind === 'beam') { snd.sfx('warn'); r.dragon.play('roar', .8); fx.tell(() => r.pos, .8, r.r * 2); fx.after(.8, () => { if (!live()) return; const m = r.mouth(), d = P.center().sub(m).normalize().applyAxisAngle(V(0, 1, 0), Math.random() < .5 ? .7 : -.7); r.beam = { t: 0, n: 0, dir: d }; r.dragon.play('breath', 2); snd.sfx('sky'); fx.titanBeam(() => r.mouth(), () => d, 2, 1.7, 90, GOLD); }); }
+  else if (kind === 'beam') { snd.sfx('warn'); r.dragon.play('roar', .8); fx.tell(() => r.pos, .8, r.r * 2); fx.after(.8, () => { if (!live()) return; const m = r.mouth(), d = P.center().sub(m).normalize().applyAxisAngle(V(0, 1, 0), Math.random() < .5 ? .7 : -.7); r.beam = { t: 0, n: 0, dir: d }; r.dragon.play('breath', 2); snd.sfx('sky'); fx.titanBeam(() => r.mouth(), () => d, 2, 1.7, 90, pal); }); }
   else { snd.sfx('warn'); fx.tell(() => r.pos, .8, 9); const at = r.pos.clone(); for (let w = 0; w < 3; w++) fx.after(.8 + w * .55, () => { if (!live()) return; const R = 8 + w * 8, n = 7 + w * 3; snd.sfx('boom', .8); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + w; fx.geyser(V(at.x + Math.cos(a) * R, 0, at.z + Math.sin(a) * R), C.a, C.shield); } if (Math.abs(Math.hypot(P.pos.x - at.x, P.pos.z - at.z) - R) < 4 + P.r * .5 && P.pos.y - height(P.pos.x, P.pos.z) < 7) godHit(r, 1.3); }); }
 }
 /** One shot from the mouth at a spot marked on the ground (or in the air, for a flying player). */
 function lob(r, C, wait, size, mult, then) { const at = P.center(); fx.tell(() => at, wait + .3, 5); fx.after(wait, () => battle?.r === r && !battle.over && !still() && fx.shot(r.mouth, () => at, { a: C.a, b: C.shield, size, speed: 70, lift: 3, trail: 10, hit: p => { fx.burst(p, C.a, C.shield, 1.5); snd.sfx('boom', .6); then?.(at); if (battle?.r === r && !battle.over && at.distanceTo(P.center()) < 4.5 + P.r) godHit(r, mult); } })); }
 /** The Void God: a black hole that drags the player in and then bursts, and three blinks with a shot from each side. */
-function voidStep(r, dt) {
-  const C = BOSSES.voidgod, live = () => battle?.r === r && !battle.over && !still();
+function voidHold(r, dt) {
+  const C = BOSSES[r.data.type], live = () => battle?.r === r && !battle.over && !still();
   if (r.hole) {
     const H = r.hole; if (H.b !== battle) { r.hole = null; return; } H.t += dt; const d = V(H.at.x - P.pos.x, 0, H.at.z - P.pos.z), l = d.length();
     if (H.t > .5 && l > 1 && l < 48 && !P.dodge) { const s = Math.min(l, (isGod(P.data) ? 9 : 11) * dt) / l, x = P.pos.x + d.x * s, z = P.pos.z + d.z * s; if (P.fly || steep(x, z) < 1.25 || height(x, z) < P.pos.y) { P.pos.x = x; P.pos.z = z; pushOut(P.pos, P.r * .55); } }
     if (H.t > 3) { r.hole = null; fx.nova(() => H.at, C.a, C.b, 13); snd.sfx('boom'); if (H.at.distanceTo(P.center()) < 9 + P.r) godHit(r, 1.7); }
   }
-  if (now < r.power || K.on(r.f, 'stun', now)) return; const kind = r.next === 'rain' ? 'blink' : r.next || 'hole'; r.next = kind === 'hole' ? 'blink' : 'hole'; r.power = now + (r.rage ? 4.6 : 6);
+}
+function voidDo(r, kind) {
+  const C = BOSSES[r.data.type], live = aliveFor(r);
   if (kind === 'hole') { const a = Math.random() * 6.28, l = 13 + P.r, x = P.pos.x + Math.sin(a) * l, z = P.pos.z + Math.cos(a) * l, at = V(x, Math.max(P.center().y, height(x, z) + 3), z); r.hole = { t: 0, at, b: battle }; fx.maw(at, 1.7, 3, () => cam.position); fx.tell(() => at, 3, 9); snd.sfx('dark'); snd.sfx('warn'); hint('A black hole! Run, fly or dodge away from it.', 2.6); }
   else for (let i = 0; i < 3; i++) fx.after(i * 1.15, () => {
     if (!live()) return; const a = P.yaw + 2.1 * (i + 1) + Math.random(), l = P.r + r.r + 12, x = P.pos.x + Math.sin(a) * l, z = P.pos.z + Math.cos(a) * l;
@@ -444,15 +462,51 @@ function voidStep(r, dt) {
   });
 }
 /** The Venom God: pools of acid that keep burning, three lines of fangs along the ground, and venom bombs for a flying player. */
-function venomStep(r, dt) {
-  const C = BOSSES.venomgod, live = () => battle?.r === r && !battle.over && !still(), low = () => P.pos.y - height(P.pos.x, P.pos.z) < 5;
+function venomHold(r, dt) {
+  const live = () => battle?.r === r && !battle.over && !still(), low = () => P.pos.y - height(P.pos.x, P.pos.z) < 5;
   r.pools = (r.pools || []).filter(q => q.b === battle && now < q.until); if (now > (r.sting || 0) && low() && r.pools.some(q => Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 4.6 + P.r * .4)) { r.sting = now + .7; godHit(r, .4); if (!live()) return; }
-  if (now < r.power || K.on(r.f, 'stun', now)) return; const kind = P.fly ? 'bombs' : r.next === 'rain' ? 'pools' : r.next || 'fangs'; r.next = kind === 'fangs' ? 'pools' : 'fangs'; r.power = now + (r.rage ? 3.8 : 5.2);
-  if (kind === 'bombs') { snd.sfx('warn'); r.dragon.play('breath', 2); for (let i = 0; i < 4; i++) fx.after(i * .55, () => live() && lob(r, C, .5, 1.7, .9)); }
-  else if (kind === 'pools') { const B = battle; snd.sfx('warn'); r.dragon.play('roar', .8); hint('Acid pools! Get out of the green, or fly.', 2.6); for (let i = 0; i < (r.rage ? 7 : 5); i++) { const a = i * 1.257 + Math.random() * .6, l = i ? 9 + Math.random() * 5 : 0, x = P.pos.x + Math.cos(a) * l, z = P.pos.z + Math.sin(a) * l, at = V(x, Math.max(0, height(x, z)), z); fx.tell(() => at, .9, 5); fx.after(.9, () => { if (!live()) return; fx.pool(at, 5, C.a, C.shield, 6); fx.burst(at, C.a, C.shield, .7); if (!i) snd.sfx('water'); r.pools.push({ x, z, until: now + 5.6, b: B }); }); } }
+}
+function venomDo(r, kind) {
+  const C = BOSSES[r.data.type], live = aliveFor(r), low = () => P.pos.y - height(P.pos.x, P.pos.z) < 5;
+  if (kind === 'pools') { const B = battle; snd.sfx('warn'); r.dragon.play('roar', .8); hint(`${r.data.type === 'venomgod' ? 'Acid' : 'Burning'} pools! Get out of them, or fly.`, 2.6); for (let i = 0; i < (r.rage ? 7 : 5); i++) { const a = i * 1.257 + Math.random() * .6, l = i ? 9 + Math.random() * 5 : 0, x = P.pos.x + Math.cos(a) * l, z = P.pos.z + Math.sin(a) * l, at = V(x, Math.max(0, height(x, z)), z); fx.tell(() => at, .9, 5); fx.after(.9, () => { if (!live()) return; fx.pool(at, 5, C.a, C.shield, 6); fx.burst(at, C.a, C.shield, .7); if (!i) snd.sfx('water'); r.pools.push({ x, z, until: now + 5.6, b: B }); }); } }
   else { snd.sfx('warn'); r.dragon.play('special', 1); fx.tell(() => r.pos, .8, r.r * 2); const from = r.pos.clone(), yaw = Math.atan2(P.pos.x - from.x, P.pos.z - from.z); let hit = false; fx.tell(() => P.pos, .8, 4);
     for (let j = 1; j <= 9; j++) fx.after(.8 + j * .08, () => { if (!live()) return; if (j % 3 === 1) snd.sfx('boom', .5); for (const s of [-.42, 0, .42]) { const l = r.r + j * 4.5, x = from.x + Math.sin(yaw + s) * l, z = from.z + Math.cos(yaw + s) * l; fx.spikes(V(x, 0, z), C.a, C.b, Q.near > 14 ? 5 : 4, 'rock', 1.8); if (!hit && low() && Math.hypot(P.pos.x - x, P.pos.z - z) < 2.8 + P.r * .5) { hit = true; godHit(r, 1.4); if (!live()) return; } } }); }
 }
+/** Anything a god throws that travels: `v` is its velocity; it can curve (`turn`), follow the player (`home`), hug the ground, or be a wall `wide` units across. */
+function bit(r, q) {
+  Object.assign(q, { b: battle, t: 0 }); (r.bits ||= []).push(q); const C = BOSSES[r.data.type], g = new THREE.Group(), add = (kind, geo, ...sc) => { const m = fx.mesh(kind, geo, C.a, C.shield); m.scale.set(...sc); g.add(m); return m; }; let m, L;
+  if (q.look === 'shard') { add('orb', 'shard', 3, 3, 2.2); add('orb', 'orb', .55, .55, .55); } else if (q.look === 'blade') { m = add('slash', 'slash', 3, 3, 3); m.rotation.x = Math.PI / 2; } else if (q.look === 'twister') L = [0, 1, 2].map(i => add('storm', 'cone', 2.6 + i, 11 - i * 1.6, 2.6 + i)); else L = [0, 1, 2].map(i => { const w = add('veil', 'plane', q.wide - i, 7 - i * .6, 1); w.position.set(0, 3, -i * .9); w.rotation.x = -.18 + i * .14; return w; });
+  g.position.copy(q.p); const it = fx.add(g, 99, (f, dt) => {
+    if (q.dead || q.t >= q.life || battle !== q.b || battle.over) { g.visible = false; it && (it.t = 99); return; } g.position.copy(q.p); if (!L || q.wide) g.rotation.y = Math.atan2(q.v.x, q.v.z); if (m) g.rotation.y = q.t * 14; if (q.look === 'shard') g.lookAt(q.p.clone().add(q.v)); const e = Math.min(1, q.t * 5, (q.life - q.t) * 4); if (L) L.forEach((w, i) => { w.material.uniforms.k.value = e; if (!q.wide) w.rotation.y = -q.t * (9 - i * 2); }); else g.scale.setScalar(Math.max(.01, e));
+    if (dt && Math.random() < .5) fx.emit(q.p.clone().add(q.wide ? V(q.v.z, 0, -q.v.x).normalize().multiplyScalar((Math.random() - .5) * q.wide).add(V(0, Math.random() * 5, 0)) : V(0, L ? Math.random() * 8 : 0, 0)), 2, { c: C.a, c2: C.shield, speed: L ? 5 : 1.5, size: .7, life: .5 });
+  });
+}
+function bitHold(r, dt) {
+  if (r.rays) {
+    const R = r.rays, C = R.at; R.t += dt; r.pos.copy(R.pos); r.vy = 0; R.dirs.forEach((d, i) => { const a = R.a + R.spin * R.t + i * 6.2832 / R.dirs.length; d.set(Math.sin(a), R.rise, Math.cos(a)).normalize(); });
+    if (R.t > .5 && now > (R.again || 0)) for (const d of R.dirs) { const q = P.center().sub(C), l = q.dot(d); if (l > 0 && l < 48 && q.addScaledVector(d, -l).length() < 1.6 + P.r) { R.again = now + .8; godHit(r, .8); if (battle?.r !== r || battle.over) return; break; } } if (R.t > 3.4) r.rays = null;
+  }
+  if (!r.bits?.length) return; r.bits = r.bits.filter(q => !q.dead && q.t < q.life && q.b === battle);
+  for (const q of r.bits) {
+    q.t += dt; if (q.turn) q.v.applyAxisAngle(V(0, 1, 0), q.turn * dt); if (q.home) { const d = V(P.pos.x - q.p.x, 0, P.pos.z - q.p.z), s = q.v.length(); if (d.lengthSq() > 1) q.v.lerp(d.setLength(s), 1 - Math.exp(-dt * q.home)).setLength(s); }
+    q.p.addScaledVector(q.v, dt); if (q.ground) q.p.y = P.fly && q.home ? P.pos.y : Math.max(0, height(q.p.x, q.p.z)); if (q.once?.hit || now < (q.again || 0) || q.t < .15) continue;
+    const d = P.center().sub(q.p); let hit; if (q.wide) { const n = q.v.clone().normalize(), l = d.dot(n); hit = Math.abs(l) < 1.6 + P.r * .5 && Math.abs(d.x * n.z - d.z * n.x) < q.wide / 2 && P.pos.y - q.p.y < 6; } else if (q.ground) hit = Math.hypot(d.x, d.z) < q.rad + P.r * .6 && Math.abs(P.pos.y - q.p.y) < 10; else hit = d.length() < q.rad + P.r;
+    if (hit) { if (q.once) q.once.hit = true; q.again = now + 1; if (q.look === 'shard') q.dead = true; fx.burst(P.center(), BOSSES[r.data.type].a, BOSSES[r.data.type].shield, .6); godHit(r, q.mult); if (battle?.r !== r || battle.over) return; }
+  }
+}
+function bitDo(r, kind) {
+  const C = BOSSES[r.data.type], live = aliveFor(r), toP = () => Math.atan2(P.pos.x - r.pos.x, P.pos.z - r.pos.z); snd.sfx('warn');
+  if (kind === 'bombs') { r.dragon.play('breath', 2); for (let i = 0; i < 4; i++) fx.after(i * .55, () => live() && lob(r, C, .5, 1.7, .9)); }
+  else if (kind === 'shards') { r.dragon.play('roar', .7); fx.tell(() => P.pos, .8, 4); for (let w = 0; w < 3; w++) fx.after(.75 + w * .65, () => { if (!live()) return; r.dragon.play('breath', .5); snd.sfx('ice'); const m = r.mouth(), d = P.center().sub(m).normalize(), once = {}; for (let i = -3; i <= 3; i++) bit(r, { look: 'shard', p: m.clone(), v: d.clone().applyAxisAngle(V(0, 1, 0), i * .24).multiplyScalar(40), life: 1.3, rad: .8, mult: .75, once }); }); }
+  else if (kind === 'waves') { r.dragon.play('roar', .8); fx.tell(() => P.pos, .9, 6); hint('Great waves! Fly over them, or dodge through.', 2.6); for (let w = 0; w < 3; w++) fx.after(.9 + w * .85, () => { if (!live()) return; snd.sfx('water'); const a = toP(), o = [0, 8, -8][w], p = V(r.pos.x + Math.cos(a) * o, 0, r.pos.z - Math.sin(a) * o); bit(r, { look: 'wave', p, v: V(Math.sin(a), 0, Math.cos(a)).multiplyScalar(26), life: 2.2, wide: 20, ground: true, mult: .95, once: {} }); }); }
+  else if (kind === 'blades') { r.dragon.play('special', 1); fx.tell(() => r.pos, .7, r.r * 2); fx.after(.7, () => { if (!live()) return; snd.sfx('claw'); const a = toP(), y = P.center().y; for (let i = 0; i < 7; i++) { const q = a + (i - 3) * .5; bit(r, { look: 'blade', p: V(r.pos.x, y, r.pos.z), v: V(Math.sin(q), 0, Math.cos(q)).multiplyScalar(25), turn: i === 3 ? 0 : i % 2 ? 1.15 : -1.15, life: 4, rad: 1.9, mult: .8 }); } }); }
+  else if (kind === 'twisters') { r.dragon.play('roar', .9); snd.sfx('wind'); hint('Tornadoes! They follow you, so keep running.', 2.6); for (let i = 0; i < 3; i++) { const a = toP() + (i - 1) * 1.1; bit(r, { look: 'twister', p: V(r.pos.x + Math.sin(a) * 5, r.pos.y, r.pos.z + Math.cos(a) * 5), v: V(Math.sin(a), 0, Math.cos(a)).multiplyScalar(10 + i * 1.5), home: 1.3, life: 6, rad: 2.4, ground: true, mult: .7 }); } }
+  else if (kind === 'rays') { r.dragon.play('roar', .8); fx.tell(() => r.pos, .8, r.r * 2.4); hint('Turning beams! Fly up, or run with them.', 2.6); fx.after(.8, () => { if (!live()) return; snd.sfx('sky'); const c = r.center(), p = P.center(), R = r.rays = { t: 0, at: c, pos: r.pos.clone(), a: toP() + 1.047, spin: (Math.random() < .5 ? -1 : 1) * .8, rise: (p.y - c.y) / Math.max(6, Math.hypot(p.x - c.x, p.z - c.z)), dirs: [V(0, 0, 1), V(0, 0, 1), V(0, 0, 1)] }; for (const d of R.dirs) fx.titanBeam(() => c, () => d, 3.4, 1.1, 48, [C.a, C.shield, C.a, C.b, C.shield, C.b]); }); }
+  else if (kind === 'stars') for (let j = 0; j < 4; j++) fx.after(j * .6, () => { if (!live()) return; const a = toP(), once = {}; for (const o of [0, 11, -11]) { const x = P.pos.x + Math.cos(a) * o, z = P.pos.z - Math.sin(a) * o, at = V(x, P.fly ? P.center().y : Math.max(0, height(x, z)), z); fx.tell(() => at, .95, 5); fx.meteor(at, C.a, C.shield, 1.5, .4, () => { if (!o) snd.sfx('boom', .6); if (!once.hit && live() && at.distanceTo(P.center()) < 4.4 + P.r) { once.hit = true; godHit(r, .95); } }); } });
+  else if (kind === 'cage') { const at = P.pos.clone(), mid = P.center(), R = 8 + P.r, n = 11; r.dragon.play('special', 1); fx.tell(() => at, 1.8, R); hint('A crystal trap! Get out before it shatters.', 2.6); snd.sfx('crack'); for (let i = 0; i < n; i++) { const a = i / n * 6.2832; fx.after(.15 + i * .03, () => live() && fx.spikes(V(at.x + Math.sin(a) * R, 0, at.z + Math.cos(a) * R), C.a, C.shield, 3, 'crystal', .9)); } fx.after(1.8, () => { if (!live()) return; fx.nova(() => mid, C.a, C.shield, R + 2); snd.sfx('ice'); if (mid.distanceTo(P.center()) < R + .5) godHit(r, 1.6); }); }
+  else if (kind === 'echo') { r.dragon.play('roar', 1); hint('Your past is exploding! Keep moving.', 2.6); for (let i = 0; i < 9; i++) fx.after(i * .4, () => { if (!live()) return; const at = P.center(), low = P.pos.clone(); fx.tell(() => low, .85, 4); fx.after(.85, () => { if (!live()) return; fx.burst(at, C.a, C.shield, .7); fx.ring(at, C.a, C.shield, 6, .5); if (i % 2) snd.sfx('boom', .4); if (at.distanceTo(P.center()) < 2.6 + P.r) godHit(r, .7); }); }); }
+}
+const ATTACK = { charge: warDo, beam: warDo, quake: warDo, hole: voidDo, blink: voidDo, fangs: venomDo, pools: venomDo, bombs: bitDo, shards: bitDo, waves: bitDo, blades: bitDo, twisters: bitDo, rays: bitDo, stars: bitDo, cage: bitDo, echo: bitDo };
 function godHit(r, mult) { if (!STORE && paused) return; const h = K.shoot(r.f, P.f, now, undefined, mult); if (h.missed) return ui.pop(P.head(), h.dodged ? 'Dodged!' : 'Missed', 'note'); if (h.immune) return; if (!STORE && hacks.mirror) { bounce(r, h.dmg); if (!battle || battle.over) return; } P.dragon.flash = h.guarded ? .3 : 1; if (h.guarded) ui.pop(P.head(), 'Guarded', 'note'); else if (!P.dragon.act) P.dragon.play('hit', .4); ui.pop(P.center(), fmt(Math.max(1, h.dmg)), 'mine crit'); after(P, h); }
 function push(a, b) { const d = dist(a, b), m = (a.r + b.r) * .82; if (d < m && d > .01) { const k = (m - d) * .5 / d, x = (a.pos.x - b.pos.x) * k, z = (a.pos.z - b.pos.z) * k; a.pos.x += x; a.pos.z += z; b.pos.x -= x; b.pos.z -= z; } }
 
@@ -699,7 +753,7 @@ const TS = { hold: 12, cd: 12, reach: 130, blows: 3, gap: 1.2 }; let timeAt = 0;
 function timeStop() {
   if (mode !== 'play' || !P || P.dying || battle?.over) return; if (paused) return selfHit(); if (rail || suck || battle?.r.orb || battle?.mind) return hint(battle?.mind ? 'Finish Mind Control first.' : 'Finish your attack first.', 2);
   if (now < timeAt) return hint(`Time Stop is recharging: ${Math.ceil(timeAt - now)} seconds.`, 2); paused = { until: now + TS.hold, next: now + .4 }; document.body.classList.add('paused'); $('warn').hidden = true; for (const r of rivals) r.blows = 0;
-  if (battle) { battle.act = null; const r = battle.r; r.dash = r.beam = r.shove = null; } P.dragon.play('roar', 1); fx.nova(P.center, 0xb8d8f0, 0x3070c0, 13); snd.sfx('implode'); hint('Time is paused! Now press Hit self.', 6);
+  if (battle) { battle.act = null; const r = battle.r; r.dash = r.beam = r.shove = r.hole = r.rays = r.bits = null; } P.dragon.play('roar', 1); fx.nova(P.center, 0xb8d8f0, 0x3070c0, 13); snd.sfx('implode'); hint('Time is paused! Now press Hit self.', 6);
 }
 function timeOver() {
   if (!paused) return; paused = null; timeAt = now + TS.cd; document.body.classList.remove('paused'); if (battle && !battle.over) { battle.next = now + 1.5; battle.r.power = Math.max(battle.r.power || 0, now + 2.5); } if (mode === 'play') { snd.sfx('holy'); if (!battle?.over) hint('Time is moving again.', 2.5); }
@@ -898,7 +952,7 @@ function step(dt) {
     // the valley is large, so dragons left far behind move on and new ones appear nearer the player
     if (P && !rail && !battle && !orb) for (const r of rivals) if (isBoss(r.data) && !r.dying && dist(r, P) > 380) { r.gone(); rivals.splice(rivals.indexOf(r), 1); break; }   // the gods never fall far behind
     if (P && !rail && now > strayAt) { strayAt = now + .6; const r = rivals.find(r => !r.dying && !r.orb && !isBoss(r.data) && r !== battle?.r && r !== chase && r !== intent?.r && r !== mintent?.r && dist(r, P) > 340); if (r && around() < Q.near) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt ||= now; } }
-    if (P && mode === 'play' && !rail) for (const type in bossAt) { const b = boss(type); if (b?.dying) bossAt[type] = now + 60; else if (!b && !battle && now > bossAt[type] && rivals.length > 2) summon(type); }
+    if (P && mode === 'play' && !rail) for (const type in bossAt) { const b = boss(type); if (b?.dying) bossAt[type] = now + 60; else if (!b && !battle && now > bossAt[type] && rivals.length > 2) { summon(type, !met.has(type)); break; } }
     if (P && rivals.length < Q.rivals - army.length && !battle && now > spawnAt && spawnAt) { spawn(rivals.filter(r => !r.dying && dist(r, P) < 75).length < 4 ? 2 : false); spawnAt = now + (rivals.length < Q.near ? .5 : .2); }
     if (P) { P.sync(dt); if (P.rest) P.dragon.group.position.y += P.rest * base.bed.top * base.bed.scale.x * (bed ? 1 : .6); dodgeLean(); $('dodge').lastChild.style.transform = `scaleY(${clamp((dodgeAt - now) / DODGE.cd, 0, 1).toFixed(3)})`; if (!STORE) crownStep(dt); world.trample = P.air > .3 ? .01 : 1.2 + P.dragon.scale; const t = battle?.r || chase; if (t && !t.dying) { P.dragon.lookY = clamp(wrap(Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z) - P.yaw), -.8, .8); } else P.dragon.lookY *= .95; P.dragon.update(dt, { speed: P.v, turn: P.turn, battle: !!battle, guard: P.guardT > now, dead: P.dying ? 1 : (P.rest || 0) * .5, air: P.air > .1 ? P.air : 0, climb: P.climb }); if (P.f && mode === 'play') { ui.plate('me', P.data, P.f, now); } else ui.plate('me', P.data, null, now); if (battle) ui.plate('foe', battle.r.data, battle.r.f, now); const A = lead(); ui.cooldowns(P.data.type, A.f, now, rail ? 'rail' : (who === 'mini' ? mintent : intent)?.key, !$('warn').hidden && !isGod(P.data), rail?.by === A ? now + 24 : who === 'both' && M ? Math.min(P.railAt, M.railAt) : A.railAt, who === 'both' && M ? Math.min(P.skyAt, M.skyAt) : A.skyAt); }
   }

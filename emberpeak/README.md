@@ -9,7 +9,7 @@ There is no build step. Serve this folder with any static server and open `index
 | `js/combat.js` | Battle rules, with no graphics |
 | `js/state.js` | Collection, levels, diamonds, chest rewards and saving |
 | `js/sculpt.js`, `js/dragon.js` | Dragon modelling, scale shaders and animation |
-| `js/data.js` note | The Dark God (`darkgod`), Thunder God (`stormgod`) War God (`wargod`), Void God (`voidgod`) and Venom God (`venomgod`) are bosses outside the `TYPES` list: no eggs, never ordinary rivals |
+| `js/data.js` note | The Dark God (`darkgod`), Thunder God (`stormgod`) War God (`wargod`), Void God (`voidgod`), Venom God (`venomgod`) and ten more (Frost, Sea, Sun, Moon, Earth, Star, Crystal, Wind, Flame, Time) are bosses outside the `TYPES` list: no eggs, never ordinary rivals |
 | `js/forms.js` | The 100 extra dragons for the Morph power, in ten families |
 | `js/props.js` | The 24 objects for the Morph power |
 | `js/world.js` | Terrain, the railgun's pull, sky, water, forest, floating mountains, wildlife |

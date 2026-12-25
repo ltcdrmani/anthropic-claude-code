@@ -188,7 +188,7 @@ function plan(type, stage) {
     J['tips' + S] = [w(6.7, .3, -.9), w(5.9, 0, -2.75), w(4.5, -.25, -3.75), w(2.75, -.42, -3.85)];
     J['side' + S] = [m * .3 * W, H + .3, -1.35];
   }
-  return { L, J, P, H, W, N, TL, hs, s, stage, tEnd, scale: s.scale * (type === 'divine' ? 1.4 : type === 'darkgod' ? 1.7 : type === 'stormgod' ? 1.65 : type === 'wargod' ? 1.9 : type === 'voidgod' ? 1.7 : type === 'venomgod' ? 1.75 : 1), snout: s.snout, type };
+  return { L, J, P, H, W, N, TL, hs, s, stage, tEnd, scale: s.scale * (type === 'divine' ? 1.4 : type === 'darkgod' ? 1.7 : type === 'stormgod' ? 1.65 : type === 'wargod' ? 1.9 : type === 'voidgod' ? 1.7 : type === 'venomgod' ? 1.75 : TYPE[type].look.halo ? 1.7 : 1), snout: s.snout, type };
 }
 
 // ---------- geometry ----------

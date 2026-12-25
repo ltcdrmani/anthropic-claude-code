@@ -1,6 +1,6 @@
 // Interface: heads-up display, panels and floating numbers. Names are player text, so they only ever go in as textContent.
 import { FORM_GROUPS } from './forms.js';
-import { TYPES, TYPE, STAGES, EVO, evoOf, stageOf, statsOf, playerMoves, isGod, fmt, css, DRILLS, TRAIN_MAX, STORE } from './data.js';
+import { TYPES, TYPE, STAGES, EVO, evoOf, stageOf, statsOf, playerMoves, isGod, fmt, css, DRILLS, TRAIN_MAX, BOSSES, STORE } from './data.js';
 import { active, priceOf } from './state.js';
 
 export const $ = id => document.getElementById(id);
@@ -60,7 +60,7 @@ export function plate(who, d, f, now) {
 const floats = [];
 export function pop(p, text, cls = '') { const e = el('div', 'dmg ' + cls, text); $('float').append(e); floats.push({ e, p: p.clone(), t: 0, dx: (Math.random() - .5) * 60, dur: cls.includes('inf') ? 1.9 : 1.15 }); if (floats.length > 26) floats.shift().e.remove(); }
 export function floatsUpdate(dt, project) { for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; const k = f.t / f.dur; if (k >= 1) { f.e.remove(); floats.splice(i, 1); continue; } const s = project(f.p); f.e.style.opacity = s.ok ? Math.min(1, (1 - k) * 2.5) : 0; f.e.style.transform = `translate(${s.x + f.dx * k}px,${s.y - 30 - 95 * (1 - (1 - k) ** 2)}px) translate(-50%,-50%) scale(${1 + .5 * Math.max(0, 1 - f.t * 7)})`; } }
-export function tag(b) { const e = el('div', 'tag' + (TYPE[b.data.type].tier === 'legendary' ? ' leg' : TYPE[b.data.type].tier === 'dark' ? ' dark ' + b.data.type : '')); e.append(el('span', '', b.data.name + ' '), el('b', '', b.data.level)); e.hidden = true; $('float').append(e); return e; }
+export function tag(b) { const e = el('div', 'tag' + (TYPE[b.data.type].tier === 'legendary' ? ' leg' : TYPE[b.data.type].tier === 'dark' ? ' dark ' + b.data.type : '')); e.append(el('span', '', b.data.name + ' '), el('b', '', b.data.level)); e.hidden = true; const B = BOSSES[b.data.type]; if (B) { e.style.background = `color-mix(in srgb, ${B.dot} 26%, #0a0808)`; e.lastChild.style.color = B.dot; } $('float').append(e); return e; }
 
 // ---------- panels ----------
 let restore = null;
@@ -107,7 +107,7 @@ export function morph(d, now, { tab, objects, obj, onTab, onPick, onObject, onCl
   p.append(el('p', 'lead', `${d.name} keeps its name and level.${STORE ? ' Its strength stays the same; only its looks and moves change.' : !STORE && isGod(d) ? ' It stays infinite in every form.' : ''} Your mini dragon changes too.`));
   const find = el('input'), none = el('p', 'lead', 'No dragon has that name.'); find.type = 'text'; find.id = 'find'; find.placeholder = 'Search dragons'; find.ariaLabel = 'Search dragons'; find.autocomplete = 'off'; none.hidden = true; p.append(find, none);
   const tile = (g, q, label, cls = '') => { const e = el('button', 'egg' + cls); e.dataset.form = q.id; e.ariaPressed = !obj && q.id === now; e.innerHTML = shell(q) + `<span>${label}</span>`; e.onclick = () => onPick(q.id); g.append(e); };
-  for (const [name, list] of [['Gods', [TYPE.divine, TYPE.darkgod, TYPE.stormgod, TYPE.wargod, TYPE.voidgod, TYPE.venomgod]], ['Elemental dragons', TYPES.filter(q => q.tier === 'elemental')], ['Legendary dragons', TYPES.filter(q => q.tier === 'legendary')], ...FORM_GROUPS]) { const s = el('section'), g = el('div', 'eggs'); for (const q of list) tile(g, q, q.id === d.type ? `${q.name} (you)` : q.name); s.append(el('h3', '', name), g); p.append(s); }
+  for (const [name, list] of [['Gods', [TYPE.divine, ...Object.keys(BOSSES).map(k => TYPE[k])]], ['Elemental dragons', TYPES.filter(q => q.tier === 'elemental')], ['Legendary dragons', TYPES.filter(q => q.tier === 'legendary')], ...FORM_GROUPS]) { const s = el('section'), g = el('div', 'eggs'); for (const q of list) tile(g, q, q.id === d.type ? `${q.name} (you)` : q.name); s.append(el('h3', '', name), g); p.append(s); }
   find.oninput = () => { const w = find.value.trim().toLowerCase(); let any = false; for (const s of p.querySelectorAll('section')) { const all = s.firstChild.textContent.toLowerCase().includes(w); let n = 0; for (const e of s.querySelectorAll('.egg')) { e.hidden = !(all || e.textContent.toLowerCase().includes(w)); n += !e.hidden; } s.hidden = !n; any ||= n > 0; } none.hidden = any; };
 }
 
