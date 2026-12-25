@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Emberpeak</title>
-<meta name="claude:search" content="Emberpeak is a 3D fantasy dragon game. Hatch, name and raise dragons from 23 egg types, fly over a glowing forest valley with waterfalls and floating mountains, open treasure chests, and battle wild dragons in real time to level up and earn diamonds. A creature-collecting, pet-raising action RPG that runs in the browser with keyboard, mouse or touch.">
+<title>Dragon Master</title>
+<meta name="claude:search" content="Dragon Master is a 3D fantasy dragon game. Hatch, name and raise dragons from 23 egg types, fly over a glowing forest valley with waterfalls and floating mountains, open treasure chests, and battle wild dragons in real time to level up and earn diamonds. A creature-collecting, pet-raising action RPG that runs in the browser with keyboard, mouse or touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* A host that serves this folder without a trailing slash still finds the files beside this page. */
 if (/\/emberpeak$/.test(location.pathname)) { const b = document.createElement('base'); b.href = location.pathname + '/'; document.head.append(b); }</script>
@@ -12,7 +12,7 @@ if (/\/emberpeak$/.test(location.pathname)) { const b = document.createElement('
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<canvas id="view" aria-label="The Emberpeak valley. Use W A S D or the arrow keys to move, F to fly, and 1 to 4 to attack."></canvas>
+<canvas id="view" aria-label="The Dragon Master valley. Use W A S D or the arrow keys to move, F to fly, and 1 to 4 to attack."></canvas>
 <div id="float" aria-hidden="true"></div>
 
 <div id="hud" hidden>
@@ -26,12 +26,12 @@ if (/\/emberpeak$/.test(location.pathname)) { const b = document.createElement('
   <p id="hint" role="status"></p>
   <p id="warn" role="alert" hidden></p>
   <button id="flee" hidden>Leave battle</button>
-  <div id="wings" role="group" aria-label="Flying"><button id="fly" aria-pressed="false"></button><button id="up" aria-label="Climb"></button><button id="down" aria-label="Descend"></button><button id="gun"></button><button id="titan"></button><button id="snipe"></button><button id="slayer"></button><button id="laser"></button><button id="ak"></button><button id="orbit"></button><button id="world"></button><button id="blaster"></button><button id="grow"></button><button id="control"></button><button id="morph"></button><button id="copy"></button><button id="team" hidden></button><button id="hack"></button><button id="mini"></button></div>
+  <div id="wings" role="group" aria-label="Flying"><button id="fly" aria-pressed="false"></button><button id="up" aria-label="Climb"></button><button id="down" aria-label="Descend"></button><button id="gun"></button><button id="titan"></button><button id="snipe"></button><button id="slayer"></button><button id="laser"></button><button id="ak"></button><button id="orbit"></button><button id="world"></button><button id="blaster"></button><button id="grow"></button><button id="control"></button><button id="morph"></button><button id="copy"></button><button id="mind"></button><button id="team" hidden></button><button id="hack"></button><button id="mini"></button></div>
   <div id="stick" aria-hidden="true"><i></i></div>
   <div id="moves" role="group" aria-label="Attacks"></div>
 </div>
 
-<section id="title"><h1>Emberpeak</h1><p id="tag">Hatch a dragon. Raise it. Find something to fight.</p><button id="play" class="big" disabled>Waking the valley…</button><div id="load"><i></i></div></section>
+<section id="title"><h1>Dragon Master</h1><p id="tag">Hatch a dragon. Raise it. Find something to fight.</p><button id="play" class="big" disabled>Waking the valley…</button><div id="load"><i></i></div></section>
 <section id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle"></section>
 <section id="result" class="plate" hidden role="dialog" aria-labelledby="rTitle"></section>
 <script type="module" src="js/main.js"></script>

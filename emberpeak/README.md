@@ -1,4 +1,4 @@
-# Emberpeak
+# Dragon Master
 
 A 3D dragon game for the browser: hatch, name, raise and battle 23 kinds of dragon in a glowing valley.
 There is no build step. Serve this folder with any static server and open `index.html`; on the deployed site it is at `/emberpeak`.
@@ -21,3 +21,15 @@ There is no build step. Serve this folder with any static server and open `index
 Run the rules tests with `npm test` (Node 22 or later).
 
 Progress is saved in the browser's local storage. On claude.ai it is also saved to the player's account.
+
+## Two editions
+
+This folder, served as it is, is the owner's edition with everything in it. `store/` builds the edition for other people:
+no hacker mode, no Mind Control, World Orbit or railgun, weapons and gods with normal numbers, a priced God Egg, its own save, and local fonts.
+One constant, `STORE` in `js/data.js`, picks between them, and the build deletes the other branch and fails if any of it is left.
+
+    cd store && npm install
+    npm run build       # dist/web, a folder to zip for itch.io
+    npm run windows     # dist/Dragon Master-win32-x64
+
+`node build.mjs --test` keeps the handle that automated tests use.

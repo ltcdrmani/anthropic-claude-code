@@ -1,0 +1,23 @@
+// Builds the edition for other people into dist/web: one script, local fonts, no hacks, no infinite power, no test handle.
+// `node build.mjs --test` keeps the test handle and writes to dist/test instead.
+import { build } from 'esbuild';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+// The switch becomes a plain `true` in every file, so the bundler can delete whatever it rules out.
+const edition = { name: 'edition', setup(b) { b.onLoad({ filter: /emberpeak\/js\/[a-z]+\.js$/ }, async ({ path }) => ({ contents: (await readFile(path, 'utf8')).replace(/export const STORE = [^\n]*\n/, '').replace(/(import \{[^}]*?), STORE \}/, '$1 }').replace(/\bSTORE\b/g, 'true') })); } };
+const test = process.argv.includes('--test'), src = new URL('../', import.meta.url), out = new URL(test ? 'dist/test/' : 'dist/web/', import.meta.url);
+await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
+await build({ entryPoints: [new URL('js/main.js', src).pathname], outfile: new URL('game.js', out).pathname, bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'none', logOverride: { 'duplicate-object-key': 'silent' }, plugins: [edition], define: { 'globalThis.__TEST__': String(test) } });
+let page = await readFile(new URL('index.html', src), 'utf8');
+const swap = (a, b) => { const was = page; page = page.replace(a, b); if (page === was) throw new Error(`index.html changed: ${a}`); };
+swap(/<script>\/\* A host[\s\S]*?<\/script>\n/, ''); swap(/<meta name="claude:search"[^>]*>\n/, '<meta name="description" content="Hatch, raise and ride with dragons in a glowing valley, and battle wild dragons and gods.">\n');
+swap(/<link rel="preconnect"[^\n]*\n/, ''); swap(/<link rel="stylesheet" href="https:[^\n]*\n/, '<link rel="icon" href="icon.png">\n<link rel="stylesheet" href="fonts/fonts.css">\n');
+swap('<button id="world"></button>', ''); swap('<button id="hack"></button>', ''); swap('<button id="mind"></button>', ''); swap('js/main.js', 'game.js');
+await writeFile(new URL('index.html', out), page);
+await writeFile(new URL('styles.css', out), await readFile(new URL('styles.css', src)));
+await cp(new URL('fonts/', import.meta.url), new URL('fonts/', out), { recursive: true });
+await cp(new URL('icon.png', import.meta.url), new URL('icon.png', out)).catch(() => console.warn('no icon.png yet'));
+await cp(new URL('vendor/three.LICENSE.txt', src), new URL('three.LICENSE.txt', out));
+// Stop the build if anything meant only for the owner slipped through.
+const game = await readFile(new URL('game.js', out), 'utf8'), bad = ['Hacker mode', 'data-hack', 'Hack the bank', 'crashed', 'onehit', 'World Orbit', 'Orbital Railgun charging', 'Infinity Blaster', 'KICKED', 'Teleported to the', '1000000,', 'nfinite health', 'nfinite damage', 'Orbital Railgun', 'Mind Control', ...(test ? [] : ['__ember'])].filter(w => game.includes(w));
+if (bad.length) throw new Error('Owner-only code is still in the build: ' + bad.join(', '));
+console.log(`${out.pathname}: game.js ${(game.length / 1e6).toFixed(2)} MB, clean`);

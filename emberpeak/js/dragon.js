@@ -1,6 +1,6 @@
 // Dragon bodies: skeleton, sculpted skin, horns, wings, eyes, shaders and animation.
 import * as THREE from '../vendor/three.js';
-import { TYPE } from './data.js';
+import { TYPE, STORE } from './data.js';
 import { Skin, part, sculpt, tube, arc, reachOut } from './sculpt.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
@@ -414,7 +414,7 @@ export class Dragon {
     const lm = new THREE.MeshStandardMaterial({ color: col(L.base).lerp(col(L.dark), .55), roughness: .6 }); this.mats.push(em, lm); this.lids = [];
     for (const m of [1, -1]) { const e = new THREE.Group(); e.position.set(m * .181 * hs, .108 * hs, .385 * hs); e.scale.setScalar(er); e.rotation.y = m * 1.12; const ball = new THREE.Mesh(eyeGeo, em), lid = new THREE.Mesh(lidGeo, lm); ball.rotation.y = -m * .12; e.add(ball, lid); this.lids.push([lid, m]); this.b.head.add(e); }
     this.mouth = new THREE.Object3D(); this.mouth.position.set(0, -.1 * hs, (g.hd.end + .12) * hs); this.b.head.add(this.mouth);
-    if (type === 'darkgod' || type === 'stormgod' || type === 'wargod') this.addHalo(hs, TYPE[type].look.halo); if (type === 'divine') { this.addHalo(hs); this.addRailgun(hs, g.hd.end); }
+    if (type === 'darkgod' || type === 'stormgod' || type === 'wargod') this.addHalo(hs, TYPE[type].look.halo); if (type === 'divine') { this.addHalo(hs); if (!STORE) this.addRailgun(hs, g.hd.end); }
     this.height = (p.J.head[1] + .4 * hs) * p.scale; this.radius = 1.55 * p.scale * (type === 'divine' ? 1.05 : 1); this.reach = p.J.head[2] * p.scale;
     this.phase = Math.random() * 9; this.gait = 0; this.speed = 0; this.turn = 0; this.sprd = 0; this.jawT = 0; this.jaw = 0; this.act = null; this.dead = 0; this.guard = 0; this.flash = 0; this.charge = 0; this.lookY = 0; this.lookP = 0; this.battle = 0; this.air = 0; this.wing = 0; this.effort = 0; this.blink = 2;
   }

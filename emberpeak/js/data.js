@@ -1,3 +1,5 @@
+/** True only in the edition made for other people (`store/build.mjs`): no hacks, no infinite power. The build deletes the other branch. */
+export const STORE = typeof __STORE__ !== 'undefined' && __STORE__;
 // Every dragon type, its look, and its moves. Colours are hex; `look` feeds the sculptor in dragon.js.
 //
 // look: base/dark/belly skin colours, glow (light in the scale grooves), mem/tip wing membrane,
@@ -79,9 +81,9 @@ export const TYPES = [
     { base: 0xd04a1c, dark: 0x7a1428, belly: 0xffc860, glow: 0xffa020, glowAmt: 1, mem: 0xe8601c, tip: 0xffe060, horn: 0xffc850, eye: 0xffe880, pattern: 4, horns: 'plume', crest: 'flame', tail: 'plume', build: 'regal', rim: 0xffc040 },
     'Pyre Breath', { name: 'Rebirth Blaze', kind: 'nova', fx: 'revive', desc: 'A burning explosion. Once per battle, Phoenix rises again after falling.' }),
 
-  T('divine', 'Divine', 'god', 'Divine', 0, 'The strongest egg there is. Hatches fully grown, with infinite health and infinite damage.',
+  T('divine', 'Divine', 'god', 'Divine', STORE ? 5000 : 0, STORE ? 'The strongest egg there is, for players who have earned it.' : 'The strongest egg there is. Hatches fully grown, with infinite health and infinite damage.',
     { base: 0xfff0d6, dark: 0xd09a38, belly: 0xffe2a0, glow: 0xffd870, glowAmt: .75, mem: 0xf0dca8, tip: 0xffc850, horn: 0xffb020, eye: 0x70e0ff, pattern: 4, horns: 'divine', crest: 'gold', tail: 'spade', build: 'god', metal: .22, rough: .3, rim: 0xfff0b0, hornMetal: 1 },
-    'Divine Fireball', { name: 'Plasma Beam', kind: 'plasma', fx: 'none', desc: 'A stream of plasma from the mouth. Infinite damage. Its jaws also hold the Orbital Railgun, which swallows everything except you.' }),
+    'Divine Fireball', { name: 'Plasma Beam', kind: 'plasma', fx: 'none', desc: STORE ? 'A stream of plasma from the mouth.' : 'A stream of plasma from the mouth. Infinite damage. Its jaws also hold the Orbital Railgun, which swallows everything except you.' }),
 ];
 export const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
 for (const f of FORMS) TYPE[f.id] = f;   // morph only
@@ -104,21 +106,23 @@ export const STAGES = [
   { name: 'Guardian', from: 5, mult: 1.18 },
   { name: 'Ancient', from: 12, mult: 1.4 },
 ];
-export const TIER_MULT = { elemental: 1, legendary: 1.4, form: 1.4, dark: 7, god: Infinity };
+export const TIER_MULT = { elemental: 1, legendary: 1.4, form: 1.4, dark: STORE ? 1 : 7, god: STORE ? 1.8 : Infinity };
+if (STORE) { TYPE.darkgod.might = { hp: 1.9, power: .7 }; TYPE.stormgod.might = { hp: 2, power: .7 }; TYPE.wargod.might = { hp: 2.4, power: .75 }; }
 
 /** `god` marks a Divine dragon that has morphed: it keeps its infinite health and damage in any shape. */
-export const isGod = d => d.type === 'divine' || !!d.god;
+export const isGod = d => !STORE && (d.type === 'divine' || !!d.god);
 /** Dragon `d` wearing another type's body. Level, name and wins still read from `d`, and it is never saved. */
-export const formOf = (d, type) => type === d.type ? d : Object.create(d, { type: { value: type }, god: { value: isGod(d) } });
+export const formOf = (d, type) => type === d.type ? d : Object.create(d, { type: { value: type }, god: { value: isGod(d) }, kin: { value: d.type } });
 /** The rival gods: their colours for shockwaves and shields. */
 export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, dot: '#ff2844' }, stormgod: { a: 0xb0f0ff, b: 0x1840c0, shield: 0x40b0ff, dot: '#4cc8ff' }, wargod: { a: 0xffd080, b: 0xc03000, shield: 0xff8020, dot: '#ff9a1e' } };
 export const isBoss = d => d.type in BOSSES;
-export const stageOf = d => isGod(d) || isBoss(d) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
+export const stageOf = d => isGod(d) || (isBoss(d) && !(STORE && d.kin)) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
 
 export function statsOf(d) {
   if (isGod(d)) return { hp: Infinity, power: Infinity };
-  const m = TIER_MULT[TYPE[d.type].tier] * STAGES[stageOf(d)].mult * (1 + .12 * (d.level - 1)) * (d.boost || 1);   // `boost`: strength from growing, never saved
-  const k = TYPE[d.type].might; return { hp: Math.round(310 * m * (k?.hp ?? 1)), power: Math.round(14 * m * (k?.power ?? 1) * 10) / 10 };
+  const own = TYPE[STORE && d.kin || d.type];   // in the store edition a morph changes looks and moves, not strength
+  const m = TIER_MULT[own.tier] * STAGES[stageOf(d)].mult * (1 + .12 * (d.level - 1)) * (d.boost || 1);   // `boost`: strength from growing, never saved
+  const k = own.might; return { hp: Math.round(310 * m * (k?.hp ?? 1)), power: Math.round(14 * m * (k?.power ?? 1) * 10) / 10 };
 }
 
 /** The four buttons, plus the Divine dragon's railgun. `range` is the reach beyond the two bodies; `cd` is seconds between uses. */
@@ -126,13 +130,13 @@ export function statsOf(d) {
 export const SKY = { key: 'sky', name: 'Sky Plasma', cd: 15 };
 export const playerMoves = type => movesOf(type).map(m => m.key === 'claw' ? SKY : m);
 export function movesOf(type) {
-  const t = TYPE[type], god = t.tier === 'god';
+  const t = TYPE[type], god = !STORE && t.tier === 'god';
   return [
     { key: 'claw', name: 'Claw', mult: 1, cd: .85, range: 1.2 },
     { key: 'breath', name: t.breath, mult: 1.55, cd: 2.6, range: 17 },
     { key: 'guard', name: 'Guard', mult: god ? 1 : 0, cd: 3, range: 30 },
     { key: 'special', name: t.special.name, mult: 2.9 * (t.special.pow || 1), cd: 7, range: 22 },
-    ...(god ? [{ key: 'rail', name: 'Orbital Railgun', mult: 9, cd: 24, range: 400 }] : []),
+    ...(!STORE && god ? [{ key: 'rail', name: 'Orbital Railgun', mult: 9, cd: 24, range: 400 }] : []),
   ];
 }
 

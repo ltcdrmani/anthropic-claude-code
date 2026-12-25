@@ -1,0 +1,2 @@
+{ "type": "module", "private": true, "scripts": { "build": "node build.mjs", "windows": "node build.mjs && node windows.mjs" },
+  "devDependencies": { "esbuild": "0.28.2", "electron": "45.8.2", "@electron/packager": "20.3.1" } }

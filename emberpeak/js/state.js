@@ -1,9 +1,9 @@
 // The save file: collection, levels, diamonds (stored as `crystals`). Stored in this browser, and in the player's
 // claude.ai account when the page runs there.
-import { TYPE, TYPES, stageOf, statsOf } from './data.js';
+import { TYPE, TYPES, stageOf, statsOf, STORE } from './data.js';
 
-const KEY = 'emberpeak.save.v1';
-export const GIFT = 1_000_000;
+const KEY = STORE ? 'dragonmaster.save.v1' : 'emberpeak.save.v1';   // the first name of the game; changing it would lose saves
+export const GIFT = STORE ? 150 : 1_000_000;
 export const fresh = () => ({ v: 1, crystals: GIFT, gift: true, wins: 0, dragons: [], active: null, pending: null, nextId: 1,
   sound: { music: .6, fx: .8, mute: false }, quality: 'auto', at: 0 });
 
@@ -28,7 +28,7 @@ export const cleanName = (n, type) => String(n ?? '').replace(/\s+/g, ' ').trim(
 
 export const active = s => s.dragons.find(d => d.id === s.active) || null;
 
-/** The God Egg is always free; so is the first egg, if it is one of the six elementals. */
+/** The God Egg is free here (not in the store edition); so is the first egg, if it is one of the six elementals. */
 export const priceOf = (s, type) => s.dragons.length || TYPE[type].tier !== 'elemental' ? TYPE[type].cost : 0;
 
 export function buyEgg(s, type) {
@@ -52,13 +52,13 @@ export function ownAll(s) {
 export function win(s, rival) {
   const d = active(s), before = statsOf(d), stage = stageOf(d);
   d.level++; d.wins++; s.wins++;
-  const crystals = Math.round((32 + rival.level * 6) * (TYPE[rival.type].tier === 'legendary' ? 1.6 : 1)) + (TYPE[rival.type].tier === 'dark' ? 50000 : 0);
+  const crystals = Math.round((32 + rival.level * 6) * (TYPE[rival.type].tier === 'legendary' ? 1.6 : 1)) + (TYPE[rival.type].tier === 'dark' ? STORE ? 600 : 50000 : 0);
   s.crystals += crystals;
   return { dragon: d, crystals, before, after: statsOf(d), evolved: stageOf(d) > stage };
 }
 
 /** What a treasure chest holds. Golden ones sit on the floating mountains. */
-export function openChest(s, golden, rnd = Math.random) { const n = Math.round((golden ? 20 : 2) + rnd() * (golden ? 30 : 6)) * 1000; s.crystals += n; return n; }
+export function openChest(s, golden, rnd = Math.random) { const n = Math.round((golden ? 20 : 2) + rnd() * (golden ? 30 : 6)) * (STORE ? 6 : 1000); s.crystals += n; return n; }
 
 /** Rivals track the dragon you bring and gain an edge as your total victories mount. */
 export function rivalFor(s, rnd = Math.random) {
@@ -87,6 +87,7 @@ async function push(s) {
 }
 /** Account save, where the host offers one. Calls back with a save from another device if it is newer. */
 export async function connectCloud(s, adopt) {
+  if (STORE) return;
   try {
     const c = globalThis.claude; if (!c?.use) return;
     const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
