@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { FORMS } from '../js/forms.js';
 import { TYPES, TYPE, statsOf, stageOf, movesOf, formOf, BOSSES } from '../js/data.js';
 import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, slay, GUN, TITAN } from '../js/combat.js';
-import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest } from '../js/state.js';
+import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest, ownAll } from '../js/state.js';
 
 const mid = () => .5;
 const count = t => TYPES.filter(x => x.tier === t).length;
@@ -82,6 +82,16 @@ test('both rival gods are bosses: wounded by infinity, never eggs or ordinary ri
 test('the head gun cuts down the Dark God through his shield, and anything else in one round', () => {
   const b = fighter({ type: 'darkgod', level: 9 }); b.wardUntil = 1e9; let n = 0; while (b.hp > 0) { assert.ok(slay(b).dmg > 0); n++; } assert.ok(n > 70 && n <= 80);
   const p = fighter({ type: 'phoenix', level: 50 }); assert.ok(slay(p).ko && p.hp === 0);
+});
+test('the owner gets one of every dragon, once, and the save keeps them', () => {
+  const s = fresh(); s.pending = 'fire'; hatch(s, 'A'); s.dragons[0].level = 6; const n = ownAll(s); assert.equal(n, TYPES.length - 1); assert.equal(ownAll(s), 0); assert.equal(active(s).name, 'A');
+  const c = clean(JSON.parse(JSON.stringify(s))); assert.equal(c.dragons.length, TYPES.length); assert.equal(new Set(c.dragons.map(d => d.id)).size, TYPES.length); assert.ok(c.dragons.every(d => d.level === 6));
+});
+test('vulnerability hacks: weak spots multiply damage, one hit ends anything, jammed attacks miss', () => {
+  const me = () => fighter({ type: 'fire', level: 5 }), foe = type => fighter({ type, level: 5 }), a = foe('tide'), b = foe('tide'); b.weak = 3;
+  const x = hit(me(), a, 'claw', 1, { rnd: mid }).dmg, y = hit(me(), b, 'claw', 1, { rnd: mid }).dmg; assert.ok(Math.abs(y / x - 3) < .1);
+  for (const type of ['phoenix', 'darkgod']) for (const f of [d => hit(me(), d, 'claw', 1, { rnd: mid }), d => shoot(me(), d, 1, mid, 1), d => slay(d)]) { const d = foe(type); d.weak = Infinity; d.wardUntil = 99; assert.ok(f(d).ko && d.hp === 0); }
+  const p = me(), j = foe('darkgod'); j.jammed = true; assert.ok(hit(j, p, 'claw', 1, { rnd: mid }).missed && shoot(j, p, 1, mid).immune); assert.equal(p.hp, p.max);
 });
 test('morphing changes the body, follows the real dragon, and a god stays a god', () => {
   const d = { id: 1, type: 'fire', name: 'A', level: 6, wins: 0 }, f = formOf(d, 'storm'); assert.equal(f.type, 'storm'); assert.equal(f.name, 'A'); d.level++; assert.equal(f.level, 7); assert.equal(d.type, 'fire');

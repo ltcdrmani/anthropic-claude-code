@@ -24,10 +24,13 @@ const heal = (f, n) => { const b = f.hp; f.hp = Math.min(f.max, f.hp + n); retur
 
 /** Infinite damage kills anything but the Dark God: each hit takes a fixed share of him, and he shrugs off hits that come too fast. */
 export const WOUND = { share: .035, gap: .4, ward: 4 };   // `ward`: seconds his shield holds, raised at two thirds and one third of his health
+/** Hacks: `d.weak` multiplies every hit a dragon takes, and Infinity means one hit ends it, through any shield. `a.jammed` makes its attacks miss. */
+function broken(d, r) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }
 function infinite(d, r, now) {
+  if (d.weak === Infinity) return broken(d, r);
   if (!d.boss) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }   // nothing, not even rebirth, survives it
   if (now < d.woundAt || now < d.wardUntil) { r.immune = true; return r; }
-  d.woundAt = now + WOUND.gap; r.dmg = Math.ceil(d.max * WOUND.share); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
+  d.woundAt = now + WOUND.gap; r.dmg = Math.ceil(d.max * WOUND.share * (d.weak || 1)); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
 }
 /** The AK-47's laser, the biggest beam in the game: seconds to recharge, beam width, length, and how far from its centre it kills. */
 export const AK = { cd: 20, w: 15, len: 700, kill: 24 };
@@ -36,8 +39,8 @@ export const LASER = { rate: 3, mult: 2, reach: 140 };
 /** The head gun: rounds a second, reach, and the share of the Dark God each round takes. It was made to kill him, so his shield does not stop it. */
 export const SLAYER = { rate: 9, reach: 130, share: .0125 };
 export function slay(d) {
-  const r = { dmg: 0, revived: false, ko: false }; if (!alive(d)) return r; if (!d.boss) return infinite(d, r, 0);
-  r.dmg = Math.ceil(d.max * SLAYER.share); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
+  const r = { dmg: 0, revived: false, ko: false }; if (!alive(d)) return r; if (!d.boss || d.weak === Infinity) return infinite(d, r, 0);
+  r.dmg = Math.ceil(d.max * SLAYER.share * (d.weak || 1)); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
 }
 /** Health lost in a fight never goes below `floor`. The player has one against the Dark God, so that fight cannot be lost. */
 const lose = (d, n) => { d.hp = Math.max(d.floor || 0, d.hp - n); };
@@ -50,10 +53,12 @@ export function hit(a, d, key, now, { rnd = Math.random, part = 1, soft = 1, fir
   const r = { dmg: 0, guarded: false, crit: false, missed: false, healed: 0, reflected: 0, status: null, revived: false, ko: false };
   const mv = movesOf(a.type).find(m => m.key === key), fx = key === 'special' ? TYPE[a.type].special.fx : 'none';
   if (!alive(a) || !alive(d)) return r;
+  if (a.jammed) { r.missed = true; return r; }
+  if (d.weak === Infinity) return broken(d, r);
   if (a.god) return infinite(d, r, now);         // infinite on every move, Guard included
   if (now < d.wardUntil) { r.immune = true; return r; }
   if (on(a, 'blind', now) && rnd() < .4) { r.missed = true; return r; }
-  let dmg = a.power * mv.mult * part * soft * (.92 + rnd() * .16);
+  let dmg = a.power * mv.mult * part * soft * (d.weak || 1) * (.92 + rnd() * .16);
   if (rnd() < (fx === 'crit' ? .5 : .07)) { r.crit = true; dmg *= fx === 'crit' ? 2 : 1.6; }
   if (on(a, 'weaken', now)) dmg *= .65;
   if (fx === 'percent' && d.hp !== Infinity) dmg += d.hp * .14;
@@ -93,8 +98,8 @@ export const TITAN = { bullet: 5, beam: 1.6, ticks: 6, cd: 18, reach: 95 };
 export const GUN = { rate: 1, mult: 1.5, hot: 4, cool: 2.6, blast: 1700 };   // rounds a second, share of power, seconds to overheat, seconds to cool, blast radius
 export function shoot(a, d, now, rnd = Math.random, mult = GUN.mult) {
   const r = { dmg: 0, guarded: false, revived: false, ko: false }; if (!alive(a) || !alive(d)) return r;
-  if (a.god || mult === Infinity) return infinite(d, r, now); if (now < d.wardUntil) { r.immune = true; return r; }
-  let dmg = a.power * mult * (.8 + rnd() * .4); if (now < d.guardUntil) { r.guarded = true; dmg *= .2; }
+  if (a.jammed) { r.immune = r.missed = true; return r; } if (a.god || mult === Infinity || d.weak === Infinity) return infinite(d, r, now); if (now < d.wardUntil) { r.immune = true; return r; }
+  let dmg = a.power * mult * (d.weak || 1) * (.8 + rnd() * .4); if (now < d.guardUntil) { r.guarded = true; dmg *= .2; }
   if (d.shield > 0) { const s = Math.min(d.shield, dmg); d.shield -= s; dmg -= s; }
   r.dmg = dmg; lose(d, dmg); settle(d, r); return r;
 }

@@ -42,6 +42,12 @@ export function hatch(s, name) {
   s.dragons.push(d); s.active = d.id; s.pending = null; return d;
 }
 
+/** The owner's collection: one of every dragon not owned yet, at the active dragon's level. Returns how many joined. */
+export function ownAll(s) {
+  let n = 0; for (const t of TYPES) if (!s.dragons.some(d => d.type === t.id)) { s.dragons.push({ id: s.nextId++, type: t.id, name: t.name, level: active(s)?.level ?? 1, wins: 0 }); n++; }
+  return n;
+}
+
 /** One victory: the active dragon (only) gains a level; crystals depend on the rival. */
 export function win(s, rival) {
   const d = active(s), before = statsOf(d), stage = stageOf(d);
