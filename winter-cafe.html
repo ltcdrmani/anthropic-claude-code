@@ -184,6 +184,11 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 .news figure .face{display:block;height:98px;padding:6px 10px 0;overflow:hidden;background:radial-gradient(circle at 40% 30%,#e9cf9c,#9a7340);box-shadow:inset 0 3px 8px #0007;filter:sepia(.4)}
 .news figcaption{font-size:14px;line-height:1.2;padding-top:6px}.news figcaption b{display:block;font-size:17px}
 .also{display:block;margin-top:8px;font-size:14.5px;font-style:normal}
+.acts{position:sticky;bottom:-24px;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 0;margin-top:6px;background:#eadcb4;box-shadow:0 -10px 12px -6px #eadcb4}.acts .go{margin:0;width:100%;padding-left:6px;padding-right:6px;font-size:17px;line-height:1.2}
+.review{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:10px 12px;border:1px dashed #7b6643;background:#fff7}
+.score{flex:none;width:92px;text-align:center}.score b{display:block;font-size:34px;line-height:1}.review small{font-size:13px;white-space:nowrap}
+.stars{position:relative;display:inline-block;font:18px/1.15 Arial,sans-serif;letter-spacing:0;white-space:nowrap;color:#b9a57c}.stars i{font-style:normal;display:block}.stars i+i{position:absolute;left:0;top:0;overflow:hidden;color:#c47a08}
+.said{display:flex;gap:10px;align-items:center;min-width:0;border-left:1px solid #7b664388;padding-left:12px}.said .mug{flex:none;width:50px;height:54px}.said .mug svg{width:100%;height:100%}.said p{margin:1px 0;font-size:14.5px;font-style:italic;line-height:1.25}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border:1px solid #7b6643}
 .stats div{padding:7px 3px;font-size:13.5px}.stats div+div{border-left:1px solid #7b6643}
 .stats b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -451,6 +456,16 @@ const CUSTOM_SPRITES = {
    needs: optional test, so a story only runs when it is true.
    ===================================================================== */
 const PAPER_NAME = 'The Frosty Forest Gazette';
+/* Star reviews. Each guest rates their own visit: how much patience was left when they were served.
+   {food} becomes something they ordered. */
+const reviewStars = left => left>=.55?5:left>=.3?4:3;      // guests who leave hungry give 1
+const REVIEWERS = {'guest.bear':'Barnaby Bear','guest.fox':'Fern Fox','guest.bunny':'Clover Bunny','guest.reindeer':'Juniper Reindeer','guest.snowman':'Mr. Flurry','guest.gingerbread':'Ginger Snapps','guest.cat':'Mittens','guest.penguin':'Pip Penguin'};
+const REVIEWS = {
+  5:['The {food} arrived before I got my mittens off. Moving in tomorrow.','Best {food} in the whole forest. I licked the plate. Twice.','Warm {food}, warm paws, warm heart. Six stars if they let me.'],
+  4:['Lovely {food}. One star off because I had to share.','The {food} was worth the wait, and the wait was very cozy.','Delicious {food}. My scarf is now also {food}.'],
+  3:['Good {food}, but I grew a small icicle while waiting.','The {food} was tasty. I had time to knit a sock first.'],
+  1:['I came for {food}. I left with snow in my boots.','Still dreaming of the {food} I never got.'],
+};
 const STORIES = {
   great:[
     { h:'Café Is Snow Joke: Locals Melt With Joy', b:'Diners left the Frosty Paw warm, full and slightly sticky on day {day}. {served} guests were served, and one was seen hugging the cocoa machine. The machine has asked for space.' },
@@ -939,7 +954,7 @@ const burnTime=()=>G.cfg.burnAfter+4*lvl('warmer');
 
 const G={ owned:{}, streak:0, rush:0, note:null, dino:null, inflight:0, flight:{}, dawn:0, phase:'title', paused:false, day:1, coins:0, guests:[], queue:[], plates:[null,null,null,null], sel:-1, st:{}, stats:null, cfg:null,
   mega:null, megaMode:true, clock:0, spawnIn:0, uid:0, endIn:0 };
-const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[],best:0,rushes:0,drinks:0,dino:0,onCall:0,callDropped:0,burntCookies:0,bonus:0});
+const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[],reviews:[],best:0,rushes:0,drinks:0,dino:0,onCall:0,callDropped:0,burntCookies:0,bonus:0});
 
 function save(day=G.day){ try{localStorage.setItem(SAVE,JSON.stringify({day,coins:G.coins,owned:G.owned}))}catch(e){} }
 function load(){ try{const s=JSON.parse(localStorage.getItem(SAVE)); return s&&Number.isInteger(s.day)&&s.day>0&&Number.isFinite(s.coins)?s:null}catch(e){return null} }
@@ -1015,7 +1030,8 @@ function tick(dt){
   }
   if(!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) endDay(); }
 }
-function loseGuest(g){ G.stats.lost++; breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,'Too slow!'); }
+const review=(g,stars)=>G.stats.reviews.push({sprite:g.sprite,name:g.vip?g.vip.name:REVIEWERS[g.sprite]||'A guest',food:FOODS[g.items[0].id].name,vip:!!g.vip,stars});
+function loseGuest(g){ G.stats.lost++; review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,'Too slow!'); }
 function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } if(G.dino?.uid===g.uid) endDino(); renderHud(); }
 
 function put(food,top=null){ const i=G.plates.findIndex(p=>!p); if(i<0) return false; G.plates[i]={id:food,top,fresh:true,n:++G.uid}; G.sel=i; renderPlates(); return true; }
@@ -1115,7 +1131,7 @@ function finish(g){
   const full=g.items.reduce((s,o)=>s+FOODS[o.id].price+(o.top?TOPPING_PRICE:0),0), base=Math.round(full*(g.deal?1-v.haggle.off:1)*mult), time=g.max-g.left;
   const times=mult*(g.deal===false?.5:1)*(G.rush>0?RUSH.tipTimes:1)*(g.treat?v.healthy.tipTimes:1)*(onCall?v.call.tipTimes:1)*(w?.tipTimes||1);
   const tip=Math.round(full*.5*g.left/g.max*(1+.25*lvl('tipjar'))*times)+(g.treat?v.healthy.bonus:0)+(w?.tipBonus||0);
-  G.coins+=base+tip; st.coins+=base+tip; st.tips+=tip; st.served++; st.fastest=st.fastest===null?time:Math.min(st.fastest,time);
+  G.coins+=base+tip; st.coins+=base+tip; st.tips+=tip; st.served++; review(g,reviewStars(g.left/g.max)); st.fastest=st.fastest===null?time:Math.min(st.fastest,time);
   if(g.items.some(o=>HOT_DRINKS.includes(o.id)||o.id==='megacocoa')) st.drinks++;
   if(onCall) st.onCall++;
   if(v){ const rec=st.vips.find(x=>x.v===v); rec.happy=true; if(onCall) rec.quotes=v.call.quotes; if(g.treat) rec.quotes=v.healthy.quotes; }
@@ -1249,15 +1265,19 @@ function endDay(){
   const s=G.stats, wasted=s.burnt+s.trashed, {stars,tier}=rate(s), story=rnd(STORIES[tier].filter(x=>!x.needs||x.needs(s)));
   const v=rnd(s.vips), also=s.vips.filter(x=>x!==v).map(x=>`${x.v.name} (${x.v.role})`).join(', '), quote=rnd(v.happy?v.quotes:v.v.sadQuotes||v.quotes);
   const fill=t=>t.replace(/\{(\w+)\}/g,(_,k)=>({served:s.served,total:s.served+s.lost,coins:s.coins,wasted,lost:s.lost,day:G.day})[k]);
+  const all=s.reviews, avg=all.reduce((a,x)=>a+x.stars,0)/(all.length||1), gap=x=>Math.abs(x.stars-avg)+(x.vip?9:0), near=Math.min(...all.map(gap)), top=all.length?rnd(all.filter(x=>gap(x)===near)):null;
+  const starRow=(n,label)=>`<span class="stars" role="img" aria-label="${label}"><i>★★★★★</i><i style="width:${n*20}%">★★★★★</i></span>`;
+  const reviews=top?`<div class="review"><div class="score"><b>${avg.toFixed(1)}</b>${starRow(avg,avg.toFixed(1)+' out of 5 stars')}<small>${all.length} guest review${all.length>1?'s':''}</small></div><div class="said"><span class="mug" data-mood="${top.stars>2?'happy':'sad'}">${sprite(top.sprite)}</span><div>${starRow(top.stars,top.stars+' out of 5 stars')}<p>“${rnd(REVIEWS[top.stars]).replaceAll('{food}',top.food)}”</p><small>${top.name}</small></div></div></div>`:'';
   save(G.day+1);
   overlay.innerHTML=`<div class="over"><section class="news" role="dialog" aria-label="${PAPER_NAME}, day ${G.day}"><div class="pin"></div><div class="sheet"><div class="in">
     <div class="mast">${PAPER_NAME}</div><div class="dateline"><span>Day ${G.day}</span><span>Weather: ${G.cfg.weather?.paper||'Crisp'}</span><span>Price: 1 acorn</span></div>
     <h2>${fill(story.h)}</h2><div class="paws" role="img" aria-label="${stars} out of 5 paws">${[1,2,3,4,5].map(i=>ICON.paw(i<=stars)).join('')}</div>
     <article>${fill(story.b)}</article>
     <blockquote><figure><span class="face" data-mood="${v.happy?'happy':'sad'}">${sprite(v.v.sprite)}</span><figcaption>VIP guest<b>${v.v.name}</b>${v.v.role}</figcaption></figure><span>${quote}${also?`<span class="also">Also at the counter: ${also}</span>`:''}</span></blockquote>
+    ${reviews}
     <div class="stats"><div><b>${s.coins}</b>Coins Earned</div><div><b>${s.served}</b>Guests Served</div><div><b>${wasted+s.lost}</b>Mistakes Made</div></div>
     <p class="small">Tips ${s.tips} · Lost guests ${s.lost} · Burnt ${s.burnt} · Binned ${s.trashed} · Fastest order ${s.fastest===null?'none':s.fastest.toFixed(1)+'s'} · Best streak ${s.best}</p><p class="small">Sticky note: “${G.note.def.text}” ${G.note.state==='done'?`<b>Done, +${G.note.pay} coins</b>`:'Missed'}</p>
-    <button class="go" data-act="next">Start Next Day</button><button class="go shop" data-act="store">Visit the store (${G.coins} coins)</button></div></div></section></div>`;
+    <div class="acts"><button class="go" data-act="next">Start Next Day</button><button class="go shop" data-act="store">Visit the store (${G.coins} coins)</button></div></div></div></section></div>`;
 }
 const toggleHtml=()=>`<div class="tog"><button data-act="music" aria-pressed="${Sound.on&&Sound.musicOn}">Music<b>${Sound.on&&Sound.musicOn?'On':'Off'}</b></button><button data-act="effects" aria-pressed="${Sound.on&&Sound.fxOn}">Sounds<b>${Sound.on&&Sound.fxOn?'On':'Off'}</b></button></div>`;
 function toggles(){ savePrefs(); const a=document.activeElement?.dataset.act; $('.tog').outerHTML=toggleHtml(); $(`.tog [data-act=${a}]`)?.focus(); $('#hud [data-act=sound]').innerHTML=ICON.sound(Sound.on); }
