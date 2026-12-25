@@ -71,6 +71,11 @@ export class FX {
     this.add(g, dur, (f, dt) => { const t = f * dur, e = Math.min(1, t / .7) * (f > .955 ? (1 - f) / .045 : 1), s = size * Math.max(.001, e * (1 + .05 * Math.sin(t * 9) + f * .5)); g.scale.setScalar(s); rim.lookAt(cam()); rim.rotateX(Math.PI / 2); rim.scale.setScalar(1.36); discs.forEach((d, i) => { d.rotation.y = -t * (2.4 + i * 1.6); });
       if (dt) for (let i = 0; i < 16; i++) { const v = V(R(), R(.7), R()).normalize(), r = 26 + Math.random() * 30, q = p.clone().addScaledVector(v, r), sw = V(-v.z, 0, v.x).multiplyScalar(.5); this.emit(q, 1, { c: 0x9fe8ff, c2: 0xffc070, speed: r * 1.5, dir: v.negate().add(sw), spread: .02, size: .7, life: .62, drag: 0 }); } });
   }
+  tracer(from, to, hit) {
+    const d = from.distanceTo(to), m = this.mesh('beam', 'cyl', 0xfff2c0, 0xff9a30), v = to.clone().sub(from).normalize(); m.lookAt(v); const it = this.add(m, Math.max(.03, d / 190), f => { m.position.copy(from).addScaledVector(v, f * Math.max(0, d - 2)); m.scale.set(.05, .05, Math.min(3.4, d)); });
+    it.done = () => { this.emit(to, 5, { c: 0xffe0a0, c2: 0xff7a20, speed: 6, size: .3, life: .28, grav: 9 }); hit?.(); };
+    this.emit(from, 2, { c: 0xfff0b0, c2: 0xff8a20, speed: 5, dir: v, spread: .25, size: .75, life: .07 });
+  }
   nova(from, a, b, rad = 11) { const p = from().clone(), m = this.mesh('orb', 'orb', a, b); m.position.copy(p); this.add(m, .7, f => { m.scale.setScalar(.5 + rad * .8 * (1 - (1 - f) ** 3)); m.material.uniforms.k.value = (1 - f) ** 1.6 * .8; }); for (let i = 0; i < 3; i++) this.after(i * .1, () => this.ring(p, a, b, rad * (.7 + i * .2), .8)); this.emit(p, 150, { c: a, c2: b, speed: 21, size: .8, life: 1.1, drag: 2 }); this.light(p, a, 260, .8); this.shake = Math.max(this.shake, .45); }
   shield(at, a, b, r, dur = 1.7) { const m = this.mesh('shell', 'orb', a, b); this.add(m, dur, f => { m.position.copy(at()); m.scale.setScalar(r * (.85 + .15 * Math.min(1, f * 10))); m.material.uniforms.k.value = Math.min(1, f * 12) * Math.min(1, (1 - f) * 6); }); }
   heal(p, n = 26) { this.emit(p, n, { c: 0x90ff80, c2: 0xe0ffb0, speed: 3, dir: V(0, 1, 0), spread: .8, size: .5, life: 1.1, grav: -2, r: 1.2 }); }

@@ -66,6 +66,16 @@ export function hit(a, d, key, now, { rnd = Math.random, part = 1, soft = 1, fir
   return r;
 }
 
+/** One minigun round: light damage many times a second, blunted by guards and shields; infinite from the Divine dragon. */
+export const GUN = { rate: 14, mult: .08, hot: 4, cool: 2.6 };   // rounds a second, share of power, seconds to overheat, seconds to cool
+export function shoot(a, d, now, rnd = Math.random) {
+  const r = { dmg: 0, guarded: false, revived: false, ko: false }; if (!alive(a) || !alive(d)) return r;
+  if (a.god) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }
+  let dmg = a.power * GUN.mult * (.8 + rnd() * .4); if (now < d.guardUntil) { r.guarded = true; dmg *= .2; }
+  if (d.shield > 0) { const s = Math.min(d.shield, dmg); d.shield -= s; dmg -= s; }
+  r.dmg = dmg; d.hp = Math.max(0, d.hp - dmg); settle(d, r); return r;
+}
+
 function settle(d, r) {
   if (d.hp > 0) return;
   if (d.type === 'phoenix' && !d.revived) { d.revived = true; d.hp = Math.round(d.max * .4); d.st = {}; d.poison = 0; r.revived = true; }

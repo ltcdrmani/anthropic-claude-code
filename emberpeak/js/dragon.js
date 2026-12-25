@@ -431,6 +431,28 @@ export class Dragon {
     this.coils = []; for (let i = 0; i < 7; i++) { const c = put(new THREE.TorusGeometry(r * (1.45 - i * .04), r * .2, 8, 24), i % 2 ? steel : gold, 0, 0, L * (.42 + i * .092)); this.coils.push(c); }
     g.position.set(0, -.085 * hs, .1 * hs); g.add(slide); this.b.head.add(g); this.mats.push(steel, gold, core); this.gunOut = 0; this.gunHeat = 0; this.gunRest = .34 * hs; this.gunReach = .5 * hs; this.mouth.position.set(0, 0, L + r * 4); slide.add(this.mouth);
   }
+  /** A six-barrel minigun on a saddle between the wings, set to one side so it fires past the neck. */
+  addMinigun() {
+    const { H, W } = this.plan, k = .55 + .45 * Math.min(1, W), G = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x59626b, metalness: .95, roughness: .32 }), dark = new THREE.MeshStandardMaterial({ color: 0x1d2226, metalness: .8, roughness: .5 }), brass = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: .28 }), leather = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: .85 });
+    const hot = this.barrelMat = new THREE.MeshStandardMaterial({ color: 0x4a5259, metalness: .95, roughness: .3, emissive: 0xff4010, emissiveIntensity: 0 }); this.mats.push(steel, dark, brass, leather, hot);
+    const put = (to, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; to.add(m); return m; }, cyl = (r, l, n = 18, r2 = r) => new THREE.CylinderGeometry(r, r2, l, n).rotateX(Math.PI / 2);
+    const top = .60 * W, chest = this.plan.J.chest; G.position.set(0, H - chest[1], -.42);      // chest-bone space; the saddle sits behind the wing roots
+    const strap = put(G, new THREE.TorusGeometry(1, .05, 8, 48), leather, 0, -.09, 0); strap.scale.set(.63 * W, .69 * W, 1.3);
+    put(G, new THREE.BoxGeometry(.62 * k, .1, .62), leather, 0, top, 0); put(G, new THREE.BoxGeometry(.5 * k, .07, .5), dark, 0, top + .08, 0);
+    const base = [.3 * k, top + .1, .02]; put(G, new THREE.CylinderGeometry(.09, .15, .72, 14), steel, base[0], base[1] + .34, base[2]);
+    const box = put(G, new THREE.BoxGeometry(.3, .34, .46), dark, -.24 * k, top + .28, -.02); for (const z of [-.13, .13]) put(box, new THREE.BoxGeometry(.32, .36, .04), brass, 0, 0, z);
+    for (let i = 0; i <= 12; i++) { const f = i / 12, m = put(G, cyl(.022, .17, 8), brass, -.1 * k + f * (base[0] - .02 + .1 * k), top + .46 + Math.sin(f * Math.PI) * .16 + f * .44, .0); m.rotation.y = .15; }   // ammunition belt
+    const T = this.turret = new THREE.Group(); T.position.set(base[0], base[1] + .86, base[2]); T.scale.setScalar(1.45); T.rotation.order = 'YXZ'; G.add(T);
+    put(T, cyl(.15, .46), steel, 0, 0, -.06); put(T, cyl(.11, .2, 18, .15), dark, 0, 0, -.38); put(T, new THREE.BoxGeometry(.1, .1, .34), dark, 0, .17, -.08); for (const m of [1, -1]) put(T, new THREE.BoxGeometry(.05, .26, .16), steel, m * .17, -.06, 0);
+    const B = this.barrels = new THREE.Group(); B.position.z = .17; T.add(B); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; put(B, cyl(.026, 1.15, 10), hot, Math.cos(a) * .082, Math.sin(a) * .082, .575); } for (const z of [.1, .55, 1.08]) put(B, cyl(.122, .05, 22), z > 1 ? brass : steel, 0, 0, z); put(B, cyl(.03, 1.1, 8), dark, 0, 0, .55);
+    this.muzzle = new THREE.Object3D(); this.muzzle.position.z = 1.4; T.add(this.muzzle); this.spin = 0; this.gunAim = null; this.b.chest.add(G);
+  }
+  /** Turn the minigun toward a world point (or straight ahead), spin the barrels, and show their heat. */
+  aimGun(dt, target, firing, heat) {
+    if (!this.turret) return; const T = this.turret, k = 1 - Math.exp(-dt * 12); let y = 0, x = 0;
+    if (target) { const q = T.parent.worldToLocal(target.clone()).sub(T.position); y = clamp(Math.atan2(q.x, q.z), -2.5, 2.5); x = clamp(-Math.atan2(q.y, Math.hypot(q.x, q.z)), -1.1, .75); }
+    T.rotation.y += (y - T.rotation.y) * k; T.rotation.x += (x - T.rotation.x) * k; this.spin += ((firing ? 34 : 0) - this.spin) * (1 - Math.exp(-dt * (firing ? 9 : 2))); this.barrels.rotation.z += this.spin * dt; this.barrels.position.z = .17 - (firing ? Math.random() * .035 : 0); this.barrelMat.emissiveIntensity = heat * heat * 2.2;
+  }
   /** Start an attack or reaction pose: claw, breath, special, hit, roar. */
   play(name, dur = .6) { this.act = { name, t: 0, dur }; }
   tint(c, a) { this.mats[0].userData.u.uTint.value.set(c).multiplyScalar(a); }

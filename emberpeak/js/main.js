@@ -38,8 +38,8 @@ function resize() {
 
 // ---------- dragons in the valley ----------
 class Beast {
-  constructor(data, x, z, yaw = 0) { this.data = data; this.pos = V(x, height(x, z), z); this.yaw = yaw; this.v = 0; this.air = 0; this.f = null; this.wait = Math.random() * 4; this.goal = null; this.busy = 0; this.fly = false; this.vy = 0; this.body(); }
-  body() { this.dragon?.dispose(); this.dragon = new Dragon(this.data.type, stageOf(this.data), { detail: Q.detail }); scene.add(this.dragon.group); this.stage = stageOf(this.data); this.sync(0); }
+  constructor(data, x, z, yaw = 0, armed = false) { this.data = data; this.armed = armed; this.pos = V(x, height(x, z), z); this.yaw = yaw; this.v = 0; this.air = 0; this.f = null; this.wait = Math.random() * 4; this.goal = null; this.busy = 0; this.fly = false; this.vy = 0; this.body(); }
+  body() { this.dragon?.dispose(); this.dragon = new Dragon(this.data.type, stageOf(this.data), { detail: Q.detail }); if (this.armed) this.dragon.addMinigun(); scene.add(this.dragon.group); this.stage = stageOf(this.data); this.sync(0); }
   get r() { return this.dragon.radius; }
   center = () => V(this.pos.x, this.pos.y + this.dragon.height * .52, this.pos.z);
   mouth = () => this.dragon.mouthPos();
@@ -72,7 +72,7 @@ function spawn(near) {
   if (!clearSpot(x, z)) { if (near) return spawn(false); x = 20; z = 30; }
   const b = new Beast({ ...r, name: wildName(r.type) }, x, z, Math.random() * 6.28); b.home = V(x, 0, z); b.bold = !near && Math.random() < .35; b.tagEl = ui.tag(b); rivals.push(b); return b;
 }
-function setPlayer(d, x = P?.pos.x ?? -8, z = P?.pos.z ?? -22, yaw = P?.yaw ?? Math.PI) { P?.gone(); P = new Beast(d, x, z, yaw); wingsUi(); ui.moveButtons(d.type, press); document.body.classList.toggle('godly', isGod(d)); }
+function setPlayer(d, x = P?.pos.x ?? -8, z = P?.pos.z ?? -22, yaw = P?.yaw ?? Math.PI) { P?.gone(); P = new Beast(d, x, z, yaw, true); wingsUi(); ui.moveButtons(d.type, press); document.body.classList.toggle('godly', isGod(d)); }
 /** Rivals are matched to the dragon you bring, so switching dragons brings a new set. */
 async function repopulate() { for (const r of rivals) r.gone(); rivals = []; chase = intent = null; spawn(true); while (rivals.length < Q.rivals) { await nap(30); if (!P) return; spawn(false); } }
 
@@ -163,6 +163,23 @@ function treasure(dt) {
   for (const q of [...chestAt]) if (now > q[0]) { chestAt.splice(chestAt.indexOf(q), 1); addChest(q[1]); }
 }
 
+// ---------- the minigun on your dragon's back ----------
+// Hold to fire. It picks its own target, and shooting a wild dragon starts the fight.
+const gun = { heat: 0, jam: false, next: 0, sum: 0, popAt: 0, on: false, aim: V() };
+function gunStep(dt) {
+  const down = P.dying || battle?.over || (P.f && K.on(P.f, 'stun', now)), want = keys.has('g') && !down, near = battle?.r || (rail ? null : [chase, ...[...rivals].sort((a, b) => dist(a, P) - dist(b, P))].find(r => r && !r.dying && r.pos.distanceTo(P.pos) < 52));
+  const fire = want && !gun.jam; if (fire && !gun.on) { snd.sfx('spin'); gun.next = now + .22; } gun.on = fire;
+  gun.heat = clamp(gun.heat + (fire ? dt / K.GUN.hot : -dt / K.GUN.cool), 0, 1); if (gun.heat >= 1 && !gun.jam) { gun.jam = true; snd.sfx('hot'); hint('The minigun overheated. Give it a moment.', 2.5); } if (gun.jam && gun.heat <= .02) gun.jam = false; if (gun.jam && Math.random() < dt * 20) fx.emit(P.dragon.muzzle.getWorldPosition(V()), 1, { c: 0x9aa0a0, speed: 1, size: .9, life: 1, grav: -2 });
+  const m = P.dragon.muzzle.getWorldPosition(V()); if (near) gun.aim.copy(near.center()); else { const d = V(Math.sin(P.yaw), P.fly ? -.28 : -.03, Math.cos(P.yaw)); gun.aim.copy(m); for (let i = 0; i < 60; i++) { gun.aim.addScaledVector(d, 2); if (gun.aim.y < Math.max(0, height(gun.aim.x, gun.aim.z))) break; } }
+  P.dragon.aimGun(dt, near || fire ? gun.aim : null, fire, gun.heat);
+  while (fire && now >= gun.next) {
+    gun.next = Math.max(gun.next, now - .1) + 1 / K.GUN.rate; const w = near ? near.r * .3 : 1.1, to = gun.aim.clone().add(V((Math.random() - .5) * w, (Math.random() - .5) * w, (Math.random() - .5) * w)); snd.sfx('gun'); if (Math.random() < .3) fx.light(m, 0xffc060, 26, .08);
+    fx.emit(P.dragon.turret.getWorldPosition(V()), 1, { c: 0xffc040, speed: 4, dir: V(Math.cos(P.yaw), 1, -Math.sin(P.yaw)), spread: .3, size: .22, life: .6, grav: 14 });   // spent brass
+    fx.tracer(m, to, near && (() => { if (rail || near.dying || !rivals.includes(near) || mode !== 'play') return; if (!battle) begin(near); if (battle?.r !== near || battle.over) return; const r = K.shoot(P.f, near.f, now); near.dragon.flash = Math.max(near.dragon.flash, .16); gun.sum += r.dmg; if (r.ko || r.revived || now > gun.popAt) { gun.popAt = now + .32; ui.pop(near.center().add(V(0, near.dragon.height * .3, 0)), gun.sum === Infinity ? '∞' : fmt(Math.max(1, Math.round(gun.sum))), gun.sum === Infinity ? 'inf' : ''); gun.sum = 0; } after(near, r); }));
+  }
+  const b = $('gun'); b.lastChild.style.transform = `scaleY(${gun.heat.toFixed(3)})`; b.classList.toggle('on', fire); b.classList.toggle('jam', gun.jam);
+}
+
 // ---------- the orbital railgun ----------
 // Charge, fire from the mouth, then a black hole pulls in the whole valley except the player's dragon, collapses, and life grows back.
 let rail = null, railAt = 0; const RAIL = { fire: 1.5, open: 2, shut: 8, still: 11, done: 16 };
@@ -204,7 +221,7 @@ function roam(r, dt) {
 let spawnAt = 0;
 function step(dt) {
   now += dt; if (mode === 'play' || mode === 'title') {
-    if (P && mode === 'play') playerStep(dt); if (battle) battleStep(dt); if (!battle && grace > 0) grace -= dt;
+    if (P && mode === 'play') { playerStep(dt); gunStep(dt); } if (battle) battleStep(dt); if (!battle && grace > 0) grace -= dt;
     railStep(dt); for (const r of [...rivals]) { if (r.taken) continue; const fight = battle?.r === r; if (r.dying) { r.move(0, dt); if (now - r.dying > 3.2) { r.sink = (r.sink || 0) + dt * 2.2; if (r.sink > 5) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt = now + 3; continue; } } } else if (!fight && P) roam(r, dt); r.sync(dt); if (r.sink) { r.dragon.group.position.y -= r.sink; fx.emit(r.center(), 1, { c: TYPE[r.data.type].look.glow, speed: 2, size: .6, life: 1.2, grav: -3, r: 2 }); }
       if (P && dist(r, P) < 170) r.dragon.update(dt, { speed: Math.abs(r.v), turn: r.turn, battle: fight || r.angry, guard: r.guardT > now, dead: !!r.dying, air: r.air > .1 ? r.air : 0, climb: r.climb }); r.dragon.group.visible = !P || dist(r, P) < 260; }
     if (P && rivals.length < Q.rivals && !battle && now > spawnAt && spawnAt) { spawn(rivals.length < 3); spawnAt = now + 1.5; }
@@ -250,7 +267,7 @@ function makeEgg(type) {
 }
 function denShow(kind, type, stage = 0) {
   const key = kind + type + stage; if (D.key === key) return; D.key = key; if (D.obj instanceof Dragon) D.obj.dispose(); else D.obj?.removeFromParent(); D.type = type; D.egg = null;
-  if (kind === 'egg') { D.egg = D.obj = makeEgg(type); den.add(D.egg); D.r = 5.4; D.cy = type === 'divine' ? 2 : 1.5; } else { const g = D.obj = new Dragon(type, stage, { detail: Q.detail }); den.add(g.group); D.r = g.height * 1.25 + g.reach * 1.35; D.cy = g.height * .5; }
+  if (kind === 'egg') { D.egg = D.obj = makeEgg(type); den.add(D.egg); D.r = 5.4; D.cy = type === 'divine' ? 2 : 1.5; } else { const g = D.obj = new Dragon(type, stage, { detail: Q.detail }); if (mode === 'nest') g.addMinigun(); den.add(g.group); D.r = g.height * 1.25 + g.reach * 1.35; D.cy = g.height * .5; }
 }
 function denStep(dt) {
   now += dt; if (!D.drag) { D.yaw += (D.spin + (calm ? 0 : .22)) * dt; D.spin *= Math.exp(-3 * dt); } if (D.egg) { D.wob *= Math.exp(-3.5 * dt); const m = D.egg.children[0]; m.rotation.y = D.yaw; D.egg.rotation.z = Math.sin(now * 26) * D.wob * .16; m.material.userData.u.uCharge.value = Math.max(D.taps * .16, D.wob * .5); D.egg.position.y = Math.abs(Math.sin(now * 13)) * D.wob * .12; } else if (D.obj) { D.obj.group.rotation.y = D.yaw; D.obj.update(dt, D.pose || {}); }
@@ -265,7 +282,7 @@ function hatchery() {
     const L = TYPE[type].look, st = type === 'divine' ? 2 : 0; denFx.nova(() => V(0, 1.6, 0), L.tip, L.glow, type === 'divine' ? 16 : 7); denFx.burst(V(0, 1.6, 0), 0xffffff, L.glow, 2); snd.sfx('boom'); denShow('dragon', type, st); D.yaw = .7; D.obj.play('roar', 1.5); snd.sfx('roar', st ? .75 : 2.1); if (st) { snd.sfx('win'); D.pose = { battle: true }; } await nap(1300); ui.naming(type, name => { D.pose = null; const d = St.hatch(S, name); St.save(S); leaveDen(); arrive(d); }); }; b.onclick = tap;
 }
 function nestView(sel = S.active) { enterDen('nest'); D.sel = sel; const d0 = () => S.dragons.find(d => d.id === D.sel); D.stage = stageOf(d0()); const draw = () => { const d = d0(); denShow('dragon', d.type, D.stage); ui.nest(S, { sel: D.sel, stage: D.stage, onSel: id => { D.sel = id; D.stage = stageOf(d0()); snd.sfx('ui'); draw(); }, onStage: i => { D.stage = i; draw(); D.obj.play('roar', 1.2); }, onActive: id => { S.active = id; St.save(S); leaveDen(); arrive(St.active(S)); }, onName: (id, n) => { const q = S.dragons.find(d => d.id === id); q.name = St.cleanName(n, q.type); St.save(S); draw(); }, onEggs: () => shop(false), onClose: leaveDen }); }; draw(); }
-function arrive(d) { if (battle) endBattle(); setPlayer(d); view.yaw = P.yaw; view.look.copy(P.center()); view.pos.copy(P.center()).add(V(0, 5, 14)); P.dragon.play('roar', 1.3); snd.sfx('roar', 1.6 / P.dragon.scale); repopulate(); grace = 9; if (isGod(d)) setTimeout(() => mode === 'play' && !rail && hint(coarse ? 'Tap Orbital Railgun to swallow the whole valley.' : 'Press 5 to fire the Orbital Railgun and swallow the whole valley.', 7), 9500); hint(coarse ? 'Move with the stick or tap the ground. Tap a dragon to fight it.' : 'Move with W A S D or click the ground. Click a dragon, or press 1, to attack. F to fly.', 9); }
+function arrive(d) { if (battle) endBattle(); setPlayer(d); view.yaw = P.yaw; view.look.copy(P.center()); view.pos.copy(P.center()).add(V(0, 5, 14)); P.dragon.play('roar', 1.3); snd.sfx('roar', 1.6 / P.dragon.scale); repopulate(); grace = 9; if (isGod(d)) setTimeout(() => mode === 'play' && !rail && hint(coarse ? 'Tap Orbital Railgun to swallow the whole valley.' : 'Press 5 to fire the Orbital Railgun and swallow the whole valley.', 7), 9500); hint(coarse ? 'Move with the stick or tap the ground. Tap a dragon to fight it, or hold the gun button to shoot.' : 'Move with W A S D or click the ground. Click a dragon, or press 1, to attack. F to fly. Hold G for the minigun.', 9); }
 
 // ---------- input ----------
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.target.matches?.('input') && k !== 'escape') return; if (k === 'm' && !e.repeat) { S.sound.mute = !S.sound.mute; snd.setVolume(S.sound); St.save(S); hint(S.sound.mute ? 'Sound muted' : 'Sound on', 2); } if (k === 'escape' && mode === 'settings') { ui.close(); mode = 'play'; return; } if (k === 'escape' && (mode === 'nest' || (mode === 'shop' && S.dragons.length))) return leaveDen(); if (mode !== 'play') return; if (k.startsWith('arrow') || k === ' ') { if (!(k === ' ' && e.target.matches?.('button'))) e.preventDefault(); } if (k === ' ' && !battle?.over) { if (e.target.matches?.('button')) { e.target.blur(); e.preventDefault(); } if (!e.repeat && !P.fly) takeOff(); } if (k === 'f' && !e.repeat && !battle?.over) P.fly ? land_() : takeOff(); keys.add(k); if (!e.repeat && '12345'.includes(k) && k) { const m = movesOf(P.data.type)[+k - 1]; if (m) press(m.key); } });
@@ -281,7 +298,7 @@ function tapAt(x, y) {
   const g = groundAt(x, y); if (g) { goal = g; chase = intent = null; fx.ring(g.setY(Math.max(0, height(g.x, g.z)) + .25), 0x86ecd8, 0x2fa090, 1.6, .5); }
 }
 { const s = $('stick'), k = s.firstElementChild; let id = null; const mv = e => { const b = s.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; k.style.transform = `translate(${x * 40}px,${y * 40}px)`; }; s.onpointerdown = e => { id = e.pointerId; s.setPointerCapture(id); mv(e); }; s.onpointermove = e => e.pointerId === id && mv(e); s.onpointerup = s.onpointercancel = () => { id = null; stick.x = stick.y = 0; k.style.transform = ''; }; }
-$('fly').onclick = () => { if (!battle?.over) P.fly ? land_() : takeOff(); $('fly').blur(); }; for (const [id, k] of [['up', ' '], ['down', 'c']]) { const b = $(id), off = () => keys.delete(k); b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys.add(k); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = off; b.oncontextmenu = e => e.preventDefault(); }
+$('fly').onclick = () => { if (!battle?.over) P.fly ? land_() : takeOff(); $('fly').blur(); }; for (const [id, k] of [['up', ' '], ['down', 'c'], ['gun', 'g']]) { const b = $(id), off = () => keys.delete(k); b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys.add(k); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = off; b.oncontextmenu = e => e.preventDefault(); }
 $('bEggs').onclick = () => { if (rail) return hint('Wait for the valley to grow back.', 3); if (battle) return hint('Finish or leave the battle first.', 3); shop(false); }; $('bNest').onclick = () => { if (rail) return hint('Wait for the valley to grow back.', 3); if (battle) return hint('Finish or leave the battle first.', 3); nestView(); }; $('flee').onclick = () => flee();
 $('bSound').onclick = () => { if (battle?.over) return; const back = () => { ui.close(); mode = 'play'; }; mode = 'settings'; keys.clear(); ui.settings(S, { onSound: v => { Object.assign(S.sound, v); snd.setVolume(S.sound); St.save(S); }, onQuality: q => { S.quality = q; St.save(S); location.reload(); }, onClose: back }); };
 
@@ -310,4 +327,4 @@ async function boot() {
 }
 boot().catch(e => { console.error(e); $('play').textContent = 'This device could not start the 3D view'; $('tag').textContent = 'Emberpeak needs WebGL 2. Try a current version of Chrome, Safari, Edge or Firefox.'; });
 // a handle for automated tests
-globalThis.__ember = { get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, hole, grow, draw, D, renderer };
+globalThis.__ember = { get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, gun, keys, hole, grow, draw, D, renderer };
