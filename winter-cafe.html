@@ -151,7 +151,7 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 #hint{z-index:12;pointer-events:none;text-align:center;transition:opacity .25s;opacity:0}
 #hint span{display:inline-block;background:#2f1a10f2;color:var(--cream);font-weight:700;font-size:28px;line-height:1.2;padding:10px 22px;border-radius:20px}
 #hint.on{opacity:1}
-.fly{z-index:30;pointer-events:none;font-weight:800;font-size:40px;color:#ffe27a;-webkit-text-stroke:7px #4a2310;paint-order:stroke fill;animation:fly 1.5s ease-out both;white-space:nowrap}
+.fly{width:max-content;max-width:250px;white-space:normal!important;text-align:center;line-height:1.05;z-index:30;pointer-events:none;font-weight:800;font-size:40px;color:#ffe27a;-webkit-text-stroke:7px #4a2310;paint-order:stroke fill;animation:fly 1.5s ease-out both;white-space:nowrap}
 @keyframes fly{from{transform:translate(-50%,20px)}to{transform:translate(-50%,-50px);opacity:0}}
 .paused *{animation-play-state:paused!important}
 
@@ -222,6 +222,7 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 .blah i{font-style:italic;animation:blah 1.8s ease-in-out infinite}.blah i:nth-child(2){animation-delay:.28s}.blah i:nth-child(3){animation-delay:.56s}@keyframes blah{0%,70%,100%{transform:none;opacity:.45}15%,45%{transform:translateY(-3px) scale(1.080);opacity:1}}
 .leafhint{position:absolute;right:-12px;top:-14px;width:36px;height:36px;animation:leaf 6s ease-in-out infinite}@keyframes leaf{0%,68%,100%{opacity:0;transform:scale(.5) rotate(-30deg)}76%,90%{opacity:1;transform:scale(1.1) rotate(8deg)}83%{opacity:1;transform:scale(.95) rotate(-6deg)}}
 .thanks .say{font-size:25px}
+.bubble.nag{animation:nag .4s ease-out}@keyframes nag{30%{transform:scale(1.07) rotate(-2deg)}65%{transform:scale(1.03) rotate(2deg)}}
 .garnish{position:absolute;right:2%;top:2%;width:36%;height:42%;filter:drop-shadow(0 3px 2px #0006)}
 .bank{z-index:30;pointer-events:none;display:flex;align-items:center;gap:7px;font-weight:800;font-size:40px;color:#ffe27a;-webkit-text-stroke:7px #4a2310;paint-order:stroke fill;white-space:nowrap;filter:drop-shadow(0 5px 4px #0007)}
 .wisps{position:absolute;left:18%;right:18%;top:-26%;height:66%;pointer-events:none}.wisps i{position:absolute;bottom:0;width:34%;height:92%;opacity:0;background:radial-gradient(ellipse 42% 50% at 34% 66%,#fffc,#fff0),radial-gradient(ellipse 40% 44% at 64% 32%,#fff9,#fff0);animation:wisp 2.6s ease-in-out infinite}
@@ -259,7 +260,7 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 .ware.got .item{animation:land .35s ease-out}
 .store footer{position:sticky;bottom:-24px;padding:8px 20px 18px;background:linear-gradient(#6a3b1e00,#6a3b1e 30%);z-index:2}
 @media (max-width:640px){.store ul{grid-template-columns:repeat(2,minmax(0,1fr))}.store header{padding-inline:12px;gap:8px}.keeper{flex-basis:58px;height:64px}}
-@media (prefers-reduced-motion:reduce){#rush .spark,.wisps i,.sizz i,.blah i,.simmer i,.food.food.food,.cook.cook::before,#dino,.call,#lives i,.dino.dino,.gust.gust,#air.layer,#morning,.leafhint{animation:none!important}.waiting .bod.bod.bod,.waiting .tail.tail.tail,.waiting .ears.ears.ears,.waiting .paw.paw.paw,.waiting .thud.thud.thud,.waiting .puff.puff.puff{animation:none!important}.bod,.spark,.bulb,.flame,.ready .food,.news{animation:none!important}.spark{opacity:1}.snow{animation-duration:30s}}
+@media (prefers-reduced-motion:reduce){#rush .spark,.wisps i,.sizz i,.blah i,.simmer i,.food.food.food,.cook.cook::before,#dino,.call,.bubble.nag,#lives i,.dino.dino,.gust.gust,#air.layer,#morning,.leafhint{animation:none!important}.waiting .bod.bod.bod,.waiting .tail.tail.tail,.waiting .ears.ears.ears,.waiting .paw.paw.paw,.waiting .thud.thud.thud,.waiting .puff.puff.puff{animation:none!important}.bod,.spark,.bulb,.flame,.ready .food,.news{animation:none!important}.spark{opacity:1}.snow{animation-duration:30s}}
 </style>
 </head>
 <body>
@@ -336,7 +337,13 @@ const VIP_FAMILY = [
     quotes:['“Semma taste! But vegetables enga?” asks Suji.',
             '“En rasam maadhiri varaadhu, but not bad,” says Suji, which is the highest score any mom can give.',
             '“Evlo oil nu ketten. The pan looked guilty,” says Suji.'],
-    sadQuotes:['“Evlo neram pa? I could have made sambar for the whole street,” says Suji.'] },
+    // too slow? She compares you with another café, the way every mom compares you with a cousin
+    slow:{ half:['Karthik’s café-la ippo dessert-e vandhurukkum!','Karthik’s café paaru, 2 minutes-la food ready!','Karthik’s café also same age. Evlo fast theriyuma?'],
+      low:['Karthik’s café already doctor aayiduchu! Neenga?','Un vayasula Karthik’s café-ku 3 branches!','Karthik’s café first rank! Neenga innum cooking-ah?'],
+      served:['Finally! Karthik’s café would pack sweets also.','Nalla irukku. But Karthik’s café... seri, vidu.'],
+      leave:'Going to Karthik’s!' },
+    sadQuotes:['“Karthik’s café never makes me wait. Karthik’s café also calls its mother every day,” says Suji.','“Naan compare panna maatten. But Karthik’s café...” says Suji, comparing for forty minutes.',
+      '“Evlo neram pa? I could have made sambar for the whole street,” says Suji.'] },
   { id:'mani', name:'Mani', role:'Dad', sprite:'guest.mani',
     secret:{ lines:{ chai:'I’ll call you back. They have masala chai!', pongal:'Hold the line... is that ghee pongal?', halwa:'Cancel my three o’clock. Gajar halwa, please!', saag:'Put me on mute. Saag and makki roti, please!' },
       quotes:['“I hung up on my boss for the {dish}. Worth it,” says Mani.','Mani ordered the {dish}, then forgot to ask for a discount.'] },
@@ -509,8 +516,8 @@ const FAMILY_REVIEWS = {
     lost:[[2,'1 star from me. Dino gave 1 too, so that makes 2.'],[1.5,'Dino is not angry. Dino is disappointed.']] },
   suji:{ special:[[5,'Pachai leaf on the plate! Full marks, kanna!'],[5,'Healthy-ah, hot-ah, super! Naan romba happy!']],
     great:[[4,'Taste super! One star cut, because evlo oil!'],[4.5,'Nalla irukku. Half star cut for extra sugar, kanna.'],[4,'Semma! But en veetla innum nalla irukkum.'],[3.5,'Pastry, pastry, pastry... vegetables enga pa?']],
-    ok:[[3,'Nalla taste, but evlo neram wait panradhu?'],[3.5,'Saapadu okay. Oil jaasthi, speed kammi!'],[2.5,'Wait pannadhula oru sweater-e knit panniten!']],
-    lost:[[1,'Aiyo, pasikkudhu! I went home and made dosa.'],[1,'Oru tea kooda varala! One star, for the lights only.']] },
+    ok:[[3,'Nalla taste, but evlo neram wait panradhu?'],[3.5,'Saapadu okay. Oil jaasthi, speed kammi!'],[2.5,'Wait pannadhula oru sweater-e knit panniten!'],[3,'Not bad. But Karthik’s café got 5 stars AND a gold medal.'],[2.5,'Karthik’s café-la idhu varadhukku 2 minutes. Just saying.']],
+    lost:[[1,'Aiyo, pasikkudhu! I went home and made dosa.'],[1,'Oru tea kooda varala! One star, for the lights only.'],[1,'Karthik’s café paathu kathukko! Even his cousin’s café is faster.']] },
   mani:{ special:[[5,'Served me mid-call. I’m raising my offer to a full 5.'],[5,'Everyone on the call voted. It’s a 5. Motion carried.']],
     nodeal:[[3.5,'Food is a 5. No discount, so 3.5. That’s business.'],[4,'I opened at 3 stars. We settled at 4.'],[3,'20% off was refused, so I took it off the stars.']],
     great:[[4.5,'4.5 stars, final offer. Okay, what about 4.6?'],[5,'Got 20% off, so here’s 20% extra stars.'],[4.5,'I’d give 5, but let’s leave room to negotiate.']],
@@ -912,6 +919,7 @@ const Sound = {
   eat(food,at=.42){
     if(isTap(food)||food==='soup'||food==='chai'||food==='megacocoa'){ this.whoosh(at,.34,750,2300,.2,4,5); this.note(260,at+.46,.12,'sine',.18,130); return; }
     const soft=['pancakes','pie','cinnamon','pongal','halwa','saag'].includes(food), f=soft?1300:2700; [0,.23,.43].forEach((d,i)=>{ this.crunch(at+d,.085,soft?6:15,f*(1-i*.14),(soft?.22:.42)*(1-i*.24)); this.note(150,at+d,.07,'sine',.13,95); }); },
+  nag(){ [310,350,290,240].forEach((f,i)=>this.note(f,i*.1,.09,'triangle',.13,f*.86)); },
   lose(){ [[392,0],[370,.32],[349,.64],[311,.96]].forEach(([f,t],i)=>{ this.note(f,t,i===3?1.1:.3,'triangle',.2,i===3?f*.84:f*.97); this.note(f/2,t,i===3?1:.28,'sine',.16); }); },
   rustle(){ this.crunch(0,.36,30,3900,.24); this.whoosh(0,.3,1900,1100,.13,1); this.note(105,.36,.18,'sine',.36,62); this.tick(.36,600,.3,.06); },
   bell(f,at,vol=.2){ [[1,1],[2.76,.45],[5.4,.2]].forEach(([k,a])=>this.note(f*k,at,1.1/k**.5,'sine',vol*a)); },
@@ -1138,6 +1146,8 @@ function tick(dt){
     else if(g.state==='waiting'){ g.left-=dt;
       if(g.call>0){ g.call-=dt; if(g.call<=0){ G.stats.callDropped++; hint(`${g.vip.name}’s call dropped. The usual tip it is!`); } }
       if(g.dino&&g.t>2.5&&!G.dino){ g.dino=false; const like=g.vip.dino.likes.filter(t=>activeBins().some(b=>b.top===t)); G.dino={uid:g.uid,top:rnd(like),t:g.vip.dino.seconds,tip:g.vip.dino.tip}; Sound.squeak(); renderDino(); }
+      const slow=g.vip?.slow, f=g.left/g.max, stage2=slow&&(f<=.27?2:f<=.52?1:0);
+      if(slow&&stage2>(g.nag||0)&&g.left>0){ g.nag=stage2; g.line=rnd(stage2===2?slow.low:slow.half); syncGuest(g); $('.bubble',g.el).classList.add('nag'); Sound.nag(); say(g.line); }
       if(g.left<=0) loseGuest(g); }
     else if(g.state==='thanks'&&g.t>2.8) leave(g);
     else if(g.state==='leaving'&&g.t>1.1){ g.el.remove(); G.guests.splice(G.guests.indexOf(g),1); }
@@ -1152,7 +1162,7 @@ function tick(dt){
   if(!G.failIn&&!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) endDay(); }
 }
 const review=(g,stars)=>G.stats.reviews.push({sprite:g.sprite,name:g.vip?g.vip.name:REVIEWERS[g.sprite]||'A guest',food:FOODS[g.items[0].id].name,vip:!!g.vip,vid:g.vip?.id,deal:g.deal,special:!!g.treat||g.call>0||g.vip?.id==='vihaan'&&G.stats.dino>0,stars});
-function loseGuest(g){ G.stats.lost++; const left=HEARTS-G.stats.lost; if(left<=0) G.failIn=1.3; else hint(left===1?'Last heart! One more hungry guest and the day is lost.':`${left} hearts left!`,3); review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,'Too slow!'); }
+function loseGuest(g){ G.stats.lost++; const left=HEARTS-G.stats.lost; if(left<=0) G.failIn=1.3; else hint(left===1?'Last heart! One more hungry guest and the day is lost.':`${left} hearts left!`,3); review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,g.vip?.slow?.leave||'Too slow!'); }
 function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } if(G.dino?.uid===g.uid){ G.stats.dinoGone++; endDino(); } renderHud(); }
 
 function put(food,top=null){ const i=G.plates.findIndex(p=>!p); if(i<0) return false; G.plates[i]={id:food,top,fresh:true,n:++G.uid}; G.sel=i; renderPlates(); return true; }
@@ -1258,7 +1268,7 @@ function finish(g){
   if(v){ const rec=st.vips.find(x=>x.v===v); rec.happy=true; if(onCall) rec.quotes=v.call.quotes; if(g.treat) rec.quotes=v.healthy.quotes; }
   g.happy=true; Sound.serve(G.rush>0); flyCoins((g.slot+.5)*lay.slotW,lay.D+20,[[base,'+'+base],[tip,'+'+tip+' tip']]);
   addStreak();
-  const words=g.treat?v.healthy.thanks:onCall?v.call.thanks:null;
+  const words=g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:null;
   if(words){ g.line=rnd(words); g.state='thanks'; g.t=0; syncGuest(g); renderHud(); } else leave(g);
 }
 function pauseMenu(){ overlay.innerHTML=`<div class="over"><div class="sign" role="dialog" aria-label="Paused"><h2>Paused</h2><p>The cocoa is staying warm.</p>${toggleHtml()}<button class="go" data-act="resume">Keep serving</button><button class="go alt" data-act="redo">Restart day ${G.day}</button><button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); }
