@@ -13,7 +13,7 @@ const set = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent
 export function setup() {
   $('bEggs').innerHTML = icon('egg') + '<span>Eggs</span>'; $('bNest').innerHTML = icon('dragon') + '<span>Dragons</span>'; $('bSound').innerHTML = icon('sound') + '<span>Settings</span>';
   $('fly').innerHTML = icon('fly') + '<span>Fly</span><kbd>F</kbd>'; $('up').innerHTML = icon('up'); $('down').innerHTML = icon('down');
-  $('gun').innerHTML = icon('gun') + '<span>Minigun</span><kbd>G</kbd><i></i>'; $('gun').ariaLabel = 'Minigun, hold to fire';
+  $('gun').innerHTML = icon('gun') + '<span>Nukes</span><kbd>G</kbd><i></i>'; $('gun').ariaLabel = 'Nuke minigun, hold to fire';
   $('bEggs').ariaLabel = 'Eggs'; $('bNest').ariaLabel = 'Dragons'; $('bSound').ariaLabel = 'Sound and settings';
 }
 export const gems = n => { $('gems').innerHTML = icon('gem') + Math.floor(n).toLocaleString('en'); $('gems').ariaLabel = n + ' diamonds'; };
@@ -81,6 +81,6 @@ export function settings(s, { onSound, onQuality, onClose }) {
   const p = open('Sound and settings', { onClose }); for (const [k, n] of [['music', 'Music volume'], ['fx', 'Battle sound volume']]) { const l = el('label', '', n), r = el('input'); r.type = 'range'; r.id = 'v-' + k; l.htmlFor = r.id; r.min = 0; r.max = 100; r.value = s.sound[k] * 100; r.oninput = () => onSound({ [k]: r.value / 100 }); p.append(l, r); }
   const m = el('button', 'quiet'); m.id = 'mute'; const show = () => { m.textContent = s.sound.mute ? 'Turn sound on' : 'Mute all sound'; m.ariaPressed = s.sound.mute; }; show(); m.onclick = () => { onSound({ mute: !s.sound.mute }); show(); }; const r = el('div', 'row'); r.append(m); p.append(r);
   p.append(el('h3', '', 'Graphics')); const g = el('div', 'seg'); for (const [k, n] of [['auto', 'Automatic'], ['high', 'Detailed'], ['low', 'Light']]) { const b = el('button', '', n); b.ariaPressed = s.quality === k; b.onclick = () => onQuality(k); g.append(b); } p.append(g, el('p', '', 'Changing this reloads the valley. Your dragons are saved.'));
-  p.append(el('h3', '', 'Controls'), kv([['Move', 'W A S D or arrow keys'], ['Go to a place', 'Click or tap the ground'], ['Chase a rival', 'Click or tap it'], ['Fly or land', 'F'], ['Minigun', 'Hold G'], ['Climb', 'Hold Space'], ['Descend', 'Hold C'], ['Go faster', 'Hold Shift'], ['Attack', '1, 2, 3 and 4'], ['Look around', 'Drag'], ['Mute', 'M']]));
+  p.append(el('h3', '', 'Controls'), kv([['Move', 'W A S D or arrow keys'], ['Go to a place', 'Click or tap the ground'], ['Chase a rival', 'Click or tap it'], ['Fly or land', 'F'], ['Nuke minigun', 'Hold G'], ['Climb', 'Hold Space'], ['Descend', 'Hold C'], ['Go faster', 'Hold Shift'], ['Attack', '1, 2, 3 and 4'], ['Look around', 'Drag'], ['Mute', 'M']]));
 }
 export function result(title, lines, rows, buttons) { const r = $('result'); r.textContent = ''; const h = el('h2', '', title); h.id = 'rTitle'; r.append(h); for (const l of lines) r.append(el('p', '', l)); if (rows.length) r.append(kv(rows)); buttons.forEach(([t, fn, quiet], i) => { const b = el('button', quiet ? 'quiet' : 'big', t); if (quiet) b.style.cssText = 'width:100%;margin-top:8px'; b.onclick = () => { r.hidden = true; fn(); }; r.append(b); if (!i) setTimeout(() => b.focus({ preventScroll: true }), 350); }); r.hidden = false; }

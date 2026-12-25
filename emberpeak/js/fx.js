@@ -22,6 +22,15 @@ const flat = (r0, r1, seg = 56) => { const g = new THREE.BufferGeometry(), p = [
 unit.ring = flat(.78, 1); unit.disc = flat(.3, 1); unit.wide = flat(.24, 1, 96);
 { const g = new THREE.BufferGeometry(), p = [], u = [], ix = [], n = 16; for (let i = 0; i <= n; i++) { const a = -1.1 + i / n * 2.2, w = .16 * Math.sin(i / n * Math.PI); for (const s of [-1, 1]) { p.push(Math.sin(a) * (1 + s * w), Math.cos(a) * (1 + s * w), 0); u.push(i / n, s > 0 ? 1 : 0); } if (i < n) { const q = i * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); unit.slash = g; }
 
+// mushroom cloud pieces and the shell that makes them
+unit.cap = new THREE.SphereGeometry(1, 40, 28); unit.stem = new THREE.CylinderGeometry(1.15, 1.5, 1, 28, 14, true).translate(0, .5, 0);
+unit.shell = new THREE.LatheGeometry([[0, -.42], [.1, -.4], [.13, -.25], [.13, .12], [.09, .32], [0, .46]].map(q => new THREE.Vector2(...q)), 16).rotateX(Math.PI / 2).scale(1.7, 1.7, 1.7); unit.band = new THREE.CylinderGeometry(.235, .235, .13, 16, 1, true).rotateX(Math.PI / 2);
+const shellMat = new THREE.MeshStandardMaterial({ color: 0x4c5a3a, metalness: .5, roughness: .4 }), bandMat = new THREE.MeshStandardMaterial({ color: 0xffd21c, emissive: 0xffa800, emissiveIntensity: .8 });
+const N3 = `float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));} float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+const smokeMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: time, k: { value: 1 }, heat: { value: 1 }, seed: { value: 0 } },
+  vertexShader: `uniform float uTime,seed; varying vec3 vP,vN,vV; varying float vB; ${N3} void main(){ vec3 q=position*2.6+vec3(seed,-uTime*1.6,seed*.7); float b=n3(q)*.65+n3(q*2.3)*.35; vB=b; vP=position; vec3 p=position+normal*(b-.45)*.55; vN=normalize(normalMatrix*normal); vec4 m=modelViewMatrix*vec4(p,1.); vV=normalize(-m.xyz); gl_Position=projectionMatrix*m; }`,
+  fragmentShader: `uniform float uTime,k,heat,seed; varying vec3 vP,vN,vV; varying float vB; ${N3} void main(){ vec3 q=vP*5.+vec3(seed,-uTime*2.2,0.); float n=n3(q)*.55+n3(q*2.2)*.3+n3(q*4.5)*.15; float f=abs(dot(normalize(vN),vV)); float glow=smoothstep(.75,.25,n*.6+vB*.55)*heat; vec3 smoke=mix(vec3(.07,.055,.05),vec3(.42,.36,.32),clamp(vB*.7+n*.5+vN.y*.25-.1,0.,1.)); vec3 c=mix(smoke,mix(vec3(1.,.22,.02),vec3(1.5,.95,.4),glow),glow); gl_FragColor=vec4(c,k*smoothstep(.05,.55,f+(n-.5)*.5)*.95); }` });
+
 export class FX {
   constructor(scene, ground = () => 0, max = 3600) {
     this.scene = scene; this.ground = ground; this.max = max; this.items = []; this.head = 0; this.shake = 0; this.timers = [];
@@ -71,10 +80,20 @@ export class FX {
     this.add(g, dur, (f, dt) => { const t = f * dur, e = Math.min(1, t / .7) * (f > .955 ? (1 - f) / .045 : 1), s = size * Math.max(.001, e * (1 + .05 * Math.sin(t * 9) + f * .5)); g.scale.setScalar(s); rim.lookAt(cam()); rim.rotateX(Math.PI / 2); rim.scale.setScalar(1.36); discs.forEach((d, i) => { d.rotation.y = -t * (2.4 + i * 1.6); });
       if (dt) for (let i = 0; i < 16; i++) { const v = V(R(), R(.7), R()).normalize(), r = 26 + Math.random() * 30, q = p.clone().addScaledVector(v, r), sw = V(-v.z, 0, v.x).multiplyScalar(.5); this.emit(q, 1, { c: 0x9fe8ff, c2: 0xffc070, speed: r * 1.5, dir: v.negate().add(sw), spread: .02, size: .7, life: .62, drag: 0 }); } });
   }
-  tracer(from, to, hit) {
-    const d = from.distanceTo(to), m = this.mesh('beam', 'cyl', 0xfff2c0, 0xff9a30), v = to.clone().sub(from).normalize(); m.lookAt(v); const it = this.add(m, Math.max(.03, d / 190), f => { m.position.copy(from).addScaledVector(v, f * Math.max(0, d - 2)); m.scale.set(.05, .05, Math.min(3.4, d)); });
-    it.done = () => { this.emit(to, 5, { c: 0xffe0a0, c2: 0xff7a20, speed: 6, size: .3, life: .28, grav: 9 }); hit?.(); };
-    this.emit(from, 2, { c: 0xfff0b0, c2: 0xff8a20, speed: 5, dir: v, spread: .25, size: .75, life: .07 });
+  /** A nuclear shell: flies nose first with a smoke trail, then goes off. */
+  shell(from, to, hit) {
+    const d = from.distanceTo(to), g = new THREE.Group(), v = to.clone().sub(from).normalize(), up = Math.min(2.5, d * .04), at = f => from.clone().lerp(to, f).add(V(0, Math.sin(f * Math.PI) * up, 0));
+    g.add(new THREE.Mesh(unit.shell, shellMat), new THREE.Mesh(unit.band, bandMat)); const it = this.add(g, Math.max(.08, d / 62), (f, dt) => { const p = at(f); g.lookAt(at(Math.min(1, f + .02)).add(f > .97 ? v : V())); g.position.copy(p); if (dt) { this.emit(p, 3, { c: 0xffb050, c2: 0xff5a10, speed: 1.2, size: .8, life: .35 }); this.emit(p, 1, { c: 0x505860, speed: .6, size: 1, life: .8, grav: -1 }); } }, false);
+    it.done = () => { this.nuke(to); hit?.(); }; this.emit(from, 12, { c: 0xfff0b0, c2: 0xff8a20, speed: 9, dir: v, spread: .35, size: 1, life: .16 });
+  }
+  /** Fireball, ground shockwave and a rising mushroom cloud. */
+  nuke(p, s = 1) {
+    const gy = Math.max(0, this.ground(p.x, p.z)), low = p.y - gy < 9, base = V(p.x, low ? gy : p.y - 4, p.z), ball = this.mesh('orb', 'orb', 0xff9a3a, 0xe03a06); ball.position.copy(p);
+    this.add(ball, .42, f => { ball.scale.setScalar(s * (.8 + 3.4 * (1 - (1 - f) ** 3))); ball.material.uniforms.k.value = (1 - f) ** 1.6 * .55; });
+    const y = base.y + .5; for (const [r, t] of [[17, .9]]) this.ring(V(p.x, y, p.z), 0xffd9a0, 0xff7a30, r * s, t); this.emit(p, 55, { c: 0xffd070, c2: 0xff4a08, speed: 19, size: .9, life: .9, grav: 9, drag: 1.2 }); this.light(p, 0xffa040, 150, .5); this.shake = Math.max(this.shake, .4);
+    this.clouds = (this.clouds || 0) + 1; if (this.clouds > 7) { this.clouds--; return; }
+    const g = new THREE.Group(), mk = geo => { const m = new THREE.Mesh(unit[geo], smokeMat()); m.renderOrder = 4; g.add(m); return m; }, cap = mk('cap'), stem = mk('stem'), skirt = mk('cap'); g.position.copy(base); g.rotation.y = Math.random() * 6.28; const seed = Math.random() * 50; for (const m of g.children) m.material.uniforms.seed.value = seed;
+    const it = this.add(g, 2.6, f => { const e = 1 - (1 - f) ** 2.6, h = s * (3 + 11 * e), r = s * (2 + 3.6 * e), fade = Math.min(1, f * 14) * Math.min(1, (1 - f) * 2.2); cap.position.y = h; cap.scale.set(r, r * .72, r); stem.scale.set(s * (.9 + .7 * e), h, s * (.9 + .7 * e)); skirt.position.y = .4; skirt.scale.set(s * (2 + 4.5 * e), s * (.7 + .5 * e), s * (2 + 4.5 * e)); for (const m of [cap, stem, skirt]) { m.material.uniforms.k.value = fade * (m === skirt ? .6 : 1); m.material.uniforms.heat.value = Math.max(0, 1 - f * 1.7); } }); it.done = () => this.clouds--;
   }
   nova(from, a, b, rad = 11) { const p = from().clone(), m = this.mesh('orb', 'orb', a, b); m.position.copy(p); this.add(m, .7, f => { m.scale.setScalar(.5 + rad * .8 * (1 - (1 - f) ** 3)); m.material.uniforms.k.value = (1 - f) ** 1.6 * .8; }); for (let i = 0; i < 3; i++) this.after(i * .1, () => this.ring(p, a, b, rad * (.7 + i * .2), .8)); this.emit(p, 150, { c: a, c2: b, speed: 21, size: .8, life: 1.1, drag: 2 }); this.light(p, a, 260, .8); this.shake = Math.max(this.shake, .45); }
   shield(at, a, b, r, dur = 1.7) { const m = this.mesh('shell', 'orb', a, b); this.add(m, dur, f => { m.position.copy(at()); m.scale.setScalar(r * (.85 + .15 * Math.min(1, f * 10))); m.material.uniforms.k.value = Math.min(1, f * 12) * Math.min(1, (1 - f) * 6); }); }

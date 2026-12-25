@@ -58,9 +58,9 @@ test('guarding cuts a heavy hit to about a fifth, except against Glassblade Stor
   assert.ok(go('storm', true) < go('storm', false) * .22);
   assert.equal(go('obsidian', true), go('obsidian', false));
 });
-test('minigun: helpful but weaker than claws, blunted by guard, infinite only for Divine', () => {
+test('nuke minigun: over time weaker than claws, at most three flashes a second, blunted by guard, infinite only for Divine', () => {
   const a = fighter({ type: 'fire', level: 5 }), d = () => fighter({ type: 'tide', level: 5 }), one = shoot(a, d(), 0, mid).dmg;
-  assert.ok(one * GUN.rate < a.power / .85 && one > 0); const g = d(); use(g, 'guard', 0); assert.ok(shoot(a, g, .5, mid).dmg < one * .21);
+  assert.ok(one * GUN.rate * GUN.hot / (GUN.hot + GUN.cool) < a.power / .85 && one > 0 && GUN.rate <= 3); const g = d(); use(g, 'guard', 0); assert.ok(shoot(a, g, .5, mid).dmg < one * .21);
   const p = fighter({ type: 'phoenix', level: 1 }); p.hp = .01; assert.ok(shoot(a, p, 0, mid).revived);
   const r = shoot(fighter({ type: 'divine', level: 1 }), fighter({ type: 'phoenix', level: 90 }), 0); assert.ok(r.ko && r.dmg === Infinity);
 });
