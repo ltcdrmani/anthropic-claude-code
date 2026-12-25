@@ -29,6 +29,8 @@ function infinite(d, r, now) {
   if (now < d.woundAt || now < d.wardUntil) { r.immune = true; return r; }
   d.woundAt = now + WOUND.gap; r.dmg = Math.ceil(d.max * WOUND.share); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
 }
+/** The AK-47's laser, the biggest beam in the game: seconds to recharge, beam width, length, and how far from its centre it kills. */
+export const AK = { cd: 20, w: 15, len: 700, kill: 24 };
 /** The laser pistol: shots a second, share of power, and reach. Hold or tap; it never overheats. */
 export const LASER = { rate: 3, mult: 2, reach: 140 };
 /** The head gun: rounds a second, reach, and the share of the Dark God each round takes. It was made to kill him, so his shield does not stop it. */

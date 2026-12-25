@@ -188,7 +188,7 @@ function plan(type, stage) {
     J['tips' + S] = [w(6.7, .3, -.9), w(5.9, 0, -2.75), w(4.5, -.25, -3.75), w(2.75, -.42, -3.85)];
     J['side' + S] = [m * .3 * W, H + .3, -1.35];
   }
-  return { L, J, P, H, W, N, TL, hs, s, stage, tEnd, scale: s.scale * (type === 'divine' ? 1.4 : type === 'darkgod' ? 1.7 : 1), snout: s.snout, type };
+  return { L, J, P, H, W, N, TL, hs, s, stage, tEnd, scale: s.scale * (type === 'divine' ? 1.4 : type === 'darkgod' ? 1.7 : type === 'stormgod' ? 1.65 : 1), snout: s.snout, type };
 }
 
 // ---------- geometry ----------
@@ -414,7 +414,7 @@ export class Dragon {
     const lm = new THREE.MeshStandardMaterial({ color: col(L.base).lerp(col(L.dark), .55), roughness: .6 }); this.mats.push(em, lm); this.lids = [];
     for (const m of [1, -1]) { const e = new THREE.Group(); e.position.set(m * .181 * hs, .108 * hs, .385 * hs); e.scale.setScalar(er); e.rotation.y = m * 1.12; const ball = new THREE.Mesh(eyeGeo, em), lid = new THREE.Mesh(lidGeo, lm); ball.rotation.y = -m * .12; e.add(ball, lid); this.lids.push([lid, m]); this.b.head.add(e); }
     this.mouth = new THREE.Object3D(); this.mouth.position.set(0, -.1 * hs, (g.hd.end + .12) * hs); this.b.head.add(this.mouth);
-    if (type === 'darkgod') this.addHalo(hs, TYPE[type].look.halo); if (type === 'divine') { this.addHalo(hs); this.addRailgun(hs, g.hd.end); }
+    if (type === 'darkgod' || type === 'stormgod') this.addHalo(hs, TYPE[type].look.halo); if (type === 'divine') { this.addHalo(hs); this.addRailgun(hs, g.hd.end); }
     this.height = (p.J.head[1] + .4 * hs) * p.scale; this.radius = 1.55 * p.scale * (type === 'divine' ? 1.05 : 1); this.reach = p.J.head[2] * p.scale;
     this.phase = Math.random() * 9; this.gait = 0; this.speed = 0; this.turn = 0; this.sprd = 0; this.jawT = 0; this.jaw = 0; this.act = null; this.dead = 0; this.guard = 0; this.flash = 0; this.charge = 0; this.lookY = 0; this.lookP = 0; this.battle = 0; this.air = 0; this.wing = 0; this.effort = 0; this.blink = 2;
   }
@@ -481,6 +481,25 @@ export class Dragon {
   }
   aimSlayer(dt, target, firing) {
     if (!this.slayer) return; if (!this.slayerAt) this.slayerAt = target.clone(); this.slayerAt.lerp(target, 1 - Math.exp(-dt * 18)); this.slayer.lookAt(this.slayerAt); this.slayerHeat += ((firing ? 1 : 0) - this.slayerHeat) * Math.min(1, dt * 2); this.slayerHot.emissiveIntensity = this.slayerHeat * 3;
+  }
+  /** An AK-47 strapped to the outside of the left forearm: wooden furniture, gas tube, curved magazine, and a glowing barrel. */
+  addAK() {
+    const J = this.plan.J, k = .92 + .08 * this.plan.W, G = this.ak = new THREE.Group(), R = new THREE.Group(), mat = (color, metalness, roughness, extra) => { const m = new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra }); this.mats.push(m); return m; };
+    const steel = mat(0x2a2d31, .85, .38), wood = mat(0x9a4c1c, .05, .45), dark = mat(0x15171a, .6, .5), hot = this.akMat = mat(0x402004, .2, .3, { emissive: 0xffa820, emissiveIntensity: .8 });
+    const put = (geo, m, x = 0, y = 0, z = 0, rx = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.x = rx; q.castShadow = true; R.add(q); return q; }, cyl = (r, l, n = 16) => new THREE.CylinderGeometry(r, r, l, n).rotateX(Math.PI / 2), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+    // side profiles, drawn as (forward, up) and given thickness
+    const side = (pts, t) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(s, { depth: t - .02, bevelSize: .012, bevelThickness: .01, bevelSegments: 2 }).translate(0, 0, -(t - .02) / 2).rotateY(-Math.PI / 2); };
+    put(side([[-.34, -.06], [.34, -.06], [.34, .06], [.28, .1], [-.28, .1], [-.34, .04]], .1), steel); put(side([[-.34, .05], [-.34, -.07], [-1, -.24], [-1.04, .0], [-.6, .03]], .085), wood); put(box(.09, .25, .03), dark, 0, -.12, -1.03, -.1);
+    put(side([[-.2, -.06], [-.09, -.06], [-.16, -.36], [-.27, -.34]], .075), wood); put(new THREE.TorusGeometry(.055, .011, 8, 18).rotateY(Math.PI / 2), steel, 0, -.1, -.03);
+    const mag = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * .75; mag.push([.06 + .62 * (1 - Math.cos(a)), -.05 - .62 * Math.sin(a)]); } for (let i = 8; i >= 0; i--) { const a = i / 8 * .75; mag.push([.22 + .48 * (1 - Math.cos(a)), -.05 - .5 * Math.sin(a)]); } put(side(mag, .07), steel);
+    put(side([[.34, -.055], [.8, -.045], [.8, .03], [.34, .04]], .11), wood); put(side([[.38, .06], [.78, .06], [.78, .12], [.38, .13]], .08), wood); put(cyl(.03, .34), steel, 0, .09, .93); put(cyl(.03, .95), steel, 0, 0, 1.2); put(box(.03, .15, .05), steel, 0, .09, 1.46); put(box(.05, .05, .07), steel, 0, .13, .3); put(box(.14, .025, .06), steel, -.04, .03, .12);
+    for (let i = 0; i < 4; i++) put(new THREE.TorusGeometry(.05, .014, 8, 20), hot, 0, 0, 1.08 + i * .1); put(cyl(.05, .17, 10), steel, 0, 0, 1.72); put(cyl(.034, .02), hot, 0, 0, 1.81);
+    this.akTip = new THREE.Object3D(); this.akTip.position.set(0, 0, 1.86); R.add(this.akTip); G.add(R); G.scale.setScalar(k); const f = J.flL, h = J.ffL, d = [0, 1, 2].map(i => (h[i] - f[i]) * .5); G.position.set(d[0] + .3, d[1] + .1, d[2]); this.b.flL.add(G);
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(.17, .04, 8, 22).rotateX(Math.PI / 2), dark); strap.position.set(...d); this.b.flL.add(strap); this.akAim = null; this.akUp = this.akTo = 0;
+  }
+  /** `charge` is 0 at rest and 1 at full power; `kick` pushes the gun back while the laser runs. */
+  aimAK(dt, target, up, charge, kick) {
+    if (!this.ak) return; this.akTo = up ? 1 : 0; if (!this.akAim) this.akAim = target.clone(); this.akAim.lerp(target, 1 - Math.exp(-dt * 16)); this.ak.lookAt(this.akAim); this.ak.children[0].position.z = -.14 * kick * (1 + .25 * Math.sin(this.phase * 60)); this.akMat.emissiveIntensity = .8 + charge * 6;
   }
   /** A laser pistol strapped to the outside of the right forearm. The arm lifts to fire it. */
   addPistol() {
@@ -549,6 +568,7 @@ export class Dragon {
       for (let i = 1; i <= 4; i++) b['w' + i + S].rotation.set(0, sg * c * [.62, .32, .04, -.3][i - 1], sg * (lag * .6 - c * .05 * i));
     }
     if (this.pistol) { const u = this.armUp = k(this.armUp, this.armTo * (1 - D), 14); if (u > .01) { b.fuR.rotation.x += (-1.15 - b.fuR.rotation.x) * u; b.flR.rotation.x += (-.35 - b.flR.rotation.x) * u; b.ffR.rotation.x += (.5 - b.ffR.rotation.x) * u; } }
+    if (this.ak) { const u = this.akUp = k(this.akUp, this.akTo * (1 - D), 12); if (u > .01) { b.fuL.rotation.x += (-1.15 - b.fuL.rotation.x) * u; b.flL.rotation.x += (-.35 - b.flL.rotation.x) * u; b.ffL.rotation.x += (.5 - b.ffL.rotation.x) * u; } }
     this.blink -= dt; if (this.blink < -.16) this.blink = 1.5 + Math.random() * 4; const shut = this.blink < 0 ? Math.sin(-this.blink / .16 * Math.PI) : 0, mad = this.battle * .3 + (this.act ? .1 : 0);
     for (const [lid, m] of this.lids) lid.rotation.set(-.62 + mad * 1.1 + Math.max(shut * 1.5, D * 1.7), 0, m * mad * .8);
     this.eyeMat.emissiveIntensity = (.45 + this.battle * .5 + this.charge * 1.5) * (1 - D);

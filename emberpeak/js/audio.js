@@ -69,6 +69,7 @@ const S = {
   gun: t => { N(t, 140, .22, { type: 'square', g: .22, to: 40, cut: 700 }); H(t, .3, { f: 1800, to: 260, g: .45, q: .7 }); },
   nuke: t => { S.boom(t, .95); N(t, 58, 2.8, { g: .6, to: 18 }); H(t + .05, 4.2, { f: 700, to: 45, g: .5, type: 'lowpass', a: .03 }); }, spin: t => { N(t, 90, .35, { type: 'sawtooth', g: .08, to: 420, cut: 1400 }); }, hot: t => { H(t, .9, { f: 5200, to: 1800, g: .22, a: .04 }); },
   slayer: t => { H(t, .07, { f: 2600, to: 500, g: .32, q: .6 }); N(t, 190, .09, { type: 'square', g: .13, to: 55, cut: 900 }); },
+  mega: t => { S.boom(t, 1.1); N(t, 55, 3.4, { type: 'sawtooth', g: .34, to: 34, cut: 900, a: .05 }); N(t, 220, 3.2, { type: 'sawtooth', g: .13, to: 110, cut: 2000, a: .08 }); N(t, 660, 3, { type: 'sine', g: .06, to: 330, cut: 4000, a: .2 }); H(t, 3.3, { f: 1800, to: 400, g: .42, q: .7, a: .06 }); },
   laser: t => { N(t, 1900, .2, { type: 'sawtooth', g: .15, to: 220, cut: 5200 }); N(t, 950, .16, { type: 'square', g: .07, to: 130, cut: 3000 }); },
   snipe: t => { H(t, .09, { f: 5200, to: 900, g: .6, q: .6 }); N(t, 1500, .32, { type: 'sawtooth', g: .2, to: 90, cut: 4200 }); S.boom(t + .06, .85); H(t + .1, 1.3, { f: 900, to: 90, g: .35, type: 'lowpass' }); },
   sky: t => { S.boom(t, .8); N(t, 70, 1.9, { type: 'sawtooth', g: .3, to: 38, cut: 1100, a: .03 }); N(t, 420, 1.7, { type: 'sawtooth', g: .12, to: 130, cut: 2600, a: .05 }); H(t, 1.9, { f: 2600, to: 500, g: .4, q: .8, a: .03 }); },

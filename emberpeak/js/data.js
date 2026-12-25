@@ -89,6 +89,10 @@ for (const f of FORMS) TYPE[f.id] = f;   // morph only
 TYPE.darkgod = T('darkgod', 'Dark God', 'dark', 'Shadow', 0, 'The Divine dragon’s rival.',
   { base: 0x1e141a, dark: 0x060306, belly: 0x5c1220, glow: 0xff2440, glowAmt: .9, mem: 0x4a0c1a, tip: 0xff3850, horn: 0x5a0a12, eye: 0xff4020, pattern: 3, horns: 'divine', crest: 'spike', tail: 'blade', build: 'god', metal: .3, rough: .34, rim: 0xff5060, hornMetal: 1, halo: 0xff1830 },
   'Eclipse Fire', { name: 'Ruin Beam', kind: 'plasma', fx: 'none', desc: 'A crimson beam from the mouth.' });
+/** A second rival god, who comes looking for the player. */
+TYPE.stormgod = T('stormgod', 'Thunder God', 'dark', 'Storm', 0, 'He rides the storm, and he is looking for you.',
+  { base: 0x24407c, dark: 0x080e28, belly: 0xc8d8f0, glow: 0x60d8ff, glowAmt: 1, mem: 0x2c58b0, tip: 0xfff080, horn: 0xe8e4c0, eye: 0xfff27a, pattern: 3, horns: 'crescent', crest: 'fin', tail: 'plume', build: 'god', metal: .3, rough: .3, rim: 0x90e8ff, hornMetal: 1, halo: 0x40c8ff },
+  'Tempest Fire', { name: 'Heaven’s Wrath', kind: 'bolt', fx: 'slow', desc: 'Lightning from a clear sky that slows the target’s attacks.' });
 
 export const STAGES = [
   { name: 'Hatchling', from: 1, mult: 1 },
@@ -101,7 +105,9 @@ export const TIER_MULT = { elemental: 1, legendary: 1.4, form: 1.4, dark: 7, god
 export const isGod = d => d.type === 'divine' || !!d.god;
 /** Dragon `d` wearing another type's body. Level, name and wins still read from `d`, and it is never saved. */
 export const formOf = (d, type) => type === d.type ? d : Object.create(d, { type: { value: type }, god: { value: isGod(d) } });
-export const isBoss = d => d.type === 'darkgod';
+/** The rival gods: their colours for shockwaves and shields. */
+export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, dot: '#ff2844' }, stormgod: { a: 0xb0f0ff, b: 0x1840c0, shield: 0x40b0ff, dot: '#4cc8ff' } };
+export const isBoss = d => d.type in BOSSES;
 export const stageOf = d => isGod(d) || isBoss(d) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
 
 export function statsOf(d) {
