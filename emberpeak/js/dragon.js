@@ -585,7 +585,7 @@ export class Dragon {
     if (this.pistol) { const u = this.armUp = k(this.armUp, this.armTo * (1 - D), 14); if (u > .01) { b.fuR.rotation.x += (-1.15 - b.fuR.rotation.x) * u; b.flR.rotation.x += (-.35 - b.flR.rotation.x) * u; b.ffR.rotation.x += (.5 - b.ffR.rotation.x) * u; } }
     if (this.ak) { const u = this.akUp = k(this.akUp, this.akTo * (1 - D), 12); if (u > .01) { b.fuL.rotation.x += (-1.15 - b.fuL.rotation.x) * u; b.flL.rotation.x += (-.35 - b.flL.rotation.x) * u; b.ffL.rotation.x += (.5 - b.ffL.rotation.x) * u; } }
     this.blink -= dt; if (this.blink < -.16) this.blink = 1.5 + Math.random() * 4; const shut = this.blink < 0 ? Math.sin(-this.blink / .16 * Math.PI) : 0, mad = this.battle * .3 + (this.act ? .1 : 0);
-    for (const [lid, m] of this.lids) lid.rotation.set(-.62 + mad * 1.1 + Math.max(shut * 1.5, D * 1.7), 0, m * mad * .8);
+    for (const [lid, m] of this.lids) lid.rotation.set(-.62 + mad * 1.1 + Math.max(shut * 1.5, Math.min(1.7, D * 3.6)), 0, m * mad * .8);
     this.eyeMat.emissiveIntensity = (.45 + this.battle * .5 + this.charge * 1.5) * (1 - D);
     if (this.halo) this.halo.rotation.z = T * .25;
   }
