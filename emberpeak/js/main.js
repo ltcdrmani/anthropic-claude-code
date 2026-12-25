@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.js';
 import { TYPE, STAGES, stageOf, statsOf, movesOf, playerMoves, SKY, isGod, isBoss, formOf, fmt } from './data.js';
 import * as K from './combat.js';
 import * as St from './state.js';
+import { PROPS, PROP, makeProp, dropProp } from './props.js';
 import { Dragon, presculpt, shapes, scales, sunDir } from './dragon.js';
 import { World, height, steep, pushOut, hole, grow, pull, fall, EDGE, SKY_EDGE, LAKE } from './world.js';
 import { FX } from './fx.js';
@@ -39,7 +40,11 @@ function resize() {
 // ---------- dragons in the valley ----------
 class Beast {
   constructor(data, x, z, yaw = 0, armed = false, size = 1) { this.data = data; this.armed = armed; this.size = size; this.gun = { heat: 0, jam: false, next: 0, on: false, aim: V() }; this.titan = null; this.titanAt = 0; this.sky = null; this.skyAt = 0; this.snipe = null; this.snipeAt = 0; this.slayAt = 0; this.railAt = 0; this.pos = V(x, height(x, z), z); this.yaw = yaw; this.v = 0; this.air = 0; this.f = null; this.wait = Math.random() * 4; this.goal = null; this.busy = 0; this.fly = false; this.vy = 0; this.body(); }
-  body() { this.dragon?.dispose(); this.dragon = new Dragon(this.data.type, stageOf(this.data), { detail: Q.detail * (this.armed ? 1 : .85) }); if (this.armed) { this.dragon.addMinigun(); this.dragon.addSniper(); this.dragon.addSlayer(); } const z = this.size; if (z !== 1) { this.dragon.group.scale.setScalar(z); this.dragon.height *= z; this.dragon.radius *= z; } scene.add(this.dragon.group); this.stage = stageOf(this.data); this.sync(0); }
+  body() { this.dragon?.dispose(); this.dragon = new Dragon(this.data.type, stageOf(this.data), { detail: Q.detail * (this.armed ? 1 : .85) }); if (this.armed) { this.dragon.addMinigun(); this.dragon.addSniper(); this.dragon.addSlayer(); } const z = this.size; if (z !== 1) { this.dragon.group.scale.setScalar(z); this.dragon.height *= z; this.dragon.radius *= z; } scene.add(this.dragon.group); this.stage = stageOf(this.data); this.sync(0); if (this.obj) this.wear(this.obj); }
+  /** Look like an object. The dragon's skeleton stays, unseen, so every move and weapon still works. */
+  wear(id) { if (this.prop) dropProp(this.prop); this.prop = null; this.obj = id; this.dragon.body.visible = !id; if (!id) return; const g = this.prop = makeProp(id); this.propK = this.dragon.height * 1.05 / this.size; g.scale.setScalar(this.propK); this.dragon.group.add(g); this.hop = 0; }
+  /** Objects hop along the ground, bob and tilt in the air, and swell when they attack. */
+  animate(dt) { const g = this.prop, v = Math.min(1, Math.abs(this.v) / 7), a = this.air, h = this.propK; this.hop += dt * (5 + v * 5); const s = Math.abs(Math.sin(this.hop)), j = s * v * (1 - a), act = this.dragon.act, k = act ? Math.sin(Math.PI * clamp(act.t / act.dur)) : 0, sq = (1 - s) * v * (1 - a) * .12; g.position.y = j * h * .22 + a * Math.sin(this.hop * .3) * h * .05; g.rotation.set(this.tilt + v * .12 * a - k * .2, 0, this.bank + Math.sin(this.hop) * v * .09 * (1 - a)); const f = 1 + k * .16 + this.dragon.flash * .08; g.scale.set(h * f * (1 + sq), h * f * (1 - sq), h * f * (1 + sq)); if (this.dragon.dead > .05) g.rotation.z += this.dragon.dead * 1.4; }
   get r() { return this.dragon.radius; }
   center = () => V(this.pos.x, this.pos.y + this.dragon.height * .52, this.pos.z);
   mouth = () => this.dragon.mouthPos();
@@ -57,9 +62,9 @@ class Beast {
     else { this.vy = 0; const d = g - this.pos.y; if (d < -1.6) { this.pos.y += Math.max(d, -17 * dt); up = 1; } else this.pos.y += d * Math.min(1, dt * 14); }   // no wings out, or stepped off a ledge: glide down
     this.air += (up - this.air) * Math.min(1, dt * 4); const vy = dt ? (this.pos.y - y0) / dt : 0, k = Math.min(1, dt * 5);
     this.dragon.group.position.copy(this.pos); this.dragon.group.rotation.y = this.yaw; const s = Math.sin(this.yaw) * 1.4, c = Math.cos(this.yaw) * 1.4, sl = up ? clamp(-vy * .028, -.5, .5) : this.onIsle ? 0 : clamp(Math.atan2(height(this.pos.x - s, this.pos.z - c) - height(this.pos.x + s, this.pos.z + c), 2.8), -.4, .4);
-    this.tilt = (this.tilt || 0) + (sl - (this.tilt || 0)) * Math.min(1, dt * (up ? 3 : 8)); this.bank = (this.bank || 0) + (up * clamp((this.turn || 0) * -.42, -.55, .55) - (this.bank || 0)) * k; this.dragon.body.rotation.set(this.tilt, 0, this.bank); this.climb = up * clamp(.35 + vy * .07 - Math.abs(this.v) * .012, .05, 1);
+    this.tilt = (this.tilt || 0) + (sl - (this.tilt || 0)) * Math.min(1, dt * (up ? 3 : 8)); this.bank = (this.bank || 0) + (up * clamp((this.turn || 0) * -.42, -.55, .55) - (this.bank || 0)) * k; this.dragon.body.rotation.set(this.tilt, 0, this.bank); this.climb = up * clamp(.35 + vy * .07 - Math.abs(this.v) * .012, .05, 1); if (this.prop && dt) this.animate(dt);
   }
-  gone() { this.dragon.dispose(); this.tagEl?.remove(); }
+  gone() { if (this.prop) dropProp(this.prop); this.prop = null; this.dragon.dispose(); this.tagEl?.remove(); }
 }
 const dist = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
 const wildName = t => TYPE[t].name;
@@ -76,7 +81,20 @@ function setPlayer(d, x = P?.pos.x ?? -8, z = P?.pos.z ?? -22, yaw = P?.yaw ?? M
 /** Take another dragon's body on the spot. Position, wounds and cooldowns carry over, for the mini dragon too. */
 function morphMenu() {
   if (mode !== 'play' || !P || P.dying || battle?.over) return; if (rail || titans() || skies() || P.snipe || M.snipe) return hint('Finish your attack first, then morph.', 2);
-  const back = () => { ui.close(); mode = 'play'; }; mode = 'settings'; keys.clear(); stick.x = stick.y = 0; ui.morph(St.active(S), P.data.type, t => { back(); if (t !== P.data.type) morph(t); }, back);
+  const back = () => { ui.close(); mode = 'play'; }; mode = 'settings'; keys.clear(); stick.x = stick.y = 0; const show = () => ui.morph(St.active(S), P.data.type, { tab: morphTab, objects: morphTab === 'objects' ? pictures() : [], obj: P.obj, onTab: t => { morphTab = t; snd.sfx('ui'); show(); }, onPick: t => { back(); if (t !== P.data.type) morph(t); else if (P.obj) become(null); }, onObject: o => { back(); if (o !== P.obj) become(o); }, onClose: back }); show();
+}
+let morphTab = 'dragons', pics = null;
+/** A small picture of every object, drawn once with the game's own renderer. */
+function pictures() {
+  if (pics) return pics; const n = 152, rt = new THREE.WebGLRenderTarget(n, n, { samples: 4 }), sc = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, .1, 20), sun = new THREE.DirectionalLight(0xfff0d8, 3), cv = document.createElement('canvas'), x = cv.getContext('2d'), buf = new Uint8Array(n * n * 4), had = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha();
+  cv.width = cv.height = n; sun.position.set(2, 3, 3); sc.add(sun, new THREE.HemisphereLight(0xdcecff, 0x50604a, 1.6)); sc.environment = scene.environment; sc.environmentIntensity = .6; c.position.set(1.5, 1.15, 2.7); c.lookAt(0, .47, 0); renderer.setRenderTarget(rt); renderer.setClearColor(0, 0);
+  pics = PROPS.map(({ id, name }) => { const g = makeProp(id); g.scale.setScalar(id === 'ufo' || id === 'car' || id === 'cannon' ? .8 : 1); sc.add(g); renderer.clear(); renderer.render(sc, c); renderer.readRenderTargetPixels(rt, 0, 0, n, n, buf); dropProp(g); const im = x.createImageData(n, n); for (let q = 0; q < n * n; q++) { const s = q * 4, t = ((n - 1 - (q / n | 0)) * n + q % n) * 4; for (let i = 0; i < 3; i++) im.data[t + i] = 255 * Math.pow(buf[s + i] / 255, 1 / 2.2); im.data[t + 3] = buf[s + 3]; } x.putImageData(im, 0, 0); return { id, name, pic: cv.toDataURL() }; });
+  renderer.setRenderTarget(had); renderer.setClearColor(col, al); rt.dispose(); return pics;
+}
+/** Turn both dragons into an object, or back with null. Health, moves and level stay those of the dragon inside. */
+function become(id) {
+  for (const b of [P, M]) { b.wear(id); const L = id ? PROP[id].look : TYPE[b.data.type].look; fx.nova(b.center, L.tip, L.glow ?? L.base, 5 * b.size * b.dragon.scale); fx.burst(b.center(), 0xffffff, L.glow ?? L.base, 1.4 * b.size); if (!id) b.dragon.play('roar', 1); }
+  snd.sfx('holy'); if (!id) snd.sfx('roar', 1.6 / P.dragon.scale); else for (const r of rivals) if (r.angry) { r.angry = false; r.bold = false; } const n = id && PROP[id].name.toLowerCase().replace('christmas', 'Christmas'); hint(id ? `${P.data.name} turned into ${id === 'moon' ? 'the' : /^[aeiou]/.test(n) ? 'an' : 'a'} ${n}.` : `${P.data.name} is a dragon again.`, 4);
 }
 function morph(type) {
   const was = [P, M], d = formOf(St.active(S), type); setPlayer(d);
@@ -357,7 +375,7 @@ function swallow(r) { const i = rivals.indexOf(r); if (i < 0) return; rivals.spl
 
 function roam(r, dt) {
   const d = dist(r, P); if (chase === r || intent?.r === r) { if (d < 24) { r.face(P.pos.x, P.pos.z, dt, 4); r.move(0, dt); return; } }
-  if (r.bold && !P.fly && P.pos.y - r.pos.y < 8 && !battle && grace <= 0 && d < 30 && mode === 'play') { if (!r.angry) { r.angry = true; r.dragon.play('roar', 1); snd.sfx('roar', 1.2); hint(`${r.data.name} wants to fight you.`, 4); } r.face(P.pos.x, P.pos.z, dt, 5); r.move(8 + r.dragon.scale * 4, dt); if (d < P.r + r.r + 5) begin(r); return; } r.angry = false;
+  if (r.bold && !P.obj && !P.fly && P.pos.y - r.pos.y < 8 && !battle && grace <= 0 && d < 30 && mode === 'play') { if (!r.angry) { r.angry = true; r.dragon.play('roar', 1); snd.sfx('roar', 1.2); hint(`${r.data.name} wants to fight you.`, 4); } r.face(P.pos.x, P.pos.z, dt, 5); r.move(8 + r.dragon.scale * 4, dt); if (d < P.r + r.r + 5) begin(r); return; } r.angry = false;
   if (r.goal) { const g = Math.hypot(r.goal.x - r.pos.x, r.goal.z - r.pos.z); if (g < 2.5 || r.stuck || (r.wait -= dt) < -22) { r.goal = null; r.wait = 1 + Math.random() * 5; r.stuck = false; } else { r.face(r.goal.x, r.goal.z, dt, 2.4); r.move(2.4 + r.dragon.scale * (r.trot || 2.5), dt); return; } }
   r.move(0, dt); r.turn = 0; if ((r.wait -= dt) < 0) { const a = Math.random() * 6.28, l = 12 + Math.random() * 38, x = clamp(r.pos.x + Math.cos(a) * l, r.home.x - 60, r.home.x + 60), z = clamp(r.pos.z + Math.sin(a) * l, r.home.z - 60, r.home.z + 60); if (clearSpot(x, z)) { r.goal = V(x, 0, z); r.wait = 0; r.trot = Math.random() < .3 ? 7 : 2.5; } else r.wait = .5; if (Math.random() < .12 && d < 90) r.dragon.play('roar', 1.2); }
 }
@@ -476,4 +494,4 @@ async function boot() {
 }
 boot().catch(e => { console.error(e); $('play').textContent = 'This device could not start the 3D view'; $('tag').textContent = 'Emberpeak needs WebGL 2. Try a current version of Chrome, Safari, Edge or Firefox.'; });
 // a handle for automated tests
-globalThis.__ember = { morph, shapes,  get fx() { return fx; }, get boss() { return boss(); }, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D, renderer };
+globalThis.__ember = { morph, shapes,  get fx() { return fx; }, get boss() { return boss(); }, become, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D, renderer };
