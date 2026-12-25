@@ -314,20 +314,21 @@ const VIP_FAMILY = [
     ],
     sadQuotes:['“Dino is not angry. Dino is just very hungry,” says Vihaan.'] },
   { id:'suji', name:'Suji', role:'Mom', sprite:'guest.suji',
-    line:'Do you have anything healthy... maybe with less frosting?',
+    // Tanglish: Tamil mixed with English. A list of lines means one is picked each visit.
+    line:['Kanna, saaptiya? Edhavadhu healthy-ah kudu!','Frosting venaam pa. Edhavadhu healthy-ah irukka?'],
     healthy:{ extras:['mint','lemon','berries'], tipTimes:2, bonus:6,
-      thanks:['All these pastries, and you found me something green!','Is that a garnish? A vitamin! You made my day.'],
-      quotes:['“Somebody snuck a vitamin onto my plate. I nearly cried,” says Suji.','Suji found one healthy garnish among 400 pastries and called it “a movement.”'] },
+      thanks:['Aiyo, pachai leaf-ah! Romba nalla pulla nee!','Super kanna! Idhu dhaan real vitamin!'],
+      quotes:['“Pastry naduvula oru pachai leaf! I nearly cried,” says Suji.','Suji found one healthy garnish, said “Romba nalla irukku!” and packed two more for home.'] },
     orders:[
-      { want:['tea+mint','soup+mint'], line:'Why so much oil in here? Your healthiest food, please!' },
+      { want:['tea+mint','soup+mint'], line:['Aiyo, evlo oil pa! Healthy-ah kudunga!','Aiyo, idhu café-ah, oil factory-ah? Healthy please!'] },
       { want:['tea+lemon','toast'] },
-      { want:['soup+mint'], line:'Is that pan shiny with oil?! Just soup, extra green.' },
-      { want:['tea','toast'], line:'No oil, no butter, no sugar. What’s left?' },
+      { want:['soup+mint'], line:['Adada, pan full-ah oil! Soup mattum podhum.','Hot soup kudu kanna. Extra green podu!'] },
+      { want:['tea','toast'], line:'Oil venaam, sugar venaam. Tea, toast podhum!' },
     ],
-    quotes:['Suji rates the café “delicious, though dangerously short on vegetables.”',
-            '“I found one green leaf. I was thrilled,” says Suji.',
-            '“I asked how much oil they use. The pan looked guilty,” says Suji.'],
-    sadQuotes:['“I have grown kale faster than this,” observes Suji.'] },
+    quotes:['“Semma taste! But vegetables enga?” asks Suji.',
+            '“En rasam maadhiri varaadhu, but not bad,” says Suji, which is the highest score any mom can give.',
+            '“Evlo oil nu ketten. The pan looked guilty,” says Suji.'],
+    sadQuotes:['“Evlo neram pa? I could have made sambar for the whole street,” says Suji.'] },
   { id:'mani', name:'Mani', role:'Dad', sprite:'guest.mani',
     line:'Hold on, I’m on a call—just the usual, please!',
     call:{ seconds:28, tipTimes:3, thanks:['Hold on, gotta tell them how fast this place is!'],
@@ -802,13 +803,17 @@ const Sound = {
     const n=c.createBufferSource(),f=c.createBiquadFilter(),l=c.createOscillator(),lg=c.createGain(); n.buffer=this.noise; n.loop=true; f.type='bandpass'; f.frequency.value=480; f.Q.value=2.2; l.frequency.value=.17; lg.gain.value=230; l.connect(lg).connect(f.frequency); l.start();
     const cb=c.createBuffer(1,c.sampleRate*3,c.sampleRate), cd=cb.getChannelData(0); for(let i=0;i<cd.length;i++) cd[i]=(Math.random()*2-1)*.13; for(let k=0;k<190;k++){ const at=Math.floor(Math.random()*(cd.length-500)), a=.25+Math.random()*.7; for(let j=0;j<420;j++) cd[at+j]+=(Math.random()*2-1)*a*Math.exp(-j/70); }
     const fry=c.createBufferSource(), hp=c.createBiquadFilter(); fry.buffer=cb; fry.loop=true; hp.type='highpass'; hp.frequency.value=2600; this.fryG=c.createGain(); this.fryG.gain.value=0; fry.connect(hp).connect(this.fryG).connect(this.fx); fry.start();
+    const ob=c.createBuffer(1,c.sampleRate*5,c.sampleRate), od=ob.getChannelData(0); let lp=0; for(let i=0;i<od.length;i++){ lp+=((Math.random()*2-1)-lp)*.02; od[i]=lp*1.1*Math.min(1,i/9000,(od.length-i)/9000); } for(let k=0;k<44;k++){ const at=Math.floor(Math.random()*(od.length-900)), a=.15+Math.random()*.5, w=25+Math.random()*90; for(let j=0;j<800;j++) od[at+j]+=(Math.random()*2-1)*a*Math.exp(-j/w); }
+    const bake=c.createBufferSource(), ol=c.createBiquadFilter(); bake.buffer=ob; bake.loop=true; ol.type='lowpass'; ol.frequency.value=3200; this.bakeG=c.createGain(); this.bakeG.gain.value=0; bake.connect(ol).connect(this.bakeG).connect(this.fx); bake.start();
     this.windG=c.createGain(); this.windG.gain.value=0; n.connect(f).connect(this.windG).connect(this.fx); n.start(); this.mix(); },
   mix(){ if(!this.ctx) return; const t=this.ctx.currentTime; this.fx.gain.setTargetAtTime(this.on&&this.fxOn?1:0,t,.02);
     this.windG?.gain.setTargetAtTime(G.phase==='play'&&!G.paused&&weatherOn(G.day)==='blizzard'?.16:0,t,.8);
     this.music.gain.setTargetAtTime(this.on&&this.musicOn?(G.paused?.35:1):0,t,.25); },
   cooking(){ if(!this.ctx) return; const live=G.phase==='play'&&!G.paused, g=live&&G.st.griddle, p=live&&G.st.pot, t=this.ctx.currentTime;
     const v=g&&g.phase!=='burnt'?(g.phase==='cook'?.2:.09):0; if(v!==this.fryV){ this.fryV=v; this.fryG.gain.setTargetAtTime(v,t,.12); }
-    if(p&&p.phase==='cook'&&t>(this.blub||0)){ this.blub=t+.22+Math.random()*.4; const f=120+Math.random()*110; this.note(f,0,.09,'sine',.1,f*2.1); } },
+    const o=live?['oven0','oven1'].filter(k=>G.st[k]&&G.st[k].phase!=='burnt').length:0, ov=o?.12+o*.05:0; if(ov!==this.bakeV){ this.bakeV=ov; this.bakeG.gain.setTargetAtTime(ov,t,.25); }
+    if(g&&g.phase==='cook'&&!g.flipped&&g.t>=cookTime(g.food)*.5){ g.flipped=true; this.flip(); }
+    if(p&&p.phase==='cook'&&t>(this.blub||0)){ this.blub=t+.22+Math.random()*.4; const f=120+Math.random()*110; this.note(f,0,.09,'sine',.15,f*2.1); if(Math.random()<.5) this.drop(.07,f*1.7,.08); this.tick(.03,900,.05,.05); } },
   blah(){ if(!this.ctx) return; const t=this.ctx.currentTime; if(t<(this.blahAt||0)) return; this.blahAt=t+3.6; [0,.28,.56].forEach((d,i)=>{ const f=185-i*14; this.note(f,d,.17,'triangle',.07,f*.72); this.note(f*2.6,d,.1,'sine',.025,f*1.7); }); },
   note(f,at,len,type='triangle',vol=.14,slide){ const c=this.ctx; if(!c||!this.on||!this.fxOn) return; const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;
     o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+len);
@@ -816,10 +821,44 @@ const Sound = {
   notes(list,type,vol){ list.forEach(([f,at,len])=>this.note(f,at,len,type,vol)); },
   hiss(at,len,freq,vol,q=1){ const c=this.ctx; if(!c||!this.on||!this.fxOn) return; const n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+at;
     n.buffer=this.noise; n.loop=true; b.type='bandpass'; b.frequency.value=freq; b.Q.value=q; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.03); g.gain.exponentialRampToValueAtTime(.0008,t+len); n.connect(b).connect(g).connect(this.fx); n.start(t,Math.random()*.5); n.stop(t+len+.02); },
+  /* ---- ASMR kitchen sounds, built from three small pieces: a sharp tick, a crunch of many ticks, and a sliding whoosh ---- */
+  tick(at,freq,vol,len=.03,q=1.2,type='bandpass'){ const c=this.ctx; if(!c||!this.on||!this.fxOn) return; const n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+at;
+    n.buffer=this.noise; b.type=type; b.frequency.value=freq; b.Q.value=q; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0008,t+len); n.connect(b).connect(g).connect(this.fx); n.start(t,Math.random()*.9); n.stop(t+len+.01); },
+  crunch(at,len,n,freq,vol){ for(let i=0;i<n;i++){ const k=Math.random(); this.tick(at+k*len,freq*(.6+Math.random()*.9),vol*1.8*(.4+Math.random()*.6)*(1-k*.5),.012+Math.random()*.035,1.6); } },
+  whoosh(at,len,from,to,vol,q=2.5,wobble=0){ vol*=1.5; const c=this.ctx; if(!c||!this.on||!this.fxOn) return; const n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+at;
+    n.buffer=this.noise; n.loop=true; b.type='bandpass'; b.Q.value=q; b.frequency.setValueAtTime(from,t); b.frequency.exponentialRampToValueAtTime(to,t+len);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+len*.2); if(wobble) for(let i=1;i<=wobble;i++){ g.gain.linearRampToValueAtTime(vol*.35,t+len*(.2+.6*(i-.5)/wobble)); g.gain.linearRampToValueAtTime(vol,t+len*(.2+.6*i/wobble)); } g.gain.linearRampToValueAtTime(0,t+len);
+    n.connect(b).connect(g).connect(this.fx); n.start(t,Math.random()*.5); n.stop(t+len+.02); },
+  drop(at,f,vol=.16){ this.note(f,at,.075,'sine',vol,f*2.3); },
+  thunk(at,vol=.22){ this.note(170,at,.09,'sine',vol,95); this.tick(at,1500,vol*.7,.02); this.note(2650,at,.16,'sine',vol*.16); },      // something set down on china
+  prep(food){                 // hands and tools, as something starts to cook
+    const tap=isTap(food), st=FOODS[food].station;
+    if(tap){ const len=Math.max(.7,cookTime(food)); this.whoosh(0,len,520,1500,.2,3); this.whoosh(.03,len*.95,2400,3600,.045,1.5); for(let i=0;i<9;i++) this.drop(.08+i*len/10+Math.random()*.04,300+i*55+Math.random()*60,.07); this.drop(len+.05,900,.1); this.drop(len+.2,1050,.07); return; }
+    if(st==='pot'){ [0,.13,.26,.39].forEach(t=>{ this.tick(t,2600,.42,.022,1); this.note(210,t,.06,'triangle',.2,140); this.crunch(t+.01,.04,4,3400,.2); }); [.58,.68,.8].forEach((t,i)=>{ this.drop(t,230+i*60,.2); this.whoosh(t+.02,.12,900,1700,.07); }); return; }
+    if(food==='toast'){ [0,.17].forEach(t=>this.whoosh(t,.14,2300,3700,.17,1.4)); this.crunch(0,.32,10,3600,.14); this.tick(.38,900,.3,.05); this.sizzle(.4,1.1,.34); return; }
+    if(st==='griddle'){ this.whoosh(0,.34,300,170,.4,3,3); this.note(130,.1,.2,'sine',.22,85); this.sizzle(.3,1.2,.3); return; }
+    this.note(120,0,.1,'sine',.3,75); this.tick(0,500,.3,.05); this.note(130,.13,.1,'sine',.22,80); this.whoosh(.24,.24,1300,900,.13,1.5); this.tick(.48,700,.35,.06); this.note(95,.48,.14,'sine',.3,65); },   // pat, pat, tray in, door shut
+  sizzle(at,len,vol){ this.hiss(at,len,5200,vol*.5,.7); this.crunch(at,len,Math.round(len*26),5600,vol); },
+  flip(){ this.whoosh(0,.16,1500,3400,.22,1.4); this.tick(.2,800,.35,.05); this.note(150,.2,.1,'sine',.24,90); this.sizzle(.21,.9,.42); },
+  topping(t){
+    if(t==='marshmallow') [0,.09,.2].forEach((a,i)=>{ this.note(190+i*35,a,.13,'sine',.27,120+i*20); this.tick(a,480,.2,.06,.8); if(i===2) this.crunch(.3,.5,12,7000,.06); });
+    else if(t==='frosting'){ this.whoosh(0,.42,1100,420,.36,4,4); this.note(210,.02,.36,'sine',.07,150); this.drop(.45,420,.2); }
+    else if(t==='mint'){ this.tick(0,3200,1.1,.03,.7); this.tick(.035,2100,.8,.04); this.crunch(.08,.26,18,4200,.26); this.note(520,0,.05,'triangle',.12,300); }
+    else if(t==='cheese'){ this.whoosh(0,.12,900,600,.2,2); this.sizzle(.08,1.5,.4); this.whoosh(.2,.5,380,240,.2,5,2); [.45,.72,.95].forEach(a=>this.drop(a+Math.random()*.06,190+Math.random()*90,.14)); }
+    else if(t==='berries') [0,.08,.17,.25].forEach((a,i)=>{ this.drop(a,340+i*70,.2); this.tick(a+.01,1800,.17,.03); });
+    else if(t==='lemon'){ this.whoosh(0,.3,1500,650,.3,3,3); [.32,.42,.55].forEach((a,i)=>this.drop(a,760+i*140,.15)); this.crunch(.4,.6,16,7600,.06); } },
+  plated(food){               // lifting it off the heat and onto a plate
+    if(isTap(food)){ this.thunk(0,.16); this.clink(); }
+    else if(food==='soup'){ this.whoosh(0,.4,420,900,.22,3,2); [.1,.2,.3,.38].forEach((a,i)=>this.drop(a,240+i*50,.15)); this.thunk(.46); }
+    else if(FOODS[food].station==='griddle'){ this.whoosh(0,.17,2900,1900,.24,1.3); this.sizzle(0,.3,.2); this.thunk(.2); if(food==='toast') this.crunch(.21,.12,9,3300,.26); }
+    else { this.thunk(0,.26); this.crunch(.12,1.2,24,3600,.3); } },        // fresh crust crackling as it cools
+  eat(food,at=.42){
+    if(isTap(food)||food==='soup'||food==='megacocoa'){ this.whoosh(at,.34,750,2300,.2,4,5); this.note(260,at+.46,.12,'sine',.18,130); return; }
+    const soft=['pancakes','pie','cinnamon'].includes(food), f=soft?1300:2700; [0,.23,.43].forEach((d,i)=>{ this.crunch(at+d,.085,soft?6:15,f*(1-i*.14),(soft?.22:.42)*(1-i*.24)); this.note(150,at+d,.07,'sine',.13,95); }); },
+  rustle(){ this.crunch(0,.36,30,3900,.24); this.whoosh(0,.3,1900,1100,.13,1); this.note(105,.36,.18,'sine',.36,62); this.tick(.36,600,.3,.06); },
   bell(f,at,vol=.2){ [[1,1],[2.76,.45],[5.4,.2]].forEach(([k,a])=>this.note(f*k,at,1.1/k**.5,'sine',vol*a)); },
   tap(){this.note(420,0,.07)}, plop(n=0){this.note(330+n*38,0,.12,'sine',.24,(330+n*38)*1.5)}, nope(){this.notes([[190,0,.12],[150,.1,.16]],'square',.05)},
   ding(){this.bell(1318,0)},
-  start(where){ if(where==='griddle') this.hiss(0,.9,4200,.12); else if(where==='tap') this.hiss(0,.8,1300,.09,3); else if(where==='pot') [0,.12,.2,.33].forEach((t,i)=>this.note(180+i*45,t,.09,'sine',.2,380+i*40)); else { this.note(150,0,.12,'sine',.3,85); this.hiss(0,.1,900,.1); } },
   done(where){           // each station has its own "ready" sound
     if(where==='oven'){ this.bell(1568,0,.22); this.bell(1568,.17,.22); this.bell(2093,.34,.18); }
     else if(where==='griddle'){ this.note(240,0,.12,'triangle',.3,720); this.bell(1760,.1,.18); this.hiss(0,.35,5000,.07); }
@@ -979,7 +1018,7 @@ function startDay(){
 }
 const vipsOn=day=>Array.from({length:Math.min(dayPlan(day).vips,VIP_FAMILY.length)},(_,k)=>VIP_FAMILY[(day-1+k)%VIP_FAMILY.length]);
 const visits=(v,day)=>{ let n=0; for(let d=1;d<=day;d++) if(vipsOn(d).includes(v)) n++; return n; };
-const vipGuest=(v,n)=>{ const o=v.orders[n%v.orders.length]; return {vip:v,sprite:v.sprite,dino:!!v.dino&&Math.random()<v.dino.chance,items:o.want.map(parse),line:o.line||v.line,quotes:o.quotes||v.quotes}; };
+const vipGuest=(v,n)=>{ const o=v.orders[n%v.orders.length]; return {vip:v,sprite:v.sprite,dino:!!v.dino&&Math.random()<v.dino.chance,items:o.want.map(parse),line:rnd([].concat(o.line||v.line)),quotes:o.quotes||v.quotes}; };
 function makeQueue(){
   const c=G.cfg, q=[], extra=Object.keys(FOODS).filter(f=>FOODS[f].recipe&&hasFood(f)), menu=[...c.menu,...extra]; let last=null;
   for(let i=0;i<c.guests;i++){
@@ -1045,11 +1084,11 @@ function loseGuest(g){ G.stats.lost++; review(g,1); breakStreak(); Sound.angry()
 function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } if(G.dino?.uid===g.uid){ G.stats.dinoGone++; endDino(); } renderHud(); }
 
 function put(food,top=null){ const i=G.plates.findIndex(p=>!p); if(i<0) return false; G.plates[i]={id:food,top,fresh:true,n:++G.uid}; G.sel=i; renderPlates(); return true; }
-function collect(id,quiet){ const s=G.st[id]; if(put(s.food)){ G.st[id]=null; if(isTap(id)&&G.plates.filter(p=>p&&isTap(p.id)).length>1) Sound.clink(); else Sound.plop(); renderStation(id); return true; } if(!quiet){ Sound.nope(); } hint('All your plates are full. Serve one or bin one.'); return false; }
+function collect(id,quiet){ const s=G.st[id]; if(put(s.food)){ G.st[id]=null; Sound.plated(s.food); renderStation(id); return true; } if(!quiet){ Sound.nope(); } hint('All your plates are full. Serve one or bin one.'); return false; }
 function startCook(food){
   const where=FOODS[food].station==='oven'?(!G.st.oven0?'oven0':!G.st.oven1?'oven1':null):(!G.st[FOODS[food].station]?FOODS[food].station:null);
   if(!where){ Sound.nope(); hint({oven:'The oven is full.',pot:'The pot is busy.',griddle:'The griddle is busy.'}[FOODS[food].station]); shake('s-'+(FOODS[food].station==='oven'?'oven0':FOODS[food].station)); return; }
-  G.st[where]={food,phase:'cook',t:0}; Sound.start(FOODS[food].station); renderStation(where);
+  G.st[where]={food,phase:'cook',t:0}; Sound.prep(food); renderStation(where);
 }
 const same=(p,o)=>p&&p.id===o.id&&p.top===o.top;
 /* the healthy secret: a garnish counts as a match on anything she ordered plain */
@@ -1059,7 +1098,7 @@ const accepts=(g,p,o)=>same(p,o)||garnished(g,p,o);
 /* food goes to whoever arrived first and ordered it */
 const line=()=>G.guests.filter(g=>g.state==='waiting').sort((a,b)=>a.uid-b.uid);
 const whoWants=p=>line().find(g=>!(g.haggle>0)&&g.items.some(o=>!o.done&&!FOODS[o.id].tray&&accepts(g,p,o)));
-function hand(g,o){ o.done=true; if(g.items.every(o=>o.done)) finish(g); else { Sound.clink(); syncGuest(g); } }
+function hand(g,o){ o.done=true; Sound.eat(o.id); if(g.items.every(o=>o.done)) finish(g); else { Sound.clink(); syncGuest(g); } }
 function serve(i){ const p=G.plates[i], g=whoWants(p); if(!g) return false;
   const o=g.items.find(o=>!o.done&&accepts(g,p,o)); if(garnished(g,p,o)) g.treat=true;
   toss($('#p-'+i+' .food'),lay.plates[i],g); G.plates[i]=null; if(G.sel===i) G.sel=-1; hand(g,o); renderPlates(); return true; }
@@ -1079,7 +1118,7 @@ function checkNote(end){ const n=G.note, s=G.stats; if(!n||n.state!=='open') ret
     if(!end){ const r=lay.note; flyCoins(r.x+r.w/2,r.y,[[n.pay,'+'+n.pay]]); setTimeout(()=>Sound.note3(),350); hint('Sticky note done! +'+n.pay+' coins'); } }
   else if(end) n.state='missed'; else return;
   renderNote(); }
-function feedDino(){ const d=G.dino, g=G.guests.find(g=>g.uid===d.uid); G.coins+=d.tip; G.stats.coins+=d.tip; G.stats.tips+=d.tip; G.stats.dino++; G.stats.dinoTime=g.vip.dino.seconds-d.t; Sound.squeak(true);
+function feedDino(){ const d=G.dino, g=G.guests.find(g=>g.uid===d.uid); G.coins+=d.tip; G.stats.coins+=d.tip; G.stats.tips+=d.tip; G.stats.dino++; Sound.eat('gingerbread',.3); G.stats.dinoTime=g.vip.dino.seconds-d.t; Sound.squeak(true);
   flyCoins((g.slot+.8)*lay.slotW,lay.D+20,[[d.tip,'+'+d.tip]]); hint('Rawr! Dino left a secret tip.'); endDino(); }
 function endDino(){ G.dino=null; renderDino(); }
 function bounce(){ if(!matchMedia('(prefers-reduced-motion:reduce)').matches) $('#view').animate([{transform:'none'},{transform:'translateY(6px) scale(1.004)'},{transform:'translateY(-2px)'},{transform:'none'}],{duration:190,easing:'ease-out'}); }
@@ -1095,24 +1134,24 @@ const ACT={
     if(G.dino?.top===b.top&&(G.dino.sel||!G.plates.some(p=>ok(p)&&!p.top))) return feedDino();
     // garnish something the healthy guest ordered
     const leafy=fan&&fan.vip.healthy.extras.includes(b.top)&&[pick,...G.plates].find(p=>p&&!p.extra&&p.top!==b.top&&(p.top||!ok(p))&&fan.items.some(o=>!o.done&&o.id===p.id&&(o.top===p.top||!o.top)));
-    if(leafy&&!ok(pick)||leafy&&leafy===pick){ leafy.extra=b.top; leafy.fresh=true; Sound.plop(7); return renderPlates(); }
+    if(leafy&&!ok(pick)||leafy&&leafy===pick){ leafy.extra=b.top; leafy.fresh=true; Sound.topping(b.top); return renderPlates(); }
     if(!ok(pick)){ k=-1; G.plates.forEach((p,j)=>{ if(ok(p)&&!p.top&&(k<0||p.n>G.plates[k].n)) k=j; }); }
     if(k<0){ Sound.nope(); const f=Object.keys(FOODS).filter(f=>tops(f).includes(b.top)&&hasFood(f)).map(f=>FOODS[f].name); return hint(`${cap(TOPPINGS[b.top])} go${/s$/.test(TOPPINGS[b.top])?'':'es'} on ${f.join(' or ')}. Put one on a plate first.`); }
     if(G.plates[k].top){ Sound.nope(); return hint('That one already has a topping.'); }
-    G.plates[k].top=b.top; G.plates[k].fresh=true; G.sel=k; Sound.plop(6); renderPlates(); },
+    G.plates[k].top=b.top; G.plates[k].fresh=true; G.sel=k; Sound.topping(b.top); renderPlates(); },
   cook(id){ const s=G.st[id]; if(!s){ if(id==='pot') return startCook('soup'); if(id==='griddle') return startCook('toast'); return hint('Tap Cookies or Pastry to start baking.'); }
     if(s.phase==='cook') return hint('Not ready yet...');
     if(s.phase==='burnt'){ G.st[id]=null; Sound.tap(); return renderStation(id); }
     collect(id); },
   pour(id){ if(megaOn(id)) return fillMega();
-    const s=G.st[id]; if(s){ if(s.phase==='ready') collect(id); return; } G.st[id]={food:id,phase:'cook',t:0}; Sound.start('tap'); renderStation(id); },
+    const s=G.st[id]; if(s){ if(s.phase==='ready') collect(id); return; } G.st[id]={food:id,phase:'cook',t:0}; Sound.prep(id); renderStation(id); },
   plate(i){ i=+i; const p=G.plates[i]; if(!p) return hint('An empty plate. Food lands here when you collect it.');
     if(serve(i)) return;
     // nobody wants it as it is: select it so a topping or the bin can use it, and say why
     G.sel=i; Sound.tap(); renderPlates();
     const near=line().flatMap(g=>g.items).find(o=>!o.done&&o.id===p.id), wait=line().find(g=>g.haggle>0);
     hint(near?`Someone wants ${describe(near)}.${near.top&&!p.top?` Tap ${BINS.find(b=>b.top===near.top).label}!`:''}`:wait&&wait.items.some(o=>accepts(wait,p,o))?`Answer ${wait.vip.name} first: Deal or No deal?`:`Nobody has ordered this yet.`); },
-  trash(){ if(G.sel<0||!G.plates[G.sel]){ Sound.nope(); return hint('Tap a plate first, then the bin.'); } G.plates[G.sel]=null; G.sel=-1; G.stats.trashed++; breakStreak(); Sound.burn(); renderPlates(); shake('trash'); },
+  trash(){ if(G.sel<0||!G.plates[G.sel]){ Sound.nope(); return hint('Tap a plate first, then the bin.'); } G.plates[G.sel]=null; G.sel=-1; G.stats.trashed++; breakStreak(); Sound.rustle(); renderPlates(); shake('trash'); },
   mega(){ bounce(); if(megaReady()) serveTray(); else hint(G.mega?.n>=MEGA_SIZE?'Still baking...':`Tap the ${megaSource()} to fill the tray.`); },
   mode(){ G.megaMode=!G.megaMode; Sound.tap(); renderMega(); },
   guest(uid){ const g=G.guests.find(x=>x.uid==uid); if(!g||g.state!=='waiting') return;     // food is tapped, not guests: this is just a reminder
