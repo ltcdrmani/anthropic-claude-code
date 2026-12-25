@@ -188,6 +188,7 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 .review{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:10px 12px;border:1px dashed #7b6643;background:#fff7}
 .score{flex:none;width:92px;text-align:center}.score b{display:block;font-size:34px;line-height:1}.review small{font-size:13px;white-space:nowrap}
 .stars{position:relative;display:inline-block;font:18px/1.15 Arial,sans-serif;letter-spacing:0;white-space:nowrap;color:#b9a57c}.stars i{font-style:normal;display:block}.stars i+i{position:absolute;left:0;top:0;overflow:hidden;color:#c47a08}
+.fam{margin:0 0 12px;padding-bottom:4px;border-bottom:1px solid #b39c70}.fam h3{font-size:17px;text-align:center;margin-bottom:4px}.fam .said{border:0;padding:3px 0}.fam .said b{font-size:16px}.fam small{font-size:13px}
 .said{display:flex;gap:10px;align-items:center;min-width:0;border-left:1px solid #7b664388;padding-left:12px}.said .mug{flex:none;width:50px;height:54px}.said .mug svg{width:100%;height:100%}.said p{margin:1px 0;font-size:14.5px;font-style:italic;line-height:1.25}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border:1px solid #7b6643}
 .stats div{padding:7px 3px;font-size:13.5px}.stats div+div{border-left:1px solid #7b6643}
@@ -196,6 +197,8 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 .news .go{font-family:var(--ui);background:var(--berry);color:#fff;box-shadow:inset 0 -5px 0 #7f1f1c}
 /* rush, weather, notes */
 #hud .day{display:flex;align-items:center;gap:6px}
+#lives{display:flex;gap:3px}#lives i{width:29px;height:29px}#lives .gone{opacity:.3;filter:grayscale(1)}#lives .pop{animation:heart .7s ease-out}#lives.last i:first-child{animation:nudge .7s ease-in-out infinite}@keyframes heart{0%{transform:scale(1.9);opacity:1;filter:none}40%{transform:scale(1.4) rotate(-14deg)}}
+.broken{display:flex;justify-content:center;gap:8px;margin-bottom:8px}.broken svg{width:44px;height:44px;filter:grayscale(1);opacity:.55}.sign .tip{margin-top:10px;padding:10px 14px;border-radius:12px;background:#0003}
 #streak{display:flex;gap:4px;align-items:center;white-space:nowrap}#streak i{width:28px;height:28px;opacity:.28;filter:grayscale(1)}#streak i.lit{opacity:1;filter:drop-shadow(0 0 5px #ffd34e)}
 #streak.on b{background:linear-gradient(#ffe9a6,#f3b93b);color:#4d2c05;border-radius:14px;padding:5px 13px;font-size:26px;box-shadow:0 0 18px #ffcf4d}#streak.on span{display:inline-block;min-width:1.2em;text-align:right;font-variant-numeric:tabular-nums}
 #rush{z-index:11;display:none;box-shadow:inset 0 0 60px 6px #ffc93c88}.rushing #rush{display:block}#rush .spark{animation-duration:1s}
@@ -256,7 +259,7 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 .ware.got .item{animation:land .35s ease-out}
 .store footer{position:sticky;bottom:-24px;padding:8px 20px 18px;background:linear-gradient(#6a3b1e00,#6a3b1e 30%);z-index:2}
 @media (max-width:640px){.store ul{grid-template-columns:repeat(2,minmax(0,1fr))}.store header{padding-inline:12px;gap:8px}.keeper{flex-basis:58px;height:64px}}
-@media (prefers-reduced-motion:reduce){#rush .spark,.wisps i,.sizz i,.blah i,.simmer i,.food.food.food,.cook.cook::before,#dino,.call,.dino.dino,.gust.gust,#air.layer,#morning,.leafhint{animation:none!important}.waiting .bod.bod.bod,.waiting .tail.tail.tail,.waiting .ears.ears.ears,.waiting .paw.paw.paw,.waiting .thud.thud.thud,.waiting .puff.puff.puff{animation:none!important}.bod,.spark,.bulb,.flame,.ready .food,.news{animation:none!important}.spark{opacity:1}.snow{animation-duration:30s}}
+@media (prefers-reduced-motion:reduce){#rush .spark,.wisps i,.sizz i,.blah i,.simmer i,.food.food.food,.cook.cook::before,#dino,.call,#lives i,.dino.dino,.gust.gust,#air.layer,#morning,.leafhint{animation:none!important}.waiting .bod.bod.bod,.waiting .tail.tail.tail,.waiting .ears.ears.ears,.waiting .paw.paw.paw,.waiting .thud.thud.thud,.waiting .puff.puff.puff{animation:none!important}.bod,.spark,.bulb,.flame,.ready .food,.news{animation:none!important}.spark{opacity:1}.snow{animation-duration:30s}}
 </style>
 </head>
 <body>
@@ -415,14 +418,15 @@ const STORE = {
 
 const GUEST_SPRITES = ['guest.bear','guest.fox','guest.bunny','guest.reindeer','guest.snowman','guest.gingerbread','guest.cat','guest.penguin'];
 
-const VIP_PATIENCE = 1.6, VIP_PAY = 2;
+const VIP_PATIENCE = 1.5, VIP_PAY = 2;
+const HEARTS = 3;                          // guests who may leave hungry before the day is lost
 const difficulty = day => ({              // the family-friendly ramp
-  guests:      Math.min(6 + (day-1), 14),
+  guests:      Math.min(6 + (day-1), 15),
   atOnce:      day === 1 ? 2 : 3,
-  gap:         Math.max(15 - day*1.2, 7), // seconds between arrivals
-  patience:    Math.max(62 - day*4, 34),
-  perItem:     9,
-  burnAfter:   Math.max(13 - day, 6),     // seconds food stays good once ready
+  gap:         Math.max(15 - day*1.3, 6.6), // seconds between arrivals
+  patience:    day === 1 ? 58 : Math.max(60 - day*4, 34),
+  perItem:     8,
+  burnAfter:   Math.max(12 - day, 5),     // seconds food stays good once ready
   twoItems:    Math.min(.2 + day*.1, .7),
   topped:      Math.min(.35 + day*.07, .7),
   menu:        day === 1 ? ['cocoa','cocoa','tea','gingerbread','gingerbread','toast']
@@ -496,6 +500,28 @@ const REVIEWS = {
   3:['Good {food}, but I grew a small icicle while waiting.','The {food} was tasty. I had time to knit a sock first.'],
   1:['I came for {food}. I left with snow in my boots.','Still dreaming of the {food} I never got.'],
 };
+/* The family rate in their own way: [stars, what they say]. special = Dino fed, a healthy garnish, or served mid-call;
+   nodeal = Mani's discount refused; great / ok = fast or slower service; lost = left hungry. Never the same line twice running. */
+const FAMILY_REVIEWS = {
+  vihaan:{ special:[[5,'They fed DINO! Best café on Earth, and also on Mars.'],[5,'5 stars from me and 5 from Dino. That’s 55!']],
+    great:[[5,'5 stars! Plus 100 dinos. Dinos count more.'],[5,'I wanted to give 10, but Mom said the paper only has 5.'],[4.5,'Half a star fell in my cup. Sorry.'],[5,'Dino roared. That means yes.']],
+    ok:[[4,'So yummy! But Dino fell asleep waiting, so minus one.'],[4.5,'Dino ate half a star while we waited.'],[4,'4 stars, because I’m still hungry for one more.']],
+    lost:[[2,'1 star from me. Dino gave 1 too, so that makes 2.'],[1.5,'Dino is not angry. Dino is disappointed.']] },
+  suji:{ special:[[5,'Pachai leaf on the plate! Full marks, kanna!'],[5,'Healthy-ah, hot-ah, super! Naan romba happy!']],
+    great:[[4,'Taste super! One star cut, because evlo oil!'],[4.5,'Nalla irukku. Half star cut for extra sugar, kanna.'],[4,'Semma! But en veetla innum nalla irukkum.'],[3.5,'Pastry, pastry, pastry... vegetables enga pa?']],
+    ok:[[3,'Nalla taste, but evlo neram wait panradhu?'],[3.5,'Saapadu okay. Oil jaasthi, speed kammi!'],[2.5,'Wait pannadhula oru sweater-e knit panniten!']],
+    lost:[[1,'Aiyo, pasikkudhu! I went home and made dosa.'],[1,'Oru tea kooda varala! One star, for the lights only.']] },
+  mani:{ special:[[5,'Served me mid-call. I’m raising my offer to a full 5.'],[5,'Everyone on the call voted. It’s a 5. Motion carried.']],
+    nodeal:[[3.5,'Food is a 5. No discount, so 3.5. That’s business.'],[4,'I opened at 3 stars. We settled at 4.'],[3,'20% off was refused, so I took it off the stars.']],
+    great:[[4.5,'4.5 stars, final offer. Okay, what about 4.6?'],[5,'Got 20% off, so here’s 20% extra stars.'],[4.5,'I’d give 5, but let’s leave room to negotiate.']],
+    ok:[[4,'4 stars today, 5 if you throw in a cookie.'],[3.5,'3.5 now, the rest in 30 days.'],[3,'Longer wait than my conference call. Barely.']],
+    lost:[[1.5,'Started at 1 star. They talked me up to 1.5.'],[1,'One star. Let’s circle back when there’s food.']] },
+};
+const lastSaid={};
+function familyReview(x){ const f=FAMILY_REVIEWS[x.vid]; if(!f) return [x.stars,rnd(REVIEWS[x.stars]).replaceAll('{food}',x.food)];
+  const mood=x.stars===5?'great':'ok', pools=x.stars===1?[f.lost]:[x.special&&f.special,x.deal===false&&f.nodeal,f[mood]].filter(Boolean);
+  let list=pools[0]; if(x.stars!==1&&list!==f[mood]&&Math.random()<.25) list=f[mood];
+  const pick=rnd(list.filter(l=>l[1]!==lastSaid[x.vid])); lastSaid[x.vid]=pick[1]; return pick; }
 const STORIES = {
   great:[
     { h:'Café Is Snow Joke: Locals Melt With Joy', b:'Diners left the Frosty Paw warm, full and slightly sticky on day {day}. {served} guests were served, and one was seen hugging the cocoa machine. The machine has asked for space.' },
@@ -808,6 +834,7 @@ function counterArt(w,h){         // planks run toward a vanishing point behind 
 }
 function windowArt(w,h){ return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><circle cx="${w*.76}" cy="${h*.2}" r="17" fill="#fff4cf"/><path d="M0 ${h*.72}Q${w*.3} ${h*.5} ${w*.6} ${h*.7}T${w} ${h*.62}V${h}H0Z" fill="#dfe6f3"/>${[.18,.5,.84].map((x,i)=>{const X=x*w,y=h*(.86-i%2*.07),k=h*.0032*(1+i%2*.3);return `<g transform="translate(${X} ${y}) scale(${k})"><path d="M0 -110L34 -50H18L44 0H-44L-18 -50H-34Z" fill="#2c5748"/><path d="M0 -110L14 -84Q0 -76 -14 -84ZM-30 -52Q0 -40 30 -52L22 -62H-22Z" fill="#fff"/></g>`}).join('')}</svg>`; }
 const ICON = {
+  heart:'<svg viewBox="0 0 24 24"><path d="M12 21.500Q1.500 14 1.500 7.800Q2 2.500 7 2.500Q10.500 2.500 12 6Q13.500 2.500 17 2.500Q22 2.500 22.500 7.800Q22.500 14 12 21.500Z" fill="#ef4a4a" stroke="#fff3e2" stroke-width="1.600"/></svg>',
   blizzard:'<svg width="32" height="32" viewBox="0 0 24 24"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3" stroke="#bfe3ff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
   hearth:'<svg width="32" height="32" viewBox="0 0 24 24"><path d="M12 1Q21 9 19 16Q17 23 12 23T5 16Q4.500 12 8 8Q9 12 10.500 12Q10 6 12 1Z" fill="#ff9d3c"/><path d="M12 12Q16 16 15 19Q14 21.500 12 21.500T9 19Q8.500 16 12 12Z" fill="#ffe27a"/></svg>',
   phone:'<svg viewBox="0 0 24 24"><path d="M6 2.500l3.500 1 1 4.500-2.500 2q2 4 6 6l2-2.500 4.500 1 1 3.500q-1 3.500-4.500 3.500Q3.500 20 2.500 7Q2.500 3.500 6 2.500Z" fill="#fff"/></svg>',
@@ -885,6 +912,7 @@ const Sound = {
   eat(food,at=.42){
     if(isTap(food)||food==='soup'||food==='chai'||food==='megacocoa'){ this.whoosh(at,.34,750,2300,.2,4,5); this.note(260,at+.46,.12,'sine',.18,130); return; }
     const soft=['pancakes','pie','cinnamon','pongal','halwa','saag'].includes(food), f=soft?1300:2700; [0,.23,.43].forEach((d,i)=>{ this.crunch(at+d,.085,soft?6:15,f*(1-i*.14),(soft?.22:.42)*(1-i*.24)); this.note(150,at+d,.07,'sine',.13,95); }); },
+  lose(){ [[392,0],[370,.32],[349,.64],[311,.96]].forEach(([f,t],i)=>{ this.note(f,t,i===3?1.1:.3,'triangle',.2,i===3?f*.84:f*.97); this.note(f/2,t,i===3?1:.28,'sine',.16); }); },
   rustle(){ this.crunch(0,.36,30,3900,.24); this.whoosh(0,.3,1900,1100,.13,1); this.note(105,.36,.18,'sine',.36,62); this.tick(.36,600,.3,.06); },
   bell(f,at,vol=.2){ [[1,1],[2.76,.45],[5.4,.2]].forEach(([k,a])=>this.note(f*k,at,1.1/k**.5,'sine',vol*a)); },
   tap(){this.note(420,0,.07)}, plop(n=0){this.note(330+n*38,0,.12,'sine',.24,(330+n*38)*1.5)}, nope(){this.notes([[190,0,.12],[150,.1,.16]],'square',.05)},
@@ -998,7 +1026,7 @@ function build(){
   h+=`<button id="trash" data-act="trash" aria-label="Bin the selected plate" style="${pos(L.trash)}">${sprite('trash')}</button>`;
   activeBins().forEach((b,i)=>{ const r=L.bins[i], id=b.cook||b.top;
     h+=`<button class="bin" data-act="bin" data-id="${BINS.indexOf(b)}" aria-label="${id==='secret'?'Spice box: cook the secret dish a VIP ordered':b.cook?'Cook '+FOODS[id].name:'Add '+TOPPINGS[id]}" style="${pos(r)}">${sprite('bin.'+id,r.w,r.h)}<span style="position:absolute;left:4%;right:4%;bottom:3px;height:39px;line-height:36px;border-radius:7px;font-size:${Math.min(L.land?26:29,r.w*.193)}px;font-weight:800;text-align:center;color:#fff6e3;background:${id==='secret'?'#a87410':b.cook?'#6d3d1f':'#9c2b26'};border-bottom:4px solid #0006;box-shadow:inset 0 3px 0 #fff4,0 4px 6px #0006;text-shadow:0 2px 2px #0008">${b.label}</span></button>`; });
-  h+=`<div id="hud" style="height:${L.hud}px"><div class="coin" aria-label="Coins">${ICON.coin}<span id="coins"></span></div><div class="day" id="day"></div><div id="streak" role="img"></div>
+  h+=`<div id="hud" style="height:${L.hud}px"><div class="coin" aria-label="Coins">${ICON.coin}<span id="coins"></span></div><div class="day" id="day"></div><div id="lives" role="img"></div><div id="streak" role="img"></div>
       <div id="prog"><div class="track"><div class="fill"></div></div><span id="progTxt"></span></div>
       <button class="hbtn" data-act="sound" aria-label="Sound on or off">${ICON.sound(Sound.on)}</button><button class="hbtn" data-act="pause" aria-label="Pause">${ICON.pause}</button></div>`;
   h+=`<div id="hint" style="left:${L.land?L.W*.2:20}px;width:${L.land?L.W*.6:L.W-40}px;bottom:${L.H-L.F-26}px"><span></span></div>`;
@@ -1043,7 +1071,7 @@ function load(){ try{const s=JSON.parse(localStorage.getItem(SAVE)); return s&&N
 function loadOwned(o){ const out={}; for(const w of allWares()){ const n=Math.floor(Number(o?.[w.id])); if(n>0) out[w.id]=Math.min(n,w.prices.length); } return out; }
 
 function startDay(){
-  G.cfg=dayPlan(G.day); G.dawn=G.coins; G.streak=0; G.rush=0; G.dino=null; G.inflight=0; G.flight={}; G.stats=freshStats(); G.guests=[]; G.plates=Array(plateCount()).fill(null); G.sel=-1; G.mega=null; G.clock=0; G.spawnIn=3; G.endIn=0;
+  G.cfg=dayPlan(G.day); G.dawn=G.coins; G.streak=0; G.rush=0; G.dino=null; G.inflight=0; G.flight={}; G.stats=freshStats(); G.guests=[]; G.plates=Array(plateCount()).fill(null); G.sel=-1; G.mega=null; G.clock=0; G.spawnIn=3; G.endIn=0; G.failIn=0;
   G.st={oven0:null,oven1:null,pot:null,griddle:null}; tapList().forEach(t=>G.st[t]=null);
   G.queue=makeQueue(); G.total=G.queue.length; const can=notesFor(G.day,G.queue).filter(n=>n.id!==G.note?.def.id); G.note={def:rnd(can),state:'open',pay:noteReward(G.day)}; G.phase='play'; G.paused=false; overlay.innerHTML='';
   build(); showMorning(true); Sound.mix(); hint(G.day===1?'Doors open! Check each bubble, make the food, then tap the food to serve it.':`Day ${G.day}. Doors open!`,4);
@@ -1092,6 +1120,7 @@ function spawn(){
 }
 function tick(dt){
   G.clock+=dt;
+  if(G.failIn>0){ G.failIn-=dt; if(G.failIn<=0) return failDay(); }
   if(G.noteTime>0){ G.noteTime-=dt; if(G.noteTime<=0) showMorning(false); }
   if(G.rush>0){ G.rush-=dt; if(G.rush<=0){ G.rush=0; G.streak=0; renderStreak(); } }
   if(G.dino){ G.dino.t-=dt; if(G.dino.t<=0){ G.stats.dinoGone++; endDino(); } }
@@ -1120,10 +1149,10 @@ function tick(dt){
     else if(s.phase==='ready'&&!isTap(id)&&!s.warned&&s.t>=burnTime()*.6){ s.warned=true; Sound.warn(); }
     else if(s.phase==='ready'&&!isTap(id)&&s.t>=burnTime()){ s.phase='burnt'; G.stats.burnt++; if(s.food==='gingerbread') G.stats.burntCookies++; breakStreak(); Sound.burn(); renderStation(id); hint(`Burnt ${FOODS[s.food].name}! Tap it to clear.`); }
   }
-  if(!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) endDay(); }
+  if(!G.failIn&&!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) endDay(); }
 }
-const review=(g,stars)=>G.stats.reviews.push({sprite:g.sprite,name:g.vip?g.vip.name:REVIEWERS[g.sprite]||'A guest',food:FOODS[g.items[0].id].name,vip:!!g.vip,stars});
-function loseGuest(g){ G.stats.lost++; review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,'Too slow!'); }
+const review=(g,stars)=>G.stats.reviews.push({sprite:g.sprite,name:g.vip?g.vip.name:REVIEWERS[g.sprite]||'A guest',food:FOODS[g.items[0].id].name,vip:!!g.vip,vid:g.vip?.id,deal:g.deal,special:!!g.treat||g.call>0||g.vip?.id==='vihaan'&&G.stats.dino>0,stars});
+function loseGuest(g){ G.stats.lost++; const left=HEARTS-G.stats.lost; if(left<=0) G.failIn=1.3; else hint(left===1?'Last heart! One more hungry guest and the day is lost.':`${left} hearts left!`,3); review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,'Too slow!'); }
 function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } if(G.dino?.uid===g.uid){ G.stats.dinoGone++; endDino(); } renderHud(); }
 
 function put(food,top=null){ const i=G.plates.findIndex(p=>!p); if(i<0) return false; G.plates[i]={id:food,top,fresh:true,n:++G.uid}; G.sel=i; renderPlates(); return true; }
@@ -1206,7 +1235,7 @@ const ACT={
   music(){ Sound.musicOn=!Sound.musicOn; if(Sound.musicOn) Sound.on=true; toggles(); }, effects(){ Sound.fxOn=!Sound.fxOn; if(Sound.fxOn) Sound.on=true; toggles(); Sound.ding(); },
   store(){ if(G.phase==='news') G.day++; G.phase='store'; showStore(); }, buy(id){ buy(id); },
   pause(){ setPause(true); }, resume(){ setPause(false); },
-  redo(){ G.coins=G.dawn; startDay(); }, wipe(){ confirmWipe(); }, keep(){ G.phase==='play'?pauseMenu():title(); },
+  redo(){ G.coins=G.dawn; startDay(); }, wipe(){ confirmWipe(); }, keep(){ G.phase==='play'?pauseMenu():G.phase==='lost'?failScreen():title(); },
   note(){ showMorning($('#morning').hidden,true); Sound.tap(); }, closenote(){ showMorning(false); },
   dino(){ if(!G.dino) return; G.dino.sel=true; Sound.tap(); renderDino(); hint(`Dino wants ${TOPPINGS[G.dino.top]==='marshmallows'?'one tiny marshmallow':'a tiny bit of '+TOPPINGS[G.dino.top]}. Tap the ${BINS.find(b=>b.top===G.dino.top).label} bin!`); },
   start(){ startDay(); }, fresh(){ G.day=1; G.coins=0; G.owned={}; save(); startDay(); },
@@ -1313,7 +1342,9 @@ function renderMega(){
   const mw=lay.land?122:Math.min(150,lay.cw-lay.trash.w-20); m.style.cssText=lay.land?pos({x:d.x,y:r.y+(r.h-104)/2,w:mw,h:104}):pos({x:lay.cx+lay.cw-mw-(lay.cw>290?14:2),y:lay.trash.y+20,w:mw,h:108});
   m.innerHTML=G.megaMode?`Switch to<br>1 ${megaFood()==='cocoa'?'cup':'cookie'}`:'Switch to<br>Mega'; m.setAttribute('aria-label','Switch between the Mega Tray and single items'); m.style.background=G.megaMode?'':'#fff6e3';
 }
-function renderHud(){ if(!$('#hud')) return; $('#coins').textContent=G.coins-G.inflight; $('#day').innerHTML='Day '+G.day+(G.phase==='play'||G.phase==='news'?ICON[weatherOn(G.day)]||'':''); const s=G.stats, d=s?s.served+s.lost:0, t=G.total||0; $('#prog .fill').style.width=(t?d/t*100:0)+'%'; $('#progTxt').textContent=`${d}/${t}`+(lay.land?' guests':''); renderStreak(); }
+function renderHud(){ if(!$('#hud')) return; $('#coins').textContent=G.coins-G.inflight; $('#day').innerHTML='Day '+G.day+(G.phase==='play'||G.phase==='news'?ICON[weatherOn(G.day)]||'':''); const s=G.stats, d=s?s.served+s.lost:0, t=G.total||0; $('#prog .fill').style.width=(t?d/t*100:0)+'%'; $('#progTxt').textContent=`${d}/${t}`+(lay.land?' guests':''); renderLives(); renderStreak(); }
+function renderLives(){ const e=$('#lives'); if(!e) return; const left=Math.max(0,HEARTS-(G.stats?.lost||0)), was=+e.dataset.left; e.dataset.left=left; if(was===left) return;
+  e.innerHTML=Array.from({length:HEARTS},(_,i)=>`<i class="${i<left?'':'gone'} ${i===left&&was>left?'pop':''}">${ICON.heart}</i>`).join(''); e.classList.toggle('last',left===1); e.setAttribute('aria-label',`${left} of ${HEARTS} hearts left`); }
 function renderStreak(){ const e=$('#streak'); if(!e) return; const on=G.rush>0; stage.classList.toggle('rushing',on); e.className=on?'on':'';
   e.innerHTML=on?`<b>${lay.land?'Cozy Rush':'Rush'} <span>${Math.ceil(G.rush)}</span></b>`:Array.from({length:RUSH.need},(_,i)=>`<i class="${i<G.streak?'lit':''}">${ICON.spark}</i>`).join('');
   e.setAttribute('aria-label',on?'Cozy Rush: double tips':`${G.streak} of ${RUSH.need} in a row for a Cozy Rush`); }
@@ -1352,21 +1383,27 @@ function fly(g,t){ const e=document.createElement('div'); e.className='fly'; e.t
    8. END OF DAY + TITLE
    ===================================================================== */
 function rate(s){ const wasted=s.burnt+s.trashed; let r=Math.round(5*s.served/Math.max(1,s.served+s.lost)-wasted*.35); if(wasted>=6) r=Math.min(r,2); r=clamp(r,1,5); return {stars:r,tier:r>=4?'great':r===3?'mixed':'chaos'}; }
+/* three hungry guests: the day doesn't count, and coins go back to what they were that morning */
+function failDay(){ G.phase='lost'; G.failIn=0; G.rush=0; G.dino=null; G.inflight=0; G.flight={}; G.coins=G.dawn; document.querySelectorAll('.bank').forEach(e=>e.remove()); showMorning(false); Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.lose(); failScreen(); }
+function failScreen(){ const s=G.stats, tip=s.burnt>2?'Lots of food burnt. Collect it as soon as the bar turns green.':s.trashed>2?'Lots of food was binned. Check the bubbles before you cook.':rnd(['Start slow dishes first, then pour drinks while they cook.','Watch for tapping feet: that guest is running out of patience.','Keep a spare drink or cookie on a plate for the next guest.']);
+  overlay.innerHTML=`<div class="over"><div class="sign" role="alertdialog" aria-label="Day lost"><div class="broken" aria-hidden="true">${ICON.heart.repeat(HEARTS)}</div><h2>Café closed early!</h2><p>${HEARTS} guests left hungry, so Day ${G.day} doesn’t count. You’re back to this morning’s ${G.coins} coins.</p><p class="tip"><b>Tip:</b> ${tip}</p><button class="go" data-act="redo">Try Day ${G.day} again</button>${G.day>1?'<button class="go alt" data-act="store">Visit the store</button>':''}<button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); say('Day lost. Three guests left hungry.'); }
 function endDay(){
   checkNote(true); showMorning(false); G.rush=0; G.inflight=0; G.flight={}; G.phase='news'; Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.close();
   const s=G.stats, wasted=s.burnt+s.trashed, {stars,tier}=rate(s), story=rnd(STORIES[tier].filter(x=>!x.needs||x.needs(s)));
-  const v=rnd(s.vips), also=s.vips.filter(x=>x!==v).map(x=>`${x.v.name} (${x.v.role})`).join(', '), quote=rnd(v.happy?v.quotes:v.v.sadQuotes||v.quotes);
+  const v=rnd(s.vips), quote=rnd(v.happy?v.quotes:v.v.sadQuotes||v.quotes);
   const fill=t=>t.replace(/\{(\w+)\}/g,(_,k)=>({served:s.served,total:s.served+s.lost,coins:s.coins,wasted,lost:s.lost,day:G.day})[k]);
-  const all=s.reviews, avg=all.reduce((a,x)=>a+x.stars,0)/(all.length||1), gap=x=>Math.abs(x.stars-avg)+(x.vip?9:0), near=Math.min(...all.map(gap)), top=all.length?rnd(all.filter(x=>gap(x)===near)):null;
+  const all=s.reviews.map(x=>{ if(!x.vip) return x; const [stars,said]=familyReview(x); return {...x,stars,said,low:x.stars===1}; }), family=all.filter(x=>x.vip);
+  const avg=all.reduce((a,x)=>a+x.stars,0)/(all.length||1), plain=all.filter(x=>!x.vip), gap=x=>Math.abs(x.stars-avg), near=Math.min(...plain.map(gap)), top=plain.length?rnd(plain.filter(x=>gap(x)===near)):null;
   const starRow=(n,label)=>`<span class="stars" role="img" aria-label="${label}"><i>★★★★★</i><i style="width:${n*20}%">★★★★★</i></span>`;
+  const fam=family.length?`<div class="fam"><h3>VIP reviews</h3>${family.map(x=>`<div class="said"><span class="mug" data-mood="${x.low?'sad':'happy'}">${sprite(x.sprite)}</span><div><b>${x.name}</b> ${starRow(x.stars,x.stars+' out of 5 stars')} <small>${x.stars}</small><p>“${x.said}”</p></div></div>`).join('')}</div>`:'';
   const reviews=top?`<div class="review"><div class="score"><b>${avg.toFixed(1)}</b>${starRow(avg,avg.toFixed(1)+' out of 5 stars')}<small>${all.length} guest review${all.length>1?'s':''}</small></div><div class="said"><span class="mug" data-mood="${top.stars>2?'happy':'sad'}">${sprite(top.sprite)}</span><div>${starRow(top.stars,top.stars+' out of 5 stars')}<p>“${rnd(REVIEWS[top.stars]).replaceAll('{food}',top.food)}”</p><small>${top.name}</small></div></div></div>`:'';
   save(G.day+1);
   overlay.innerHTML=`<div class="over"><section class="news" role="dialog" aria-label="${PAPER_NAME}, day ${G.day}"><div class="pin"></div><div class="sheet"><div class="in">
     <div class="mast">${PAPER_NAME}</div><div class="dateline"><span>Day ${G.day}</span><span>Weather: ${G.cfg.weather?.paper||'Crisp'}</span><span>Price: 1 acorn</span></div>
     <h2>${fill(story.h)}</h2><div class="paws" role="img" aria-label="${stars} out of 5 paws">${[1,2,3,4,5].map(i=>ICON.paw(i<=stars)).join('')}</div>
     <article>${fill(story.b)}</article>
-    <blockquote><figure><span class="face" data-mood="${v.happy?'happy':'sad'}">${sprite(v.v.sprite)}</span><figcaption>VIP guest<b>${v.v.name}</b>${v.v.role}</figcaption></figure><span>${quote}${also?`<span class="also">Also at the counter: ${also}</span>`:''}</span></blockquote>
-    ${reviews}
+    <blockquote><figure><span class="face" data-mood="${v.happy?'happy':'sad'}">${sprite(v.v.sprite)}</span><figcaption>VIP guest<b>${v.v.name}</b>${v.v.role}</figcaption></figure><span>${quote}</span></blockquote>
+    ${fam}${reviews}
     <div class="stats"><div><b>${s.coins}</b>Coins Earned</div><div><b>${s.served}</b>Guests Served</div><div><b>${wasted+s.lost}</b>Mistakes Made</div></div>
     <p class="small">Tips ${s.tips} · Lost guests ${s.lost} · Burnt ${s.burnt} · Binned ${s.trashed} · Fastest order ${s.fastest===null?'none':s.fastest.toFixed(1)+'s'} · Best streak ${s.longest}</p><p class="small">Sticky note: “${G.note.def.text}” ${G.note.state==='done'?`<b>Done, +${G.note.pay} coins</b>`:'Missed'}</p>
     <div class="acts"><button class="go" data-act="next">Start Next Day</button><button class="go shop" data-act="store">Visit the store (${G.coins} coins)</button></div></div></div></section></div>`;
@@ -1395,7 +1432,7 @@ function buy(id){
 function title(){
   const s=load(), can=s&&s.day>1; if(can){ G.day=s.day; G.coins=s.coins; G.owned=loadOwned(s.owned); G.plates=Array(plateCount()).fill(null); }
   G.phase='title'; build();
-  overlay.innerHTML=`<div class="over"><div class="sign"><h1>The Frosty Paw Café</h1><ol><li><b>Cook:</b> tap a front bin or a drink tap.</li><li><b>Plate:</b> tap cooked food before it burns. Drinks plate themselves.</li><li><b>Top:</b> tap a topping to add it to the glowing plate.</li><li><b>Serve:</b> tap a plate marked Serve. It goes to whoever came first.</li></ol>
+  overlay.innerHTML=`<div class="over"><div class="sign"><h1>The Frosty Paw Café</h1><ol><li><b>Cook:</b> tap a front bin or a drink tap.</li><li><b>Plate:</b> tap cooked food before it burns. Drinks plate themselves.</li><li><b>Top:</b> tap a topping to add it to the glowing plate.</li><li><b>Serve:</b> tap a plate marked Serve. It goes to whoever came first.</li><li><b>Careful:</b> if 3 guests leave hungry, the day is lost.</li></ol>
     <button class="go" data-act="start">${can?`Open for Day ${G.day}`:'Open the café'}</button>${can?'<button class="go alt" data-act="store">Visit the store</button><button class="go alt" data-act="wipe">Start over from Day 1</button>':''}</div></div>`;
 }
 
