@@ -1,12 +1,12 @@
 // Battle rules with no graphics, so they can be tested on their own.
-import { TYPE, statsOf, movesOf, isGod } from './data.js';
+import { TYPE, statsOf, movesOf, isGod, isBoss } from './data.js';
 
 /** Wild dragons hit this much harder, since they never dodge or time their moves. */
 export const FURY = 1.4;
 
 export function fighter(d) {
   const s = statsOf(d);
-  return { type: d.type, level: d.level, god: isGod(d), hp: s.hp, max: s.hp, power: s.power,
+  return { type: d.type, level: d.level, god: isGod(d), boss: isBoss(d), floor: 0, woundAt: 0, hp: s.hp, max: s.hp, power: s.power,
     guardUntil: 0, cd: { claw: 0, breath: 0, guard: 0, special: 0 }, st: {}, poison: 0, shield: 0, revived: false, next: 0 };
 }
 export const alive = f => f.hp > 0;
@@ -22,6 +22,16 @@ export function use(f, key, now) {
 
 const heal = (f, n) => { const b = f.hp; f.hp = Math.min(f.max, f.hp + n); return f.max === Infinity ? 0 : f.hp - b; };
 
+/** Infinite damage kills anything but the Dark God: each hit takes a fixed share of him, and he shrugs off hits that come too fast. */
+export const WOUND = { share: .07, gap: .45 };
+function infinite(d, r, now) {
+  if (!d.boss) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }   // nothing, not even rebirth, survives it
+  if (now < d.woundAt) { r.immune = true; return r; }
+  d.woundAt = now + WOUND.gap; r.dmg = Math.ceil(d.max * WOUND.share); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
+}
+/** Health lost in a fight never goes below `floor`. The player has one against the Dark God, so that fight cannot be lost. */
+const lose = (d, n) => { d.hp = Math.max(d.floor || 0, d.hp - n); };
+
 /**
  * Land a move. `part` splits a multi-hit special, `soft` scales a wild dragon’s damage (see FURY).
  * Returns { dmg, guarded, crit, missed, healed, reflected, status, revived, ko }.
@@ -30,10 +40,7 @@ export function hit(a, d, key, now, { rnd = Math.random, part = 1, soft = 1, fir
   const r = { dmg: 0, guarded: false, crit: false, missed: false, healed: 0, reflected: 0, status: null, revived: false, ko: false };
   const mv = movesOf(a.type).find(m => m.key === key), fx = key === 'special' ? TYPE[a.type].special.fx : 'none';
   if (!alive(a) || !alive(d)) return r;
-  if (a.god) {                                   // infinite on every move, Guard included
-    r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true;
-    return r;                                    // nothing, not even rebirth, survives it
-  }
+  if (a.god) return infinite(d, r, now);         // infinite on every move, Guard included
   if (on(a, 'blind', now) && rnd() < .4) { r.missed = true; return r; }
   let dmg = a.power * mv.mult * part * soft * (.92 + rnd() * .16);
   if (rnd() < (fx === 'crit' ? .5 : .07)) { r.crit = true; dmg *= fx === 'crit' ? 2 : 1.6; }
@@ -42,7 +49,7 @@ export function hit(a, d, key, now, { rnd = Math.random, part = 1, soft = 1, fir
   if (now < d.guardUntil && fx !== 'pierce') { r.guarded = true; dmg *= .2; }
   if (d.shield > 0) { const s = Math.min(d.shield, dmg); d.shield -= s; dmg -= s; }
   r.dmg = Math.max(1, Math.round(dmg));
-  d.hp = Math.max(0, d.hp - r.dmg);
+  lose(d, r.dmg);
   if (on(d, 'thorns', now)) { r.reflected = Math.round(r.dmg * .35); a.hp = Math.max(1, a.hp - r.reflected); }
 
   if (fx === 'lifesteal') r.healed = heal(a, r.dmg * .4);
@@ -66,6 +73,8 @@ export function hit(a, d, key, now, { rnd = Math.random, part = 1, soft = 1, fir
   return r;
 }
 
+/** The tail sniper: seconds between shots, reach, and the radius of the blast, which kills whatever it catches. */
+export const SNIPE = { cd: 3, reach: 300, blast: 32 };
 /** The Titan Cannon: one giant bullet, then a sustained beam that lands in ticks. */
 export const TITAN = { bullet: 5, beam: 1.6, ticks: 6, cd: 18, reach: 95 };
 /** One nuclear round from the minigun: heavy, but the gun overheats. Blunted by guards and shields; infinite from the Divine dragon. */
@@ -73,10 +82,10 @@ export const TITAN = { bullet: 5, beam: 1.6, ticks: 6, cd: 18, reach: 95 };
 export const GUN = { rate: 1, mult: 1.5, hot: 4, cool: 2.6, blast: 1700 };   // rounds a second, share of power, seconds to overheat, seconds to cool, blast radius
 export function shoot(a, d, now, rnd = Math.random, mult = GUN.mult) {
   const r = { dmg: 0, guarded: false, revived: false, ko: false }; if (!alive(a) || !alive(d)) return r;
-  if (a.god || mult === Infinity) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }
+  if (a.god || mult === Infinity) return infinite(d, r, now);
   let dmg = a.power * mult * (.8 + rnd() * .4); if (now < d.guardUntil) { r.guarded = true; dmg *= .2; }
   if (d.shield > 0) { const s = Math.min(d.shield, dmg); d.shield -= s; dmg -= s; }
-  r.dmg = dmg; d.hp = Math.max(0, d.hp - dmg); settle(d, r); return r;
+  r.dmg = dmg; lose(d, dmg); settle(d, r); return r;
 }
 
 function settle(d, r) {
@@ -93,7 +102,7 @@ export function tick(f, now) {
   const dmg = (on(f, 'burn', now) ? f.burnBy : 0) + (f.poison ? f.poisonBy * f.poison : 0);
   if (!dmg) return null;
   const r = { dmg: Math.max(1, Math.round(dmg)), dot: f.poison ? 'poison' : 'burn', revived: false, ko: false };
-  f.hp = Math.max(0, f.hp - r.dmg);
+  lose(f, r.dmg);
   settle(f, r);
   return r;
 }

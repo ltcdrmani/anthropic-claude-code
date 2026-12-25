@@ -1,6 +1,6 @@
 // The game loop: exploring, rivals, battles, the nest and hatching.
 import * as THREE from '../vendor/three.js';
-import { TYPE, STAGES, stageOf, statsOf, movesOf, playerMoves, SKY, isGod, fmt } from './data.js';
+import { TYPE, STAGES, stageOf, statsOf, movesOf, playerMoves, SKY, isGod, isBoss, fmt } from './data.js';
 import * as K from './combat.js';
 import * as St from './state.js';
 import { Dragon, presculpt, scales, sunDir } from './dragon.js';
@@ -38,8 +38,8 @@ function resize() {
 
 // ---------- dragons in the valley ----------
 class Beast {
-  constructor(data, x, z, yaw = 0, armed = false, size = 1) { this.data = data; this.armed = armed; this.size = size; this.gun = { heat: 0, jam: false, next: 0, on: false, aim: V() }; this.titan = null; this.titanAt = 0; this.sky = null; this.skyAt = 0; this.railAt = 0; this.pos = V(x, height(x, z), z); this.yaw = yaw; this.v = 0; this.air = 0; this.f = null; this.wait = Math.random() * 4; this.goal = null; this.busy = 0; this.fly = false; this.vy = 0; this.body(); }
-  body() { this.dragon?.dispose(); this.dragon = new Dragon(this.data.type, stageOf(this.data), { detail: Q.detail * (this.armed ? 1 : .85) }); if (this.armed) this.dragon.addMinigun(); const z = this.size; if (z !== 1) { this.dragon.group.scale.setScalar(z); this.dragon.height *= z; this.dragon.radius *= z; } scene.add(this.dragon.group); this.stage = stageOf(this.data); this.sync(0); }
+  constructor(data, x, z, yaw = 0, armed = false, size = 1) { this.data = data; this.armed = armed; this.size = size; this.gun = { heat: 0, jam: false, next: 0, on: false, aim: V() }; this.titan = null; this.titanAt = 0; this.sky = null; this.skyAt = 0; this.snipe = null; this.snipeAt = 0; this.railAt = 0; this.pos = V(x, height(x, z), z); this.yaw = yaw; this.v = 0; this.air = 0; this.f = null; this.wait = Math.random() * 4; this.goal = null; this.busy = 0; this.fly = false; this.vy = 0; this.body(); }
+  body() { this.dragon?.dispose(); this.dragon = new Dragon(this.data.type, stageOf(this.data), { detail: Q.detail * (this.armed ? 1 : .85) }); if (this.armed) { this.dragon.addMinigun(); this.dragon.addSniper(); } const z = this.size; if (z !== 1) { this.dragon.group.scale.setScalar(z); this.dragon.height *= z; this.dragon.radius *= z; } scene.add(this.dragon.group); this.stage = stageOf(this.data); this.sync(0); }
   get r() { return this.dragon.radius; }
   center = () => V(this.pos.x, this.pos.y + this.dragon.height * .52, this.pos.z);
   mouth = () => this.dragon.mouthPos();
@@ -73,12 +73,19 @@ function spawn(near) {
   const b = new Beast({ ...r, name: wildName(r.type) }, x, z, Math.random() * 6.28); b.home = V(x, 0, z); b.bold = !near && Math.random() < 3 / Q.rivals; b.tagEl = ui.tag(b); rivals.push(b); return b;
 }
 function setPlayer(d, x = P?.pos.x ?? -8, z = P?.pos.z ?? -22, yaw = P?.yaw ?? Math.PI) { P?.gone(); M?.gone(); mintent = null; P = new Beast(d, x, z, yaw, true); M = new Beast(d, x - Math.cos(yaw) * (P.r + 3), z + Math.sin(yaw) * (P.r + 3), yaw, true, MINI); control(who, true); wingsUi(); ui.moveButtons(d.type, press); document.body.classList.toggle('godly', isGod(d)); }
+/** The Dark God waits somewhere near the player, and comes back a minute after he falls. */
+let bossAt = 0; const boss = () => rivals.find(r => isBoss(r.data));
+function summon(quiet) {
+  if (boss()) return; let x, z, n = 0; do { const a = P.yaw + (Math.random() - .5) * 2.4, d = 60 + Math.random() * 35; x = P.pos.x + Math.sin(a) * d; z = P.pos.z + Math.cos(a) * d; } while (n++ < 80 && !(clearSpot(x, z) && rivals.every(q => Math.hypot(q.pos.x - x, q.pos.z - z) > 24)));
+  if (!clearSpot(x, z)) { bossAt = now + 2; return; } const b = new Beast({ type: 'darkgod', name: 'Dark God', level: St.active(S).level }, x, z, Math.random() * 6.28); b.home = V(x, 0, z); b.tagEl = ui.tag(b); rivals.push(b);
+  if (!quiet) { snd.sfx('roar', .6); hint('The Dark God has returned.', 5); }
+}
 /** Rivals are matched to the dragon you bring, so switching dragons brings a new set. */
-async function repopulate() { for (const r of rivals) r.gone(); rivals = []; chase = intent = null; spawn(true); while (rivals.length < Q.rivals) { await nap(30); if (!P) return; spawn(false); } }
+async function repopulate() { for (const r of rivals) r.gone(); rivals = []; chase = intent = null; spawn(true); await nap(30); if (!P) return; summon(true); while (rivals.length < Q.rivals) { await nap(30); if (!P) return; spawn(false); } }
 
 // ---------- battle ----------
 function begin(r) {
-  if (battle || rail || mode !== 'play') return; battle = { r, act: null, next: now + 1.3, start: now, over: false }; P.f = K.fighter(P.data); if (M) M.f = miniFighter(); if (mintent) mintent.r = r; r.f = K.fighter(r.data); chase = null; goal = null; snd.play('battle'); r.dragon.play('roar', 1.1); snd.sfx('roar', 1.1 / Math.sqrt(r.dragon.scale)); $('foe').hidden = false; $('flee').hidden = false; document.body.classList.add('fighting'); hint(isGod(P.data) ? 'Every move does infinite damage.' : 'Use your four attacks. Guard when the red warning appears.', 5); view.orbit = 0;
+  if (battle || rail || mode !== 'play') return; battle = { r, act: null, next: now + 1.3, start: now, over: false }; P.f = K.fighter(P.data); if (M) M.f = miniFighter(); if (mintent) mintent.r = r; r.f = K.fighter(r.data); if (r.f.boss) P.f.floor = P.f.max === Infinity ? 0 : Math.ceil(P.f.max * .15); chase = null; goal = null; snd.play('battle'); r.dragon.play('roar', 1.1); snd.sfx('roar', 1.1 / Math.sqrt(r.dragon.scale)); $('foe').hidden = false; $('flee').hidden = false; document.body.classList.add('fighting'); hint(r.f.boss ? 'The Dark God can survive infinite damage. Keep hitting him!' : isGod(P.data) ? 'Every move does infinite damage.' : 'Use your four attacks. Guard when the red warning appears.', 5); view.orbit = 0;
 }
 function endBattle() { const r = battle?.r; if (r) r.fly = false; battle = null; intent = null; grace = 7; if (P) P.f = null; if (M) M.f = null; mintent = null; if (r) r.f = null; $('foe').hidden = true; $('flee').hidden = true; $('warn').hidden = true; document.body.classList.remove('fighting'); snd.play('explore'); }
 function flee(msg = 'You slipped away. The rival has recovered.') { if (!battle || battle.over) return; for (const b of [P, M]) if (b) { b.titan = null; skyEnd(b); } const r = battle.r; r.goal = r.home.clone(); r.bold = false; endBattle(); hint(msg, 4); }
@@ -104,11 +111,11 @@ function strike(a, d, key) {
 }
 function land(a, d, key, part, first) {
   if (!battle || battle.over || !a.f || !d.f || !K.alive(d.f) || !K.alive(a.f)) return; const mine = d === P, r = K.hit(a.f, d.f, key, now, { part, first, soft: mine ? K.FURY : 1 }), p = d.center().add(V(0, d.dragon.height * .3, 0));
-  if (r.missed) return ui.pop(p, 'Missed', 'note'); d.dragon.flash = r.guarded ? .3 : 1; if (!r.guarded && !d.dragon.act) d.dragon.play('hit', .4); snd.sfx(r.guarded ? 'clang' : key === 'claw' ? 'hit' : 'boom', clamp(.4 + part * .6, 0, 1.1)); if (r.guarded) ui.pop(p.clone().add(V(0, .8, 0)), 'Guarded', 'note'); if (calm) fx.shake = 0;
+  if (r.immune) return; if (r.missed) return ui.pop(p, 'Missed', 'note'); d.dragon.flash = r.guarded ? .3 : 1; if (!r.guarded && !d.dragon.act) d.dragon.play('hit', .4); snd.sfx(r.guarded ? 'clang' : key === 'claw' ? 'hit' : 'boom', clamp(.4 + part * .6, 0, 1.1)); if (r.guarded) ui.pop(p.clone().add(V(0, .8, 0)), 'Guarded', 'note'); if (calm) fx.shake = 0;
   ui.pop(p, r.dmg === Infinity ? '∞' : fmt(r.dmg), (mine ? 'mine ' : '') + (r.dmg === Infinity ? 'inf' : r.crit || (key === 'special' && part > .4) ? 'crit' : '')); if (r.crit) ui.pop(p.clone().add(V(0, 1.1, 0)), 'Critical', 'note');
   if (r.healed > 0) { ui.pop(a.head(), '+' + fmt(r.healed), 'heal'); fx.heal(a.center()); } if (r.reflected) ui.pop(a.head(), fmt(r.reflected) + ' thorns', 'note'); if (r.status) ui.pop(d.head(), r.status, 'note'); if (r.selfStatus) ui.pop(a.head(), r.selfStatus, 'note'); after(d, r);
 }
-function after(d, r) { if (r.revived) { ui.pop(d.head(), 'Reborn', 'crit'); fx.nova(d.center, 0xffc040, 0xff5010, 9); fx.heal(d.center(), 40); d.dragon.play('roar', 1); snd.sfx('roar'); } if (r.ko) finish(d); }
+function after(d, r) { if (d.f?.boss && !d.rage && d.f.hp > 0 && d.f.hp < d.f.max / 2) { d.rage = true; d.dragon.play('roar', 1.4); snd.sfx('roar', .55); fx.nova(d.center, 0xff3850, 0x60000c, 13); hint('The Dark God is furious. Finish him!', 4); } if (r.revived) { ui.pop(d.head(), 'Reborn', 'crit'); fx.nova(d.center, 0xffc040, 0xff5010, 9); fx.heal(d.center(), 40); d.dragon.play('roar', 1); snd.sfx('roar'); } if (r.ko) finish(d); }
 
 function finish(loser) {
   const B = battle; B.over = true; $('flee').hidden = true; $('hint').textContent = ''; $('warn').hidden = true; loser.dying = now; loser.fly = false; fx.burst(loser.center(), TYPE[loser.data.type].look.glow, 0xffffff, 2); snd.sfx('boom'); snd.sfx('roar', .8); intent = null;
@@ -116,18 +123,18 @@ function finish(loser) {
   const w = St.win(S, loser.data); St.save(S);
   setTimeout(() => { snd.sfx('win'); if (w.evolved) { fx.nova(P.center, TYPE[P.data.type].look.tip, 0xffffff, 12); P.body(); P.dragon.play('roar', 1.4); snd.sfx('roar', .9); } else fx.heal(P.center(), 50); ui.gems(S.crystals); const g = isGod(w.dragon); for (const r of rivals) if (r !== loser && !r.dying) { r.data.level++; r.tagEl.lastChild.textContent = r.data.level; }
     const up = (a, b) => g ? ['∞', 'as always'] : [`${fmt(a)} to ${fmt(b)}`]; const eggs = true;
-    ui.result(w.evolved ? `${w.dragon.name} is now ${stageOf(w.dragon) === 1 ? 'a Guardian' : 'an Ancient'}` : `${w.dragon.name} reached level ${w.dragon.level}`, [w.evolved ? `Level ${w.dragon.level}. Bigger, stronger, and it shows.` : `You beat ${loser.data.name}. The other rivals grew stronger too.`], [['Health', ...up(w.before.hp, w.after.hp)], ['Power', ...up(w.before.power, w.after.power)], ['Diamonds', '+' + fmt(w.crystals), `(${S.crystals.toLocaleString('en')} in all)`]], [['Keep exploring', () => { endBattle(); if (P.stage !== stageOf(P.data)) P.body(); }], ...(eggs ? [['Look at eggs', () => { endBattle(); shop(); }, true]] : [])]); }, wideT > now || titans() ? 4600 : skies() ? 2700 : 1500);   // let the cloud be seen first
+    ui.result(w.evolved ? `${w.dragon.name} is now ${stageOf(w.dragon) === 1 ? 'a Guardian' : 'an Ancient'}` : isBoss(loser.data) ? 'You defeated the Dark God' : `${w.dragon.name} reached level ${w.dragon.level}`, [isBoss(loser.data) ? `${w.dragon.name} is the only true god here, and is now level ${w.dragon.level}.` : w.evolved ? `Level ${w.dragon.level}. Bigger, stronger, and it shows.` : `You beat ${loser.data.name}. The other rivals grew stronger too.`], [['Health', ...up(w.before.hp, w.after.hp)], ['Power', ...up(w.before.power, w.after.power)], ['Diamonds', '+' + fmt(w.crystals), `(${S.crystals.toLocaleString('en')} in all)`]], [['Keep exploring', () => { endBattle(); if (P.stage !== stageOf(P.data)) P.body(); }], ...(eggs ? [['Look at eggs', () => { endBattle(); shop(); }, true]] : [])]); }, wideT > now || titans() ? 4600 : skies() ? 2700 : 1500);   // let the cloud be seen first
 }
 
 function battleStep(dt) {
   const { r } = battle, d = dist(P, r), gap = P.r + r.r; if (battle.over) return; for (const b of [P, r]) { const t = K.tick(b.f, now); if (t) { ui.pop(b.center(), fmt(t.dmg), b === P ? 'mine' : ''); fx.emit(b.center(), 12, { c: t.dot === 'poison' ? 0xa0ff30 : 0xff7020, c2: 0xffd060, speed: 3, size: .6, life: .6, grav: -3, r: 1 }); after(b, t); if (!battle || battle.over) return; } }
   r.fly = P.fly || P.pos.y - r.pos.y > 6; r.vy = clamp((P.pos.y - r.pos.y) * 1.6, -16, 16); const lvl = Math.abs(P.pos.y - r.pos.y) < 9;
-  if (d > 62) return flee('You outran the rival. It has recovered.');
+  if (d > (r.f.boss ? 420 : 62)) return flee('You outran the rival. It has recovered.');
   // the rival: pick a move, close the distance, warn before heavy hits, strike
   const f = r.f, stun = K.on(f, 'stun', now); let speed = 0; if (stun) { battle.act = null; if (Math.random() < dt * 8) fx.emit(r.head(), 3, { c: 0xfff080, speed: 2, size: .4, life: .4 }); }
   const want = battle.act ? battle.act.range + gap : gap + 5.5; r.face(P.pos.x, P.pos.z, dt, 5);
-  if (!stun && now > r.busy) { if (d > want) speed = 6 + r.dragon.scale * 6; else if (d < gap * .9) speed = -3; if (battle.act) { if (d <= want + .5 && lvl && !battle.act.go) { battle.act.go = now + battle.act.windup; if (battle.act.key === 'special') { const w = $('warn'); w.textContent = isGod(P.data) ? 'Heavy attack coming' : 'Heavy attack: Guard!'; w.hidden = false; fx.tell(() => P.pos, battle.act.windup + .35, P.r * 1.5); snd.sfx('warn'); r.dragon.play('roar', battle.act.windup); } }
-      if (battle.act.go && now >= battle.act.go) { const a = battle.act; battle.act = null; battle.next = now + a.wait + (a.key === 'special' ? 1.2 : .4); strike(r, P, a.key); setTimeout(() => $('warn').hidden = true, 600); } } else if (now > battle.next) { const c = K.think(f, P.f, now); if (c.key === 'guard') { guard(r); battle.next = now + c.wait; } else if (K.ready(f, c.key, now)) battle.act = { ...c, range: movesOf(r.data.type).find(m => m.key === c.key).range }; } }
+  if (!stun && now > r.busy) { if (d > want) speed = (6 + r.dragon.scale * 6) * (r.f.boss ? d > 40 ? 3.5 : 1.3 : 1); else if (d < gap * .9) speed = -3; if (battle.act) { if (d <= want + .5 && lvl && !battle.act.go) { battle.act.go = now + battle.act.windup; if (battle.act.key === 'special') { const w = $('warn'); w.textContent = isGod(P.data) ? 'Heavy attack coming' : 'Heavy attack: Guard!'; w.hidden = false; fx.tell(() => P.pos, battle.act.windup + .35, P.r * 1.5); snd.sfx('warn'); r.dragon.play('roar', battle.act.windup); } }
+      if (battle.act.go && now >= battle.act.go) { const a = battle.act; battle.act = null; battle.next = now + a.wait + (a.key === 'special' ? 1.2 : .4); strike(r, P, a.key); setTimeout(() => $('warn').hidden = true, 600); } } else if (now > battle.next) { const c = K.think(f, P.f, now); if (r.rage) { c.wait *= .6; c.windup *= .85; } if (c.key === 'guard') { guard(r); battle.next = now + c.wait; } else if (K.ready(f, c.key, now)) battle.act = { ...c, range: movesOf(r.data.type).find(m => m.key === c.key).range }; } }
   if (stun) $('warn').hidden = true; r.move(speed, dt); push(P, r);
 }
 function push(a, b) { const d = dist(a, b), m = (a.r + b.r) * .82; if (d < m && d > .01) { const k = (m - d) * .5 / d, x = (a.pos.x - b.pos.x) * k, z = (a.pos.z - b.pos.z) * k; a.pos.x += x; a.pos.z += z; b.pos.x -= x; b.pos.z -= z; } }
@@ -149,7 +156,7 @@ function playerStep(dt) {
   P.stuck = false; if (P.air > .5 && Math.random() < dt * 22) fx.emit(P.center(), 1, { c: TYPE[P.data.type].look.glow, speed: 1, size: .4, life: 1, r: 2 });
 }
 let flapAt = 0, lift = null;
-function takeOff() { if (P.fly || P.dying || mode !== 'play') return; P.fly = true; P.vy = 13; lift = P.pos.y + 11; snd.sfx('flap'); fx.ring(V(P.pos.x, P.pos.y + .3, P.pos.z), 0xd8e8d0, 0x86a090, 4 * P.dragon.scale + 1.5, .6); wingsUi(); hint(coarse ? 'Use the arrows to climb and descend. Tap Land to come down.' : 'Space climbs, C descends, F lands. Hold Shift to go faster.', 6); }
+function takeOff() { if (P.fly || P.dying || mode !== 'play') return; P.fly = true; P.vy = 13; lift = P.pos.y + 11; snd.sfx('flap'); fx.ring(V(P.pos.x, P.pos.y + .3, P.pos.z), 0xd8e8d0, 0x86a090, 4 * P.dragon.scale + 1.5, .6); wingsUi(); hint(coarse ? 'Use the arrows to climb and descend. Tap the wings to land.' : 'Space climbs, C descends, F lands. Hold Shift to go faster.', 6); }
 function land_() { if (!P?.fly) return; if (Math.hypot(P.pos.x, P.pos.z) > EDGE - 3 && (P.floor(), !P.onIsle)) { hint('Too rough to land here. Fly back over the valley.', 3); return; } P.fly = false; wingsUi(); }
 function wingsUi() { const f = !!P?.fly; document.body.classList.toggle('airborne', f); $('fly').ariaPressed = f; $('fly').querySelector('span').textContent = f ? 'Land' : 'Fly'; }
 
@@ -204,7 +211,7 @@ function gunStep(B, dt) {
   const fire = want && !gun.jam; if (fire && !gun.on) { snd.sfx('spin'); gun.next = Math.max(gun.next, now + .22); } gun.on = fire;
   gun.heat = clamp(gun.heat + (fire ? dt / K.GUN.hot : -dt / K.GUN.cool), 0, 1); if (gun.heat >= 1 && !gun.jam) { gun.jam = true; snd.sfx('hot'); hint('The minigun overheated. Give it a moment.', 2.5); } if (gun.jam && gun.heat <= .02) gun.jam = false; if (gun.jam && Math.random() < dt * 20) fx.emit(B.dragon.muzzle.getWorldPosition(V()), 1, { c: 0x9aa0a0, speed: 1, size: .9, life: 1, grav: -2 });
   const m = B.dragon.muzzle.getWorldPosition(V()); if (near) gun.aim.copy(near.center()); else { const d = V(Math.sin(B.yaw), B.fly ? -.28 : -.03, Math.cos(B.yaw)); gun.aim.copy(m); for (let i = 0; i < 60; i++) { gun.aim.addScaledVector(d, 2); if (gun.aim.y < Math.max(0, height(gun.aim.x, gun.aim.z))) break; } }
-  titanStep(B, dt, mine && !down); const T = B.titan; B.dragon.aimGun(dt, T ? T.at : near || fire ? gun.aim : null, fire, gun.heat, T ? Math.min(1, T.t / TI.slug) : 0, T ? Math.max(0, 1 - Math.abs(T.t - TI.slug - .05) * 5) + (T.t > TI.beam && T.t < TI.end ? .5 : 0) : 0);
+  snipeStep(B, dt, mine && !down); titanStep(B, dt, mine && !down); const T = B.titan; B.dragon.aimGun(dt, T ? T.at : near || fire ? gun.aim : null, fire, gun.heat, T ? Math.min(1, T.t / TI.slug) : 0, T ? Math.max(0, 1 - Math.abs(T.t - TI.slug - .05) * 5) + (T.t > TI.beam && T.t < TI.end ? .5 : 0) : 0);
   // both guns share one rhythm: together they fire as a pair, once a second, to keep the flashing down
   if (fire && now >= gun.next && (now >= nukeAt || nukedAt === now)) {
     nukedAt = now; gun.next = nukeAt = now + 1 / K.GUN.rate; const w = near ? near.r * .3 : 1.1, to = gun.aim.clone().add(V((Math.random() - .5) * w, (Math.random() - .5) * w, (Math.random() - .5) * w)); snd.sfx('gun');
@@ -218,7 +225,7 @@ let nukeAt = 0, nukedAt = -1;
 /** Damage from either back-mounted gun. The first hit on a wild dragon starts the fight. */
 function gunHit(near, mult) {
   if (!near || rail || near.dying || !rivals.includes(near) || mode !== 'play') return; if (!battle) begin(near); if (battle?.r !== near || battle.over) return;
-  const r = K.shoot(P.f, near.f, now, undefined, mult), inf = r.dmg === Infinity; near.dragon.flash = Math.max(near.dragon.flash, .3); ui.pop(near.center().add(V((Math.random() - .5) * 2, near.dragon.height * .3, 0)), inf ? '∞' : fmt(Math.max(1, Math.round(r.dmg))), inf ? 'inf' : mult > 4 ? 'crit' : ''); after(near, r);
+  const r = K.shoot(P.f, near.f, now, undefined, mult), inf = r.dmg === Infinity; if (r.immune) return; near.dragon.flash = Math.max(near.dragon.flash, .3); ui.pop(near.center().add(V((Math.random() - .5) * 2, near.dragon.height * .3, 0)), inf ? '∞' : fmt(Math.max(1, Math.round(r.dmg))), inf ? 'inf' : mult > 4 ? 'crit' : ''); after(near, r);
 }
 
 // The Titan Cannon: charge, one giant bullet, then a plasma beam across the valley. It finishes its shot even if the bullet already won.
@@ -234,6 +241,25 @@ function titanStep(B, dt, can) {
   if (hit(TI.beam)) { snd.sfx('railfire'); snd.sfx('nuke'); fx.titanBeam(m, () => T.dir, TI.end - TI.beam); }
   for (let i = T.n; i < K.TITAN.ticks && T.t > TI.beam + .3 + i * .36; i++) { T.n++; gunHit(T.r, K.TITAN.beam); const o = m(), q = V(); sweep(r => { q.copy(r.center()).sub(o); const l = q.dot(T.dir); return l > 0 && l < 300 && q.addScaledVector(T.dir, -l).length() < 14; }, T.r); }
   if (T.t >= TI.end) B.titan = null;
+}
+
+// The tail sniper: the tail curls up, one instant plasma beam flies out, and it bursts on the first thing it touches. Anything in the burst dies.
+const SN = { fire: .42, end: .95 };
+function snipeStep(b, dt, can) {
+  if (b.snipe && (P.dying || rail)) b.snipe = null; const fwd = V(Math.sin(b.yaw), 0, Math.cos(b.yaw));
+  if (!b.snipe && can && keys.has('t') && !rail && !b.sky && now >= b.snipeAt) {
+    const foes = battle ? [battle.r] : rivals.filter(r => !r.dying && r.pos.distanceTo(P.pos) < K.SNIPE.reach).sort((x, y) => (y === chase) - (x === chase) || dist(x, P) - dist(y, P)), r = (who === 'both' && b === M && foes[1]) || foes[0];   // together they pick different targets
+    b.snipe = { t: 0, r, at: r ? r.center() : b.center().addScaledVector(fwd, 120) }; b.snipeAt = now + K.SNIPE.cd; snd.sfx('spin');
+  }
+  const T = b.snipe, D = b.dragon; if (b === lead()) { const q = $('snipe'); q.lastChild.style.transform = `scaleY(${clamp((b.snipeAt - now) / K.SNIPE.cd, 0, 1).toFixed(3)})`; q.classList.toggle('on', !!T); }
+  if (!T) return D.aimRifle(dt, b.center().addScaledVector(fwd, -30).add(V(0, 9, 0)), 0, 0);
+  const t0 = T.t; T.t += dt; if (T.r && !T.r.dying && rivals.includes(T.r)) T.at.copy(T.r.center()); D.aimRifle(dt, T.at, T.t < SN.end - .25 ? 1 : 0, T.t < SN.fire ? T.t / SN.fire : 0);
+  if (t0 < SN.fire && T.t >= SN.fire) {
+    const m = D.rifleTip.getWorldPosition(V()), d = T.at.clone().sub(m).normalize(), p = m.clone(), q = V();
+    for (let l = 5; l < 420; l += 1.2) { p.copy(m).addScaledVector(d, l); const g = height(p.x, p.z); if (p.y <= Math.max(0, g) || rivals.some(r => !r.dying && r.center().distanceTo(p) < r.r)) break; q.copy(p); if (p.y - g < 9) pushOut(q, .2); world.pushIsles(q, .2); if (q.distanceToSquared(p) > 1e-4) break; }
+    snd.sfx('snipe'); fx.snipe(m, p.clone()); const inside = r => r.center().distanceTo(p) < K.SNIPE.blast; if (battle && inside(battle.r)) gunHit(battle.r, Infinity); sweep(inside, null, 'snipe');
+  }
+  if (T.t >= SN.end) b.snipe = null;
 }
 
 // Sky Plasma: leap into the air, then a plasma blast that kills everything in its path, whichever dragon fires it.
@@ -260,8 +286,8 @@ function skyStep(b, dt) {
 const blast = (p, aimed) => sweep(r => r.center().distanceTo(p) < K.GUN.blast, aimed);
 function sweep(caught, aimed, any = false) {
   if ((!any && !isGod(P.data)) || rail || mode !== 'play') return; let n = 0, got = 0;
-  for (const r of [...rivals]) { if (r === aimed || r === battle?.r || r.dying || !caught(r)) continue; r.dying = now; r.fly = false; n++; const w = St.win(S, r.data); ui.pop(r.center(), '∞', 'inf'); fx.burst(r.center(), TYPE[r.data.type].look.glow, 0xffffff, 1); if (chase === r) chase = null; got += w.crystals; }
-  if (n) { hint(`The blast caught ${n} more ${n === 1 ? 'dragon' : 'dragons'}: ${fmt(got)} diamonds.`, 5); St.save(S); ui.gems(S.crystals); }
+  for (const r of [...rivals]) { if (r === aimed || r === battle?.r || r.dying || !caught(r)) continue; if (isBoss(r.data)) { if (!battle) gunHit(r, Infinity); continue; } r.dying = now; r.fly = false; n++; const w = St.win(S, r.data); ui.pop(r.center(), '∞', 'inf'); fx.burst(r.center(), TYPE[r.data.type].look.glow, 0xffffff, 1); if (chase === r) chase = null; got += w.crystals; }
+  if (n) { hint(any === 'snipe' ? `Sniped ${n} ${n === 1 ? 'dragon' : 'dragons'}: ${fmt(got)} diamonds.` : `The blast caught ${n} more ${n === 1 ? 'dragon' : 'dragons'}: ${fmt(got)} diamonds.`, 5); if (!battle && P.stage !== stageOf(P.data)) { P.body(); fx.nova(P.center, TYPE[P.data.type].look.tip, 0xffffff, 12); snd.sfx('roar', .9); } St.save(S); ui.gems(S.crystals); }
 }
 
 // ---------- the orbital railgun ----------
@@ -310,6 +336,7 @@ function step(dt) {
       const far = P ? dist(r, P) : 0; r.lag = (r.lag || 0) + dt; if (P && far < 170 && (far < 70 || (tick + r.data.level + rivals.indexOf(r)) % 3 === 0)) { const dt = r.lag; r.lag = 0; r.dragon.update(dt, { speed: Math.abs(r.v), turn: r.turn, battle: fight || r.angry, guard: r.guardT > now, dead: !!r.dying, air: r.air > .1 ? r.air : 0, climb: r.climb }); } r.dragon.group.visible = !P || dist(r, P) < 260; }
     // the valley is large, so dragons left far behind move on and new ones appear nearer the player
     if (P && !rail && now > strayAt) { strayAt = now + .6; const r = rivals.find(r => !r.dying && r !== battle?.r && r !== chase && r !== intent?.r && r !== mintent?.r && dist(r, P) > 340); if (r) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt ||= now; } }
+    if (P && mode === 'play' && !rail) { const b = boss(); if (b?.dying) bossAt = now + 60; else if (!b && !battle && now > bossAt && rivals.length > 1) summon(); }
     if (P && rivals.length < Q.rivals && !battle && now > spawnAt && spawnAt) { spawn(rivals.filter(r => !r.dying && dist(r, P) < 75).length < 4 ? 2 : false); spawnAt = now + .5; }
     if (P) { P.sync(dt); world.trample = P.air > .3 ? .01 : 1.2 + P.dragon.scale; const t = battle?.r || chase; if (t && !t.dying) { P.dragon.lookY = clamp(wrap(Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z) - P.yaw), -.8, .8); } else P.dragon.lookY *= .95; P.dragon.update(dt, { speed: P.v, turn: P.turn, battle: !!battle, guard: P.guardT > now, dead: !!P.dying, air: P.air > .1 ? P.air : 0, climb: P.climb }); if (P.f && mode === 'play') { ui.plate('me', P.data, P.f, now); } else ui.plate('me', P.data, null, now); if (battle) ui.plate('foe', battle.r.data, battle.r.f, now); const A = lead(); ui.cooldowns(P.data.type, A.f, now, rail ? 'rail' : (who === 'mini' ? mintent : intent)?.key, !$('warn').hidden && !isGod(P.data), rail?.by === A ? now + 24 : who === 'both' && M ? Math.min(P.railAt, M.railAt) : A.railAt, who === 'both' && M ? Math.min(P.skyAt, M.skyAt) : A.skyAt); }
   }
@@ -337,7 +364,7 @@ function overlay(dt) {
   for (const r of rivals) { const e = r.tagEl, d = show ? dist(r, P) : 999, s = d < 95 && !battle && !r.dying ? project(r.head()) : null; e.hidden = !s?.ok; if (s?.ok) { e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%)`; e.classList.toggle('on', r === chase || r.angry === true); } }
   if (!show) return; const c = map, R = 75, z = .46; c.setTransform(mapK, 0, 0, mapK, 0, 0); c.clearRect(0, 0, 150, 150); c.save(); c.beginPath(); c.arc(R, R, R - 1, 0, 7); c.clip(); c.fillStyle = '#0c2624cc'; c.fillRect(0, 0, 150, 150); c.translate(R, R); c.rotate(view.yaw + Math.PI); c.scale(z, z); c.translate(-P.pos.x, -P.pos.z); c.fillStyle = '#2f8f94'; c.beginPath(); c.arc(LAKE.x, LAKE.z, LAKE.r - 6, 0, 7); c.fill(); c.strokeStyle = '#f6ecd655'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, EDGE, 0, 7); c.stroke();
   for (const q of chests) if (!q.at) { const x = q.pos.x, y = q.pos.z, k = q.golden ? 9 : 7; c.fillStyle = q.golden ? '#ffb52e' : '#70f0e0'; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.fill(); }
-  const m = (75 - 8) / z; for (const r of rivals) if (!r.dying) { let x = r.pos.x - P.pos.x, y = r.pos.z - P.pos.z; const l = Math.hypot(x, y), far = l > m; if (far) { x *= m / l; y *= m / l; } c.fillStyle = r === (battle?.r || chase) ? '#ff8b3d' : TYPE[r.data.type].tier === 'legendary' ? '#ffcf6b' : '#f6ecd6'; c.beginPath(); c.arc(P.pos.x + x, P.pos.z + y, far ? 4 : 7, 0, 7); c.fill(); } c.restore();
+  const m = (75 - 8) / z; for (const r of rivals) if (!r.dying) { let x = r.pos.x - P.pos.x, y = r.pos.z - P.pos.z; const l = Math.hypot(x, y), far = l > m; if (far) { x *= m / l; y *= m / l; } c.fillStyle = r === (battle?.r || chase) ? '#ff8b3d' : isBoss(r.data) ? '#ff2844' : TYPE[r.data.type].tier === 'legendary' ? '#ffcf6b' : '#f6ecd6'; c.beginPath(); c.arc(P.pos.x + x, P.pos.z + y, (far ? 4 : 7) * (isBoss(r.data) ? 1.7 : 1), 0, 7); c.fill(); } c.restore();
   c.save(); c.translate(R, R); c.rotate(-(P.yaw - view.yaw)); c.fillStyle = '#86ecd8'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 7); c.lineTo(0, 3); c.lineTo(-6, 7); c.fill(); c.restore();
 }
 
@@ -354,7 +381,7 @@ function makeEgg(type) {
 }
 function denShow(kind, type, stage = 0) {
   const key = kind + type + stage; if (D.key === key) return; D.key = key; if (D.obj instanceof Dragon) D.obj.dispose(); else D.obj?.removeFromParent(); D.type = type; D.egg = null;
-  if (kind === 'egg') { D.egg = D.obj = makeEgg(type); den.add(D.egg); D.r = 5.4; D.cy = type === 'divine' ? 2 : 1.5; } else { const g = D.obj = new Dragon(type, stage, { detail: Q.detail }); if (mode === 'nest') g.addMinigun(); den.add(g.group); D.r = g.height * 1.25 + g.reach * 1.35; D.cy = g.height * .5; }
+  if (kind === 'egg') { D.egg = D.obj = makeEgg(type); den.add(D.egg); D.r = 5.4; D.cy = type === 'divine' ? 2 : 1.5; } else { const g = D.obj = new Dragon(type, stage, { detail: Q.detail }); if (mode === 'nest') { g.addMinigun(); g.addSniper(); } den.add(g.group); D.r = g.height * 1.25 + g.reach * 1.35; D.cy = g.height * .5; }
 }
 function denStep(dt) {
   now += dt; if (!D.drag) { D.yaw += (D.spin + (calm ? 0 : .22)) * dt; D.spin *= Math.exp(-3 * dt); } if (D.egg) { D.wob *= Math.exp(-3.5 * dt); const m = D.egg.children[0]; m.rotation.y = D.yaw; D.egg.rotation.z = Math.sin(now * 26) * D.wob * .16; m.material.userData.u.uCharge.value = Math.max(D.taps * .16, D.wob * .5); D.egg.position.y = Math.abs(Math.sin(now * 13)) * D.wob * .12; } else if (D.obj) { D.obj.group.rotation.y = D.yaw; D.obj.update(dt, D.pose || {}); }
@@ -369,7 +396,7 @@ function hatchery() {
     const L = TYPE[type].look, st = type === 'divine' ? 2 : 0; denFx.nova(() => V(0, 1.6, 0), L.tip, L.glow, type === 'divine' ? 16 : 7); denFx.burst(V(0, 1.6, 0), 0xffffff, L.glow, 2); snd.sfx('boom'); denShow('dragon', type, st); D.yaw = .7; D.obj.play('roar', 1.5); snd.sfx('roar', st ? .75 : 2.1); if (st) { snd.sfx('win'); D.pose = { battle: true }; } await nap(1300); ui.naming(type, name => { D.pose = null; const d = St.hatch(S, name); St.save(S); leaveDen(); arrive(d); }); }; b.onclick = tap;
 }
 function nestView(sel = S.active) { enterDen('nest'); D.sel = sel; const d0 = () => S.dragons.find(d => d.id === D.sel); D.stage = stageOf(d0()); const draw = () => { const d = d0(); denShow('dragon', d.type, D.stage); ui.nest(S, { sel: D.sel, stage: D.stage, onSel: id => { D.sel = id; D.stage = stageOf(d0()); snd.sfx('ui'); draw(); }, onStage: i => { D.stage = i; draw(); D.obj.play('roar', 1.2); }, onActive: id => { S.active = id; St.save(S); leaveDen(); arrive(St.active(S)); }, onName: (id, n) => { const q = S.dragons.find(d => d.id === id); q.name = St.cleanName(n, q.type); St.save(S); draw(); }, onEggs: () => shop(false), onClose: leaveDen }); }; draw(); }
-function arrive(d) { if (battle) endBattle(); setPlayer(d); view.yaw = P.yaw; view.look.copy(P.center()); view.pos.copy(P.center()).add(V(0, 5, 14)); P.dragon.play('roar', 1.3); snd.sfx('roar', 1.6 / P.dragon.scale); repopulate(); grace = 9; if (isGod(d)) setTimeout(() => mode === 'play' && !rail && hint(coarse ? 'Tap Orbital Railgun to swallow the whole valley.' : 'Press 5 to fire the Orbital Railgun and swallow the whole valley.', 7), 9500); hint(coarse ? 'Move with the stick or tap the ground. Tap a dragon to fight it, or hold the gun button to fire nukes.' : 'Move with W A S D or click the ground. Click a dragon, or press 1, to attack. F to fly. Hold G for nukes, H for the Titan Cannon, B to choose who attacks.', 9); }
+function arrive(d) { if (battle) endBattle(); setPlayer(d); view.yaw = P.yaw; view.look.copy(P.center()); view.pos.copy(P.center()).add(V(0, 5, 14)); P.dragon.play('roar', 1.3); snd.sfx('roar', 1.6 / P.dragon.scale); repopulate(); grace = 9; if (isGod(d)) setTimeout(() => mode === 'play' && !rail && hint(coarse ? 'Tap Orbital Railgun to swallow the whole valley.' : 'Press 5 to fire the Orbital Railgun and swallow the whole valley.', 7), 9500); hint(coarse ? 'Move with the stick or tap the ground. Tap a dragon to fight it, or hold the gun button to fire nukes.' : 'Move with W A S D or click the ground. Click a dragon, or press 1, to attack. F to fly. Hold G for nukes, H for the Titan Cannon, T for the tail sniper, B to choose who attacks.', 9); }
 
 // ---------- input ----------
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.target.matches?.('input') && k !== 'escape') return; if (k === 'm' && !e.repeat) { S.sound.mute = !S.sound.mute; snd.setVolume(S.sound); St.save(S); hint(S.sound.mute ? 'Sound muted' : 'Sound on', 2); } if (k === 'escape' && mode === 'settings') { ui.close(); mode = 'play'; return; } if (k === 'escape' && (mode === 'nest' || (mode === 'shop' && S.dragons.length))) return leaveDen(); if (mode !== 'play') return; if (k.startsWith('arrow') || k === ' ') { if (!(k === ' ' && e.target.matches?.('button'))) e.preventDefault(); } if (k === ' ' && !battle?.over) { if (e.target.matches?.('button')) { e.target.blur(); e.preventDefault(); } if (!e.repeat && !P.fly) takeOff(); } if (k === 'f' && !e.repeat && !battle?.over) P.fly ? land_() : takeOff(); if (k === 'b' && !e.repeat && !battle?.over) control(NEXT[who]); keys.add(k); if (!e.repeat && '12345'.includes(k) && k) { const m = playerMoves(P.data.type)[+k - 1]; if (m) press(m.key); } });
@@ -385,7 +412,8 @@ function tapAt(x, y) {
   const g = groundAt(x, y); if (g) { goal = g; chase = intent = null; fx.ring(g.setY(Math.max(0, height(g.x, g.z)) + .25), 0x86ecd8, 0x2fa090, 1.6, .5); }
 }
 { const s = $('stick'), k = s.firstElementChild; let id = null; const mv = e => { const b = s.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; k.style.transform = `translate(${x * 40}px,${y * 40}px)`; }; s.onpointerdown = e => { id = e.pointerId; s.setPointerCapture(id); mv(e); }; s.onpointermove = e => e.pointerId === id && mv(e); s.onpointerup = s.onpointercancel = () => { id = null; stick.x = stick.y = 0; k.style.transform = ''; }; }
-$('fly').onclick = () => { if (!battle?.over) P.fly ? land_() : takeOff(); $('fly').blur(); }; $('mini').onclick = () => { if (P && !battle?.over) control(NEXT[who]); $('mini').blur(); }; for (const [id, k] of [['up', ' '], ['down', 'c'], ['gun', 'g'], ['titan', 'h']]) { const b = $(id), off = () => keys.delete(k); b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys.add(k); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = off; b.oncontextmenu = e => e.preventDefault(); }
+$('fly').onclick = () => { if (!battle?.over) P.fly ? land_() : takeOff(); $('fly').blur(); }; $('mini').onclick = () => { if (P && !battle?.over) control(NEXT[who]); $('mini').blur(); }; for (const [id, k] of [['up', ' '], ['down', 'c'], ['gun', 'g'], ['titan', 'h'], ['snipe', 't']]) { const b = $(id), once = k === 'h' || k === 't', off = () => once ? setTimeout(() => keys.delete(k), 160) : keys.delete(k);   // a quick tap still fires
+  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys.add(k); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = off; b.oncontextmenu = e => e.preventDefault(); }
 $('bEggs').onclick = () => { if (rail) return hint('Wait for the valley to grow back.', 3); if (battle) return hint('Finish or leave the battle first.', 3); shop(false); }; $('bNest').onclick = () => { if (rail) return hint('Wait for the valley to grow back.', 3); if (battle) return hint('Finish or leave the battle first.', 3); nestView(); }; $('flee').onclick = () => flee();
 $('bSound').onclick = () => { if (battle?.over) return; const back = () => { ui.close(); mode = 'play'; }; mode = 'settings'; keys.clear(); ui.settings(S, { onSound: v => { Object.assign(S.sound, v); snd.setVolume(S.sound); St.save(S); }, onQuality: q => { S.quality = q; St.save(S); location.reload(); }, onClose: back }); };
 
@@ -414,4 +442,4 @@ async function boot() {
 }
 boot().catch(e => { console.error(e); $('play').textContent = 'This device could not start the 3D view'; $('tag').textContent = 'Emberpeak needs WebGL 2. Try a current version of Chrome, Safari, Edge or Firefox.'; });
 // a handle for automated tests
-globalThis.__ember = { get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D, renderer };
+globalThis.__ember = { get fx() { return fx; }, get boss() { return boss(); }, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D, renderer };

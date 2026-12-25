@@ -89,6 +89,14 @@ export class FX {
     g.add(new THREE.Mesh(unit.shell, shellMat), new THREE.Mesh(unit.band, bandMat)); const it = this.add(g, Math.max(.08, d / 62), (f, dt) => { const p = at(f); g.lookAt(at(Math.min(1, f + .02)).add(f > .97 ? v : V())); g.position.copy(p); if (dt) { this.emit(p, 3, { c: 0xffb050, c2: 0xff5a10, speed: 1.2, size: .8, life: .35 }); this.emit(p, 1, { c: 0x505860, speed: .6, size: 1, life: .8, grav: -1 }); } }, false);
     it.done = () => { this.nuke(to, v); hit?.(); }; this.emit(from, 12, { c: 0xfff0b0, c2: 0xff8a20, speed: 9, dir: v, spread: .35, size: 1, life: .16 });
   }
+  /** A sniper shot: an instant plasma line that bursts where it touches something. */
+  snipe(from, to) {
+    const L = from.distanceTo(to), g = new THREE.Group(), core = this.mesh('beam', 'cyl', 0xf0fff8, 0x20ff98), halo = this.mesh('beam', 'cyl', 0x40ffa8, 0x00a060); g.add(core, halo); g.position.copy(from); g.lookAt(to);
+    this.add(g, .55, f => { const e = (1 - f) ** 1.3; core.scale.set(.32 * e, .32 * e, L); halo.scale.set(1.3 * e, 1.3 * e, L); halo.material.uniforms.k.value = .45 * e; }); const d = to.clone().sub(from).normalize();
+    this.emit(from, 16, { c: 0xf0fff8, c2: 0x20ff98, speed: 14, dir: d, spread: .35, size: 1, life: .25 }); for (let i = 0; i < 26; i++) this.emit(from.clone().addScaledVector(d, L * i / 26), 1, { c: 0xb0ffd8, c2: 0x10d080, speed: 1.5, size: .7, life: .8 });
+    const gy = Math.max(0, this.ground(to.x, to.z)); for (const [r, t, k] of [[13, .7, .5], [21, 1, .28]]) { const m = this.mesh('orb', 'orb', 0xc0ffe4, 0x08c870); m.position.copy(to); this.add(m, t, f => { m.scale.setScalar(1 + r * (1 - (1 - f) ** 3)); m.material.uniforms.k.value = Math.min(1, f * 10) * (1 - f) ** 1.5 * k; }); }
+    this.ring(V(to.x, gy + .5, to.z), 0xe0fff0, 0x20e090, 38, 1.1); this.emit(to, 110, { c: 0xd0ffe8, c2: 0x10d080, speed: 30, size: 1.3, life: 1.2, grav: 6, drag: 1.6 }); this.emit(to, 24, { c: 0x506058, speed: 7, size: 3, life: 1.6, grav: -2 }); this.light(to, 0x50ffb0, 260, .8); this.shake = Math.max(this.shake, .5);
+  }
   /** The Titan Cannon's round: a huge glowing slug with a shock cone. */
   slug(from, to, hit) {
     const d = from.distanceTo(to), v = to.clone().sub(from).normalize(), g = new THREE.Group(), body = new THREE.Mesh(unit.shell, slugMat), aura = this.mesh('orb', 'orb', 0xffffff, 0x48b8ff); body.scale.setScalar(2.6); aura.scale.set(1.3, 1.3, 3); aura.material.uniforms.k.value = .55; g.add(body, aura); g.position.copy(from); g.lookAt(to); let n = 0;

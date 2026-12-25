@@ -68,6 +68,13 @@ test('titan cannon: huge but no instant win against an equal, unless Divine', ()
   const a = fighter({ type: 'fire', level: 13 }), d = fighter({ type: 'tide', level: 13 }), full = d.hp; shoot(a, d, 0, mid, TITAN.bullet); for (let i = 0; i < TITAN.ticks; i++) shoot(a, d, 1, mid, TITAN.beam);
   assert.ok(d.hp > 0 && d.hp < full * .5); const e = fighter({ type: 'cosmic', level: 60 }); assert.ok(shoot(fighter({ type: 'divine', level: 1 }), e, 0, mid, TITAN.bullet).ko);
 });
+test('the Dark God survives infinite damage for a while, always falls, and can never win', () => {
+  const lv = 9, me = fighter({ type: 'fire', level: lv }), god = fighter({ type: 'divine', level: 1 }), b = fighter({ type: 'darkgod', level: lv });
+  assert.ok(b.hp < Infinity && !TYPES.some(t => t.id === 'darkgod')); let n = 0, now = 0;
+  while (b.hp > 0) { assert.ok(!shoot(god, b, now, mid).immune); assert.ok(b.hp === 0 || shoot(god, b, now + .1, mid).immune); n++; now += .5; }
+  assert.equal(n, 15); const c = fighter({ type: 'darkgod', level: lv }); me.floor = 50;
+  for (let i = 0; i < 300; i++) hit(c, me, 'special', i * 10, { rnd: mid, soft: FURY }); assert.equal(me.hp, 50);
+});
 test('sky plasma kills anything outright, through guard, shield and rebirth', () => {
   const a = fighter({ type: 'fire', level: 1 }), d = fighter({ type: 'phoenix', level: 90 }); use(d, 'guard', 0); d.shield = 1e6;
   const r = shoot(a, d, .5, mid, Infinity); assert.ok(r.ko && !r.revived && d.hp === 0);

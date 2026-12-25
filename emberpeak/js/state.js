@@ -46,7 +46,7 @@ export function hatch(s, name) {
 export function win(s, rival) {
   const d = active(s), before = statsOf(d), stage = stageOf(d);
   d.level++; d.wins++; s.wins++;
-  const crystals = Math.round((32 + rival.level * 6) * (TYPE[rival.type].tier === 'legendary' ? 1.6 : 1));
+  const crystals = Math.round((32 + rival.level * 6) * (TYPE[rival.type].tier === 'legendary' ? 1.6 : 1)) + (TYPE[rival.type].tier === 'dark' ? 50000 : 0);
   s.crystals += crystals;
   return { dragon: d, crystals, before, after: statsOf(d), evolved: stageOf(d) > stage };
 }

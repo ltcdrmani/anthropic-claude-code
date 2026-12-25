@@ -82,16 +82,21 @@ export const TYPES = [
     'Divine Fireball', { name: 'Plasma Beam', kind: 'plasma', fx: 'none', desc: 'A stream of plasma from the mouth. Infinite damage. Its jaws also hold the Orbital Railgun, which swallows everything except you.' }),
 ];
 export const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
+/** The rival god. He is not in TYPES, so he has no egg and never appears as an ordinary wild dragon. */
+TYPE.darkgod = T('darkgod', 'Dark God', 'dark', 'Shadow', 0, 'The Divine dragon’s rival.',
+  { base: 0x1e141a, dark: 0x060306, belly: 0x5c1220, glow: 0xff2440, glowAmt: .9, mem: 0x4a0c1a, tip: 0xff3850, horn: 0x5a0a12, eye: 0xff4020, pattern: 3, horns: 'divine', crest: 'spike', tail: 'blade', build: 'god', metal: .3, rough: .34, rim: 0xff5060, hornMetal: 1, halo: 0xff1830 },
+  'Eclipse Fire', { name: 'Ruin Beam', kind: 'plasma', fx: 'none', desc: 'A crimson beam from the mouth.' });
 
 export const STAGES = [
   { name: 'Hatchling', from: 1, mult: 1 },
   { name: 'Guardian', from: 5, mult: 1.18 },
   { name: 'Ancient', from: 12, mult: 1.4 },
 ];
-export const TIER_MULT = { elemental: 1, legendary: 1.4, god: Infinity };
+export const TIER_MULT = { elemental: 1, legendary: 1.4, dark: 3.2, god: Infinity };
 
 export const isGod = d => d.type === 'divine';
-export const stageOf = d => isGod(d) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
+export const isBoss = d => d.type === 'darkgod';
+export const stageOf = d => isGod(d) || isBoss(d) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
 
 export function statsOf(d) {
   if (isGod(d)) return { hp: Infinity, power: Infinity };
