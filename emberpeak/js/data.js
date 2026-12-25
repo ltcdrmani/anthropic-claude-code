@@ -92,7 +92,7 @@ export const STAGES = [
   { name: 'Guardian', from: 5, mult: 1.18 },
   { name: 'Ancient', from: 12, mult: 1.4 },
 ];
-export const TIER_MULT = { elemental: 1, legendary: 1.4, dark: 3.2, god: Infinity };
+export const TIER_MULT = { elemental: 1, legendary: 1.4, dark: 7, god: Infinity };
 
 export const isGod = d => d.type === 'divine';
 export const isBoss = d => d.type === 'darkgod';

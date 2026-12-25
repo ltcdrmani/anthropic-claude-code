@@ -89,6 +89,16 @@ export class FX {
     g.add(new THREE.Mesh(unit.shell, shellMat), new THREE.Mesh(unit.band, bandMat)); const it = this.add(g, Math.max(.08, d / 62), (f, dt) => { const p = at(f); g.lookAt(at(Math.min(1, f + .02)).add(f > .97 ? v : V())); g.position.copy(p); if (dt) { this.emit(p, 3, { c: 0xffb050, c2: 0xff5a10, speed: 1.2, size: .8, life: .35 }); this.emit(p, 1, { c: 0x505860, speed: .6, size: 1, life: .8, grav: -1 }); } }, false);
     it.done = () => { this.nuke(to, v); hit?.(); }; this.emit(from, 12, { c: 0xfff0b0, c2: 0xff8a20, speed: 9, dir: v, spread: .35, size: 1, life: .16 });
   }
+  /** A crimson meteor falling on a spot. `hit` runs when it lands. */
+  meteor(to, hit) {
+    const from = to.clone().add(V(R(14), 58, R(14))), m = this.mesh('orb', 'orb', 0xffc0b0, 0xff1830), p = V(); this.add(m, .7, (f, dt) => { p.lerpVectors(from, to, f * f); m.position.copy(p); m.scale.setScalar(2.4); if (dt) this.emit(p, 7, { c: 0xff7050, c2: 0x90001c, speed: 2.5, size: 1.7, life: .6 }); }).done = () => {
+      this.burst(to, 0xff8060, 0xd00828, 1.8); this.emit(to, 26, { c: 0x40202a, speed: 8, size: 2, life: 1.2, grav: -1 }); this.ring(V(to.x, to.y + .4, to.z), 0xffb0a0, 0xff1830, 9, .7); hit?.(); };
+  }
+  /** One heavy machine-gun round: a thin tracer and sparks. No lights, since it fires fast. */
+  tracer(from, to) {
+    const L = from.distanceTo(to), d = to.clone().sub(from).normalize(), m = this.mesh('beam', 'cyl', 0xfff4d0, 0xffa030); m.position.copy(from); m.lookAt(to); this.add(m, .09, f => { m.scale.set(.16 * (1 - f * .6), .16 * (1 - f * .6), L); m.material.uniforms.k.value = .9 * (1 - f); });
+    this.emit(from, 3, { c: 0xfff0b0, c2: 0xff9020, speed: 9, dir: d, spread: .3, size: .6, life: .12 }); this.emit(to, 9, { c: 0xfff0c0, c2: 0xff7a18, speed: 11, size: .55, life: .4, grav: 9 });
+  }
   /** A sniper shot: an instant plasma line that bursts where it touches something. */
   snipe(from, to) {
     const L = from.distanceTo(to), g = new THREE.Group(), core = this.mesh('beam', 'cyl', 0xf0fff8, 0x20ff98), halo = this.mesh('beam', 'cyl', 0x40ffa8, 0x00a060); g.add(core, halo); g.position.copy(from); g.lookAt(to);

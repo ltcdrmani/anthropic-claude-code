@@ -68,6 +68,7 @@ const S = {
   plasma: t => { for (const d of [-14, 0, 14]) N(t + .28, 110, 1.25, { type: 'sawtooth', g: .2, to: 220, cut: 2600, q: 6, det: d }); H(t + .28, 1.2, { f: 2600, to: 5200, g: .32, q: 1.5 }); S.boom(t + .62); },
   gun: t => { N(t, 140, .22, { type: 'square', g: .22, to: 40, cut: 700 }); H(t, .3, { f: 1800, to: 260, g: .45, q: .7 }); },
   nuke: t => { S.boom(t, .95); N(t, 58, 2.8, { g: .6, to: 18 }); H(t + .05, 4.2, { f: 700, to: 45, g: .5, type: 'lowpass', a: .03 }); }, spin: t => { N(t, 90, .35, { type: 'sawtooth', g: .08, to: 420, cut: 1400 }); }, hot: t => { H(t, .9, { f: 5200, to: 1800, g: .22, a: .04 }); },
+  slayer: t => { H(t, .07, { f: 2600, to: 500, g: .32, q: .6 }); N(t, 190, .09, { type: 'square', g: .13, to: 55, cut: 900 }); },
   snipe: t => { H(t, .09, { f: 5200, to: 900, g: .6, q: .6 }); N(t, 1500, .32, { type: 'sawtooth', g: .2, to: 90, cut: 4200 }); S.boom(t + .06, .85); H(t + .1, 1.3, { f: 900, to: 90, g: .35, type: 'lowpass' }); },
   sky: t => { S.boom(t, .8); N(t, 70, 1.9, { type: 'sawtooth', g: .3, to: 38, cut: 1100, a: .03 }); N(t, 420, 1.7, { type: 'sawtooth', g: .12, to: 130, cut: 2600, a: .05 }); H(t, 1.9, { f: 2600, to: 500, g: .4, q: .8, a: .03 }); },
   railcharge: t => { for (const d of [0, 7, 12]) N(t, 55 * 2 ** (d / 12), 1.5, { type: 'sawtooth', g: .12, to: 440 * 2 ** (d / 12), cut: 1800, q: 5, a: .5 }); H(t, 1.5, { f: 300, to: 6000, g: .22, q: 3, a: .9 }); for (let i = 0; i < 7; i++) N(t + .25 + i * .15, 300 + i * 130, .1, { type: 'square', g: .07, cut: 2400 }); },

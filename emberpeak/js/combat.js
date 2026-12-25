@@ -6,7 +6,7 @@ export const FURY = 1.4;
 
 export function fighter(d) {
   const s = statsOf(d);
-  return { type: d.type, level: d.level, god: isGod(d), boss: isBoss(d), floor: 0, woundAt: 0, hp: s.hp, max: s.hp, power: s.power,
+  return { type: d.type, level: d.level, god: isGod(d), boss: isBoss(d), floor: 0, woundAt: 0, wardUntil: 0, hp: s.hp, max: s.hp, power: s.power,
     guardUntil: 0, cd: { claw: 0, breath: 0, guard: 0, special: 0 }, st: {}, poison: 0, shield: 0, revived: false, next: 0 };
 }
 export const alive = f => f.hp > 0;
@@ -23,11 +23,17 @@ export function use(f, key, now) {
 const heal = (f, n) => { const b = f.hp; f.hp = Math.min(f.max, f.hp + n); return f.max === Infinity ? 0 : f.hp - b; };
 
 /** Infinite damage kills anything but the Dark God: each hit takes a fixed share of him, and he shrugs off hits that come too fast. */
-export const WOUND = { share: .07, gap: .45 };
+export const WOUND = { share: .035, gap: .4, ward: 4 };   // `ward`: seconds his shield holds, raised at two thirds and one third of his health
 function infinite(d, r, now) {
   if (!d.boss) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }   // nothing, not even rebirth, survives it
-  if (now < d.woundAt) { r.immune = true; return r; }
+  if (now < d.woundAt || now < d.wardUntil) { r.immune = true; return r; }
   d.woundAt = now + WOUND.gap; r.dmg = Math.ceil(d.max * WOUND.share); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
+}
+/** The head gun: rounds a second, reach, and the share of the Dark God each round takes. It was made to kill him, so his shield does not stop it. */
+export const SLAYER = { rate: 9, reach: 130, share: .0125 };
+export function slay(d) {
+  const r = { dmg: 0, revived: false, ko: false }; if (!alive(d)) return r; if (!d.boss) return infinite(d, r, 0);
+  r.dmg = Math.ceil(d.max * SLAYER.share); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
 }
 /** Health lost in a fight never goes below `floor`. The player has one against the Dark God, so that fight cannot be lost. */
 const lose = (d, n) => { d.hp = Math.max(d.floor || 0, d.hp - n); };
@@ -41,6 +47,7 @@ export function hit(a, d, key, now, { rnd = Math.random, part = 1, soft = 1, fir
   const mv = movesOf(a.type).find(m => m.key === key), fx = key === 'special' ? TYPE[a.type].special.fx : 'none';
   if (!alive(a) || !alive(d)) return r;
   if (a.god) return infinite(d, r, now);         // infinite on every move, Guard included
+  if (now < d.wardUntil) { r.immune = true; return r; }
   if (on(a, 'blind', now) && rnd() < .4) { r.missed = true; return r; }
   let dmg = a.power * mv.mult * part * soft * (.92 + rnd() * .16);
   if (rnd() < (fx === 'crit' ? .5 : .07)) { r.crit = true; dmg *= fx === 'crit' ? 2 : 1.6; }
@@ -82,7 +89,7 @@ export const TITAN = { bullet: 5, beam: 1.6, ticks: 6, cd: 18, reach: 95 };
 export const GUN = { rate: 1, mult: 1.5, hot: 4, cool: 2.6, blast: 1700 };   // rounds a second, share of power, seconds to overheat, seconds to cool, blast radius
 export function shoot(a, d, now, rnd = Math.random, mult = GUN.mult) {
   const r = { dmg: 0, guarded: false, revived: false, ko: false }; if (!alive(a) || !alive(d)) return r;
-  if (a.god || mult === Infinity) return infinite(d, r, now);
+  if (a.god || mult === Infinity) return infinite(d, r, now); if (now < d.wardUntil) { r.immune = true; return r; }
   let dmg = a.power * mult * (.8 + rnd() * .4); if (now < d.guardUntil) { r.guarded = true; dmg *= .2; }
   if (d.shield > 0) { const s = Math.min(d.shield, dmg); d.shield -= s; dmg -= s; }
   r.dmg = dmg; lose(d, dmg); settle(d, r); return r;

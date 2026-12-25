@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPES, TYPE, statsOf, stageOf, movesOf } from '../js/data.js';
-import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, GUN, TITAN } from '../js/combat.js';
+import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, slay, GUN, TITAN } from '../js/combat.js';
 import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest } from '../js/state.js';
 
 const mid = () => .5;
@@ -72,8 +72,12 @@ test('the Dark God survives infinite damage for a while, always falls, and can n
   const lv = 9, me = fighter({ type: 'fire', level: lv }), god = fighter({ type: 'divine', level: 1 }), b = fighter({ type: 'darkgod', level: lv });
   assert.ok(b.hp < Infinity && !TYPES.some(t => t.id === 'darkgod')); let n = 0, now = 0;
   while (b.hp > 0) { assert.ok(!shoot(god, b, now, mid).immune); assert.ok(b.hp === 0 || shoot(god, b, now + .1, mid).immune); n++; now += .5; }
-  assert.equal(n, 15); const c = fighter({ type: 'darkgod', level: lv }); me.floor = 50;
+  assert.equal(n, 29); const w = fighter({ type: 'darkgod', level: lv }); w.wardUntil = 5; assert.ok(shoot(god, w, 1, mid).immune && hit(me, w, 'special', 1, { rnd: mid }).immune && w.hp === w.max); const c = fighter({ type: 'darkgod', level: lv }); me.floor = 50;
   for (let i = 0; i < 300; i++) hit(c, me, 'special', i * 10, { rnd: mid, soft: FURY }); assert.equal(me.hp, 50);
+});
+test('the head gun cuts down the Dark God through his shield, and anything else in one round', () => {
+  const b = fighter({ type: 'darkgod', level: 9 }); b.wardUntil = 1e9; let n = 0; while (b.hp > 0) { assert.ok(slay(b).dmg > 0); n++; } assert.ok(n > 70 && n <= 80);
+  const p = fighter({ type: 'phoenix', level: 50 }); assert.ok(slay(p).ko && p.hp === 0);
 });
 test('sky plasma kills anything outright, through guard, shield and rebirth', () => {
   const a = fighter({ type: 'fire', level: 1 }), d = fighter({ type: 'phoenix', level: 90 }); use(d, 'guard', 0); d.shield = 1e6;

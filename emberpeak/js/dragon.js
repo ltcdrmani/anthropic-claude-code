@@ -467,6 +467,19 @@ export class Dragon {
   aimRifle(dt, target, raise, charge) {
     if (!this.rifle) return; this.stingTo = raise; if (!this.rifleAt) this.rifleAt = target.clone(); this.rifleAt.lerp(target, 1 - Math.exp(-dt * 16)); this.rifle.lookAt(this.rifleAt); this.rifleMat.emissiveIntensity = .9 + charge * 6;
   }
+  /** A twin-barrelled heavy machine gun strapped to the top of the head, on a swivel. */
+  addSlayer() {
+    const hs = this.plan.hs, G = this.slayer = new THREE.Group(), mat = (color, metalness, roughness, extra) => { const m = new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra }); this.mats.push(m); return m; };
+    const steel = mat(0x6a737a, .95, .3), dark = mat(0x1c2023, .75, .45), brass = mat(0xc89038, 1, .3), hot = this.slayerHot = mat(0x201008, .6, .4, { emissive: 0xff5a18, emissiveIntensity: 0 });
+    const put = (geo, m, x = 0, y = 0, z = 0, to = G) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = true; to.add(q); return q; }, cyl = (r, l, n = 16) => new THREE.CylinderGeometry(r, r, l, n).rotateX(Math.PI / 2), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+    put(box(.3, .2, .62), dark, 0, .16, -.05); put(box(.2, .05, .4), steel, 0, .28, -.05); put(box(.05, .1, .04), dark, 0, .34, .1); put(box(.16, .2, .3), brass, -.24, .12, -.02); for (let i = 0; i < 5; i++) put(cyl(.022, .16, 8), brass, -.16 + i * .012, .27, -.14 + i * .055).rotation.y = Math.PI / 2;
+    for (const x of [-.085, .085]) { put(cyl(.034, .95), steel, x, .17, .68); put(cyl(.056, .46), dark, x, .17, .5); for (let i = 0; i < 4; i++) put(new THREE.TorusGeometry(.057, .009, 6, 16), steel, x, .17, .34 + i * .11); put(cyl(.052, .13, 8), hot, x, .17, 1.18); }
+    this.slayerTip = new THREE.Object3D(); this.slayerTip.position.set(0, .17, 1.26); G.add(this.slayerTip); const base = new THREE.Group(); put(new THREE.CylinderGeometry(.09, .15, .16, 16), dark, 0, 0, 0, base); put(new THREE.TorusGeometry(.15, .03, 8, 20).rotateX(Math.PI / 2), steel, 0, -.05, 0, base);
+    base.scale.setScalar(hs); base.position.set(0, .4 * hs, -.02 * hs); G.scale.setScalar(hs); G.position.copy(base.position); this.b.head.add(base, G); this.slayerAt = null; this.slayerHeat = 0;
+  }
+  aimSlayer(dt, target, firing) {
+    if (!this.slayer) return; if (!this.slayerAt) this.slayerAt = target.clone(); this.slayerAt.lerp(target, 1 - Math.exp(-dt * 18)); this.slayer.lookAt(this.slayerAt); this.slayerHeat += ((firing ? 1 : 0) - this.slayerHeat) * Math.min(1, dt * 2); this.slayerHot.emissiveIntensity = this.slayerHeat * 3;
+  }
   /** Turn the minigun toward a world point (or straight ahead), spin the barrels, and show their heat. */
   aimGun(dt, target, firing, heat, charge = 0, kick = 0) {
     if (!this.turret) return; const T = this.turret, k = 1 - Math.exp(-dt * 12); let y = 0, x = 0;
