@@ -68,7 +68,7 @@ export function hit(a, d, key, now, { rnd = Math.random, part = 1, soft = 1, fir
 
 /** One nuclear round from the minigun: heavy, but the gun overheats. Blunted by guards and shields; infinite from the Divine dragon. */
 // Kept to three blasts a second: faster full-screen flashing is a seizure risk.
-export const GUN = { rate: 3, mult: .5, hot: 4, cool: 2.6, blast: 17 };   // rounds a second, share of power, seconds to overheat, seconds to cool, blast radius
+export const GUN = { rate: 3, mult: .5, hot: 4, cool: 2.6, blast: 40 };   // rounds a second, share of power, seconds to overheat, seconds to cool, blast radius
 export function shoot(a, d, now, rnd = Math.random) {
   const r = { dmg: 0, guarded: false, revived: false, ko: false }; if (!alive(a) || !alive(d)) return r;
   if (a.god) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }
