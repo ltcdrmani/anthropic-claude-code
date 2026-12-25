@@ -445,13 +445,18 @@ export class Dragon {
     const T = this.turret = new THREE.Group(); T.position.set(base[0], base[1] + .86, base[2]); T.scale.setScalar(1.45); T.rotation.order = 'YXZ'; G.add(T);
     put(T, cyl(.15, .46), steel, 0, 0, -.06); put(T, cyl(.11, .2, 18, .15), dark, 0, 0, -.38); put(T, new THREE.BoxGeometry(.1, .1, .34), dark, 0, .17, -.08); for (const m of [1, -1]) put(T, new THREE.BoxGeometry(.05, .26, .16), steel, m * .17, -.06, 0);
     const B = this.barrels = new THREE.Group(); B.position.z = .17; T.add(B); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; put(B, cyl(.026, 1.15, 10), hot, Math.cos(a) * .082, Math.sin(a) * .082, .575); } for (const z of [.1, .55, 1.08]) put(B, cyl(.122, .05, 22), z > 1 ? brass : steel, 0, 0, z); put(B, cyl(.03, 1.1, 8), dark, 0, 0, .55);
-    this.muzzle = new THREE.Object3D(); this.muzzle.position.z = 1.4; T.add(this.muzzle); this.spin = 0; this.gunAim = null; this.b.chest.add(G);
+    this.muzzle = new THREE.Object3D(); this.muzzle.position.z = 1.4; T.add(this.muzzle); this.spin = 0; this.b.chest.add(G);
+    // the Titan Cannon, on the other side of the saddle
+    const glow = this.titanMat = new THREE.MeshStandardMaterial({ color: 0x0c2a3a, emissive: 0x38c8ff, emissiveIntensity: .7, roughness: .3 }); this.mats.push(glow); const C = this.titan = new THREE.Group(), cx = -.42 * k; C.position.set(cx, top + 1.1, .02); C.scale.setScalar(1.45); C.rotation.order = 'YXZ'; G.add(C);
+    put(G, new THREE.CylinderGeometry(.11, .17, .95, 14), steel, cx, top + .55, .02); put(C, cyl(.2, .62, 8), dark, 0, 0, -.1); put(C, cyl(.15, .16, 8, .2), steel, 0, 0, .29); put(C, cyl(.12, 1.25, 20, .15), steel, 0, 0, .95); for (const m of [1, -1]) put(C, new THREE.BoxGeometry(.05, .14, 1.15), dark, m * .15, 0, .85);
+    for (let i = 0; i < 4; i++) put(C, new THREE.TorusGeometry(.165, .026, 8, 24), glow, 0, 0, .5 + i * .27); put(C, cyl(.19, .2, 8, .15), dark, 0, 0, 1.62); put(C, cyl(.11, .02), glow, 0, 0, 1.725); for (const m of [1, -1]) put(C, new THREE.BoxGeometry(.03, .1, .4), glow, m * .19, .05, -.1);
+    this.titanMuzzle = new THREE.Object3D(); this.titanMuzzle.position.z = 1.8; C.add(this.titanMuzzle);
   }
   /** Turn the minigun toward a world point (or straight ahead), spin the barrels, and show their heat. */
-  aimGun(dt, target, firing, heat) {
+  aimGun(dt, target, firing, heat, charge = 0, kick = 0) {
     if (!this.turret) return; const T = this.turret, k = 1 - Math.exp(-dt * 12); let y = 0, x = 0;
     if (target) { const q = T.parent.worldToLocal(target.clone()).sub(T.position); y = clamp(Math.atan2(q.x, q.z), -2.5, 2.5); x = clamp(-Math.atan2(q.y, Math.hypot(q.x, q.z)), -1.1, .75); }
-    T.rotation.y += (y - T.rotation.y) * k; T.rotation.x += (x - T.rotation.x) * k; this.spin += ((firing ? 34 : 0) - this.spin) * (1 - Math.exp(-dt * (firing ? 9 : 2))); this.barrels.rotation.z += this.spin * dt; this.barrels.position.z = .17 - (firing ? Math.random() * .035 : 0); this.barrelMat.emissiveIntensity = heat * heat * 2.2;
+    T.rotation.y += (y - T.rotation.y) * k; T.rotation.x += (x - T.rotation.x) * k; const C = this.titan; if (target) { const q = C.parent.worldToLocal(target.clone()).sub(C.position); y = clamp(Math.atan2(q.x, q.z), -2.5, 2.5); x = clamp(-Math.atan2(q.y, Math.hypot(q.x, q.z)), -1.1, .75); } C.rotation.y += (y - C.rotation.y) * k; C.rotation.x += (x - C.rotation.x) * k; C.position.z = .02 - kick * .35; this.titanMat.emissiveIntensity = .7 + charge * 5; this.spin += ((firing ? 34 : 0) - this.spin) * (1 - Math.exp(-dt * (firing ? 9 : 2))); this.barrels.rotation.z += this.spin * dt; this.barrels.position.z = .17 - (firing ? Math.random() * .035 : 0); this.barrelMat.emissiveIntensity = heat * heat * 2.2;
   }
   /** Start an attack or reaction pose: claw, breath, special, hit, roar. */
   play(name, dur = .6) { this.act = { name, t: 0, dur }; }

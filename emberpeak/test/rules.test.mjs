@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPES, TYPE, statsOf, stageOf, movesOf } from '../js/data.js';
-import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, GUN } from '../js/combat.js';
+import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, GUN, TITAN } from '../js/combat.js';
 import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest } from '../js/state.js';
 
 const mid = () => .5;
@@ -58,11 +58,15 @@ test('guarding cuts a heavy hit to about a fifth, except against Glassblade Stor
   assert.ok(go('storm', true) < go('storm', false) * .22);
   assert.equal(go('obsidian', true), go('obsidian', false));
 });
-test('nuke minigun: over time weaker than claws, at most three flashes a second, blunted by guard, infinite only for Divine', () => {
+test('nuke minigun: over time weaker than claws, at most one sky-filling blast a second, blunted by guard, infinite only for Divine', () => {
   const a = fighter({ type: 'fire', level: 5 }), d = () => fighter({ type: 'tide', level: 5 }), one = shoot(a, d(), 0, mid).dmg;
-  assert.ok(one * GUN.rate * GUN.hot / (GUN.hot + GUN.cool) < a.power / .85 && one > 0 && GUN.rate <= 3); const g = d(); use(g, 'guard', 0); assert.ok(shoot(a, g, .5, mid).dmg < one * .21);
+  assert.ok(one * GUN.rate * GUN.hot / (GUN.hot + GUN.cool) < a.power / .85 && one > 0 && GUN.rate <= 1); const g = d(); use(g, 'guard', 0); assert.ok(shoot(a, g, .5, mid).dmg < one * .21);
   const p = fighter({ type: 'phoenix', level: 1 }); p.hp = .01; assert.ok(shoot(a, p, 0, mid).revived);
   const r = shoot(fighter({ type: 'divine', level: 1 }), fighter({ type: 'phoenix', level: 90 }), 0); assert.ok(r.ko && r.dmg === Infinity);
+});
+test('titan cannon: huge but no instant win against an equal, unless Divine', () => {
+  const a = fighter({ type: 'fire', level: 13 }), d = fighter({ type: 'tide', level: 13 }), full = d.hp; shoot(a, d, 0, mid, TITAN.bullet); for (let i = 0; i < TITAN.ticks; i++) shoot(a, d, 1, mid, TITAN.beam);
+  assert.ok(d.hp > 0 && d.hp < full * .5); const e = fighter({ type: 'cosmic', level: 60 }); assert.ok(shoot(fighter({ type: 'divine', level: 1 }), e, 0, mid, TITAN.bullet).ko);
 });
 test('phoenix rises exactly once', () => {
   const a = fighter({ type: 'fire', level: 90 }), d = fighter({ type: 'phoenix', level: 1 });

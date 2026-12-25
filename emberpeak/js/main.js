@@ -14,7 +14,7 @@ const { $ } = ui, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp
 let S = St.load();
 const coarse = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const low = S.quality === 'low' || (S.quality === 'auto' && (coarse || (navigator.hardwareConcurrency || 8) < 4));
-const Q = low ? { shadow: 1024, grass: 11000, grassR: 34, trees: 150, leaves: 15, flora: .55, motes: 160, dpr: 2, floor: 1.5, detail: .85, bloom: false, rivals: 12 } : { shadow: 4096, grass: 32000, grassR: 48, trees: 230, leaves: 25, flora: 1, motes: 360, dpr: 2, floor: 1.5, detail: 1.15, bloom: true, rivals: 20 };
+const Q = low ? { shadow: 1024, grass: 11000, grassR: 34, trees: 150, leaves: 15, flora: .55, motes: 160, dpr: 2, floor: 1.5, detail: .85, bloom: false, rivals: 18 } : { shadow: 4096, grass: 32000, grassR: 48, trees: 230, leaves: 25, flora: 1, motes: 360, dpr: 2, floor: 1.5, detail: 1.15, bloom: true, rivals: 32 };
 // Monitors and TVs show far more of the valley, so fill the extra room: thicker, deeper grass, more plants, longer views, finer dragons.
 if (!low && Math.max(screen.width, innerWidth) >= 1900) Object.assign(Q, { grass: 58000, grassR: 64, trees: 270, flora: 1.3, motes: 520, detail: 1.3, reach: 1.5 });
 
@@ -24,8 +24,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 // Computers start at 1.5x or more, which smooths edges on ordinary monitors.
 // Very large screens are capped by total pixels (4K and a little over, or 5K on Detailed), never below the screen's own on a 4K panel.
 const full = () => { const want = Math.max(low ? 1 : 1.5, Math.min(devicePixelRatio || 1, Q.dpr)), most = S.quality === 'high' ? 15e6 : 9.5e6; return Math.min(want, Math.max(1, Math.sqrt(most / (innerWidth * innerHeight)))); }; let mapK = 1, ratio = full(), ease = 0, shadowEvery = 1, tick = 0;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .3, 1400), den = new THREE.Scene(), denCam = new THREE.PerspectiveCamera(34, 1, .1, 300);
-let world, fx, denFx, composer, renderPass, bloom, now = 0, mode = 'title', P = null, rivals = [], battle = null, intent = null, goal = null, chase = null, grace = 6, usedYaw = 0, hintT = 0;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .3, 2200), den = new THREE.Scene(), denCam = new THREE.PerspectiveCamera(34, 1, .1, 300);
+let world, fx, denFx, composer, renderPass, bloom, now = 0, mode = 'title', P = null, rivals = [], battle = null, M = null, minis = false, mintent = null, intent = null, goal = null, chase = null, grace = 6, usedYaw = 0, hintT = 0;
 const view = { yaw: 0, pitch: .2, dist: 11, look: V(), pos: V(), w: 1, h: 1 }, keys = new Set(), stick = { x: 0, y: 0 };
 
 function resize() {
@@ -33,13 +33,13 @@ function resize() {
   view.u = clamp(Math.min(view.w / 1600, view.h / 900), 1, 2.6); document.documentElement.style.setProperty('--u', view.u.toFixed(3));   // controls grow with the screen
   mapK = Math.ceil(clamp(view.u * (devicePixelRatio || 1), 1, 4)); $('map').width = $('map').height = 150 * mapK;
   // ultrawide: ease the lens in so the sides do not stretch
-  cam.aspect = view.w / view.h; cam.fov = view.w < view.h ? 68 : clamp(2 * Math.atan(Math.tan(.89) / cam.aspect) * 180 / Math.PI, 42, 56); cam.updateProjectionMatrix(); const px = view.h * ratio / (2 * Math.tan(cam.fov * Math.PI / 360)); if (world) world.uPx.value = px; if (fx) fx.mat.uniforms.uPx.value = px; if (denFx) denFx.mat.uniforms.uPx.value = view.h * ratio / .6; denLayout();
+  cam.aspect = view.w / view.h; cam.fov = view.w < view.h ? 68 : clamp(2 * Math.atan(Math.tan(.89) / cam.aspect) * 180 / Math.PI, 42, 56); view.fov = cam.fov; view.lens = 0; cam.updateProjectionMatrix(); const px = view.h * ratio / (2 * Math.tan(cam.fov * Math.PI / 360)); if (world) world.uPx.value = px; if (fx) fx.mat.uniforms.uPx.value = px; if (denFx) denFx.mat.uniforms.uPx.value = view.h * ratio / .6; denLayout();
 }
 
 // ---------- dragons in the valley ----------
 class Beast {
-  constructor(data, x, z, yaw = 0, armed = false) { this.data = data; this.armed = armed; this.pos = V(x, height(x, z), z); this.yaw = yaw; this.v = 0; this.air = 0; this.f = null; this.wait = Math.random() * 4; this.goal = null; this.busy = 0; this.fly = false; this.vy = 0; this.body(); }
-  body() { this.dragon?.dispose(); this.dragon = new Dragon(this.data.type, stageOf(this.data), { detail: Q.detail }); if (this.armed) this.dragon.addMinigun(); scene.add(this.dragon.group); this.stage = stageOf(this.data); this.sync(0); }
+  constructor(data, x, z, yaw = 0, armed = false, size = 1) { this.data = data; this.armed = armed; this.size = size; this.gun = { heat: 0, jam: false, next: 0, on: false, aim: V() }; this.titan = null; this.titanAt = 0; this.railAt = 0; this.pos = V(x, height(x, z), z); this.yaw = yaw; this.v = 0; this.air = 0; this.f = null; this.wait = Math.random() * 4; this.goal = null; this.busy = 0; this.fly = false; this.vy = 0; this.body(); }
+  body() { this.dragon?.dispose(); this.dragon = new Dragon(this.data.type, stageOf(this.data), { detail: Q.detail * (this.armed ? 1 : .85) }); if (this.armed) this.dragon.addMinigun(); const z = this.size; if (z !== 1) { this.dragon.group.scale.setScalar(z); this.dragon.height *= z; this.dragon.radius *= z; } scene.add(this.dragon.group); this.stage = stageOf(this.data); this.sync(0); }
   get r() { return this.dragon.radius; }
   center = () => V(this.pos.x, this.pos.y + this.dragon.height * .52, this.pos.z);
   mouth = () => this.dragon.mouthPos();
@@ -67,30 +67,34 @@ const wildName = t => TYPE[t].name;
 function clearSpot(x, z) { return height(x, z) > .6 && height(x, z) < 34 && steep(x, z) < .55 && Math.hypot(x, z) < EDGE - 14; }
 function spawn(near) {
   const r = St.rivalFor(S); let x, z, n = 0; if (near) r.level = Math.max(1, Math.min(r.level, St.active(S).level));
-  do { if (near) { const a = P.yaw + (Math.random() - .5) * 1.1, d = 27 + Math.random() * 9; x = P.pos.x + Math.sin(a) * d; z = P.pos.z + Math.cos(a) * d; } else { const a = Math.random() * 6.283, d = Math.random() ** .75 * (EDGE - 20); x = Math.cos(a) * d; z = Math.sin(a) * d; } }
-  while (n++ < 80 && !(clearSpot(x, z) && (near || !P || Math.hypot(x - P.pos.x, z - P.pos.z) > 55) && rivals.every(q => Math.hypot(q.pos.x - x, q.pos.z - z) > 26)));
+  do { if (near) { const a = P.yaw + (Math.random() - .5) * (near === 2 ? 5 : 1.1), d = near === 2 ? 44 + Math.random() * 22 : 27 + Math.random() * 9; x = P.pos.x + Math.sin(a) * d; z = P.pos.z + Math.cos(a) * d; } else { const a = Math.random() * 6.283, d = 58 + Math.random() ** .8 * 230; x = (P?.pos.x ?? 0) + Math.cos(a) * d; z = (P?.pos.z ?? 0) + Math.sin(a) * d; } }
+  while (n++ < 80 && !(clearSpot(x, z) && (near || !P || Math.hypot(x - P.pos.x, z - P.pos.z) > 55) && rivals.every(q => Math.hypot(q.pos.x - x, q.pos.z - z) > 22)));
   if (!clearSpot(x, z)) { if (near) return spawn(false); x = 20; z = 30; }
   const b = new Beast({ ...r, name: wildName(r.type) }, x, z, Math.random() * 6.28); b.home = V(x, 0, z); b.bold = !near && Math.random() < 3 / Q.rivals; b.tagEl = ui.tag(b); rivals.push(b); return b;
 }
-function setPlayer(d, x = P?.pos.x ?? -8, z = P?.pos.z ?? -22, yaw = P?.yaw ?? Math.PI) { P?.gone(); P = new Beast(d, x, z, yaw, true); wingsUi(); ui.moveButtons(d.type, press); document.body.classList.toggle('godly', isGod(d)); }
+function setPlayer(d, x = P?.pos.x ?? -8, z = P?.pos.z ?? -22, yaw = P?.yaw ?? Math.PI) { P?.gone(); M?.gone(); mintent = null; P = new Beast(d, x, z, yaw, true); M = new Beast(d, x - Math.cos(yaw) * (P.r + 3), z + Math.sin(yaw) * (P.r + 3), yaw, true, MINI); control(minis, true); wingsUi(); ui.moveButtons(d.type, press); document.body.classList.toggle('godly', isGod(d)); }
 /** Rivals are matched to the dragon you bring, so switching dragons brings a new set. */
 async function repopulate() { for (const r of rivals) r.gone(); rivals = []; chase = intent = null; spawn(true); while (rivals.length < Q.rivals) { await nap(30); if (!P) return; spawn(false); } }
 
 // ---------- battle ----------
 function begin(r) {
-  if (battle || rail || mode !== 'play') return; battle = { r, act: null, next: now + 1.3, start: now, over: false }; P.f = K.fighter(P.data); r.f = K.fighter(r.data); chase = null; goal = null; snd.play('battle'); r.dragon.play('roar', 1.1); snd.sfx('roar', 1.1 / Math.sqrt(r.dragon.scale)); $('foe').hidden = false; $('flee').hidden = false; document.body.classList.add('fighting'); hint(isGod(P.data) ? 'Every move does infinite damage.' : 'Use your four attacks. Guard when the red warning appears.', 5); view.orbit = 0;
+  if (battle || rail || mode !== 'play') return; battle = { r, act: null, next: now + 1.3, start: now, over: false }; P.f = K.fighter(P.data); if (M) M.f = miniFighter(); if (mintent) mintent.r = r; r.f = K.fighter(r.data); chase = null; goal = null; snd.play('battle'); r.dragon.play('roar', 1.1); snd.sfx('roar', 1.1 / Math.sqrt(r.dragon.scale)); $('foe').hidden = false; $('flee').hidden = false; document.body.classList.add('fighting'); hint(isGod(P.data) ? 'Every move does infinite damage.' : 'Use your four attacks. Guard when the red warning appears.', 5); view.orbit = 0;
 }
-function endBattle() { const r = battle?.r; if (r) r.fly = false; battle = null; intent = null; grace = 7; if (P) P.f = null; if (r) r.f = null; $('foe').hidden = true; $('flee').hidden = true; $('warn').hidden = true; document.body.classList.remove('fighting'); snd.play('explore'); }
+function endBattle() { const r = battle?.r; if (r) r.fly = false; battle = null; intent = null; grace = 7; if (P) P.f = null; if (M) M.f = null; mintent = null; if (r) r.f = null; $('foe').hidden = true; $('flee').hidden = true; $('warn').hidden = true; document.body.classList.remove('fighting'); snd.play('explore'); }
 function flee(msg = 'You slipped away. The rival has recovered.') { if (!battle || battle.over) return; const r = battle.r; r.goal = r.home.clone(); r.bold = false; endBattle(); hint(msg, 4); }
 
 /** Attack buttons: run to the target if needed, then strike. */
 function press(key) {
   if (mode !== 'play' || battle?.over) return; if (key === 'rail') return fireRail(); if (rail) return hint('The railgun is still feeding.', 2); const mv = movesOf(P.data.type).find(m => m.key === key);
+  if (minis && M && (key !== 'guard' || isGod(P.data) || battle)) {      // the same buttons, used by the mini dragon
+    if (key === 'guard' && !isGod(P.data)) { if (K.ready(M.f, 'guard', now)) { guard(M); guard(P, true); } return; }
+    const r = battle?.r || chase || [...rivals].filter(q => !q.dying).sort((a, b) => dist(a, P) - dist(b, P))[0]; if (!r) return hint('No rivals nearby yet. Give them a moment.', 3); mintent = { key, r, mv }; if (!battle) { chase = r; intent = goal = null; } return;
+  }
   if (battle) { if (key === 'guard' && !isGod(P.data)) { if (K.ready(P.f, 'guard', now)) guard(P); return; } intent = { key, r: battle.r, mv }; goal = null; return; }
   if (key === 'guard' && !isGod(P.data)) { P.guardT = now + 1.2; fx.shield(P.center, 0xbfe8ff, TYPE[P.data.type].look.glow, P.dragon.height * .8, 1.2); snd.sfx('guard'); return; }
   const r = chase || [...rivals].filter(q => !q.dying).sort((a, b) => dist(a, P) - dist(b, P))[0]; if (!r) return hint('No rivals nearby yet. Give them a moment.', 3); intent = { key, r, mv }; chase = r; goal = null; if (dist(r, P) > 26) hint(`Running to ${r.data.name} for ${mv.name}.`, 3);
 }
-function guard(b) { K.use(b.f, 'guard', now); b.guardT = now + 1.7; const L = TYPE[b.data.type].look; fx.shield(b.center, 0xd0f0ff, L.glow, b.dragon.height * .78); snd.sfx('guard'); }
+function guard(b, free) { if (!free) K.use(b.f, 'guard', now); b.guardT = now + 1.7; const L = TYPE[b.data.type].look; fx.shield(b.center, 0xd0f0ff, L.glow, b.dragon.height * .78); snd.sfx('guard'); }
 
 function strike(a, d, key) {
   const t = TYPE[a.data.type], L = t.look, special = key === 'special', god = isGod(a.data); K.use(a.f, key, now); a.busy = now + (key === 'claw' ? .6 : special ? 1.25 : .85);
@@ -112,7 +116,7 @@ function finish(loser) {
   const w = St.win(S, loser.data); St.save(S);
   setTimeout(() => { snd.sfx('win'); if (w.evolved) { fx.nova(P.center, TYPE[P.data.type].look.tip, 0xffffff, 12); P.body(); P.dragon.play('roar', 1.4); snd.sfx('roar', .9); } else fx.heal(P.center(), 50); ui.gems(S.crystals); const g = isGod(w.dragon); for (const r of rivals) if (r !== loser && !r.dying) { r.data.level++; r.tagEl.lastChild.textContent = r.data.level; }
     const up = (a, b) => g ? ['∞', 'as always'] : [`${fmt(a)} to ${fmt(b)}`]; const eggs = true;
-    ui.result(w.evolved ? `${w.dragon.name} is now ${stageOf(w.dragon) === 1 ? 'a Guardian' : 'an Ancient'}` : `${w.dragon.name} reached level ${w.dragon.level}`, [w.evolved ? `Level ${w.dragon.level}. Bigger, stronger, and it shows.` : `You beat ${loser.data.name}. The other rivals grew stronger too.`], [['Health', ...up(w.before.hp, w.after.hp)], ['Power', ...up(w.before.power, w.after.power)], ['Diamonds', '+' + fmt(w.crystals), `(${S.crystals.toLocaleString('en')} in all)`]], [['Keep exploring', () => { endBattle(); if (P.stage !== stageOf(P.data)) P.body(); }], ...(eggs ? [['Look at eggs', () => { endBattle(); shop(); }, true]] : [])]); }, 1500);
+    ui.result(w.evolved ? `${w.dragon.name} is now ${stageOf(w.dragon) === 1 ? 'a Guardian' : 'an Ancient'}` : `${w.dragon.name} reached level ${w.dragon.level}`, [w.evolved ? `Level ${w.dragon.level}. Bigger, stronger, and it shows.` : `You beat ${loser.data.name}. The other rivals grew stronger too.`], [['Health', ...up(w.before.hp, w.after.hp)], ['Power', ...up(w.before.power, w.after.power)], ['Diamonds', '+' + fmt(w.crystals), `(${S.crystals.toLocaleString('en')} in all)`]], [['Keep exploring', () => { endBattle(); if (P.stage !== stageOf(P.data)) P.body(); }], ...(eggs ? [['Look at eggs', () => { endBattle(); shop(); }, true]] : [])]); }, wideT > now || titans() ? 4600 : 1500);   // let the cloud be seen first
 }
 
 function battleStep(dt) {
@@ -148,6 +152,29 @@ function takeOff() { if (P.fly || P.dying || mode !== 'play') return; P.fly = tr
 function land_() { if (!P?.fly) return; if (Math.hypot(P.pos.x, P.pos.z) > EDGE - 3 && (P.floor(), !P.onIsle)) { hint('Too rough to land here. Fly back over the valley.', 3); return; } P.fly = false; wingsUi(); }
 function wingsUi() { const f = !!P?.fly; document.body.classList.toggle('airborne', f); $('fly').ariaPressed = f; $('fly').querySelector('span').textContent = f ? 'Land' : 'Fly'; }
 
+// ---------- the mini dragon ----------
+// A half-size copy of the player's dragon that follows it. It shares the player's health, shield and level but has its own cooldowns, and cannot be hurt.
+const MINI = .5;
+function miniFighter() { const f = K.fighter(P.data), own = P.f, share = {}; for (const k of ['hp', 'shield', 'guardUntil', 'st']) share[k] = { get: () => own[k], set: v => { own[k] = v; } }; return Object.defineProperties(f, share); }
+/** Choose who the attack buttons, nukes, Titan Cannon and railgun belong to. */
+function control(on, quiet) { minis = on; const b = $('mini'); b.ariaPressed = on; document.body.classList.toggle('minis', on); if (!quiet) { snd.sfx('ui'); hint(on ? `Your attack buttons now control Mini ${P.data.name}.` : `Your attack buttons control ${P.data.name} again.`, 3); if (on) M.dragon.play('roar', 1); } }
+function miniStep(dt) {
+  if (M.stage !== P.stage) M.body(); const foe = battle && !battle.over ? battle.r : null, top = 12 + P.dragon.scale * 9, dy = P.pos.y - M.pos.y; let speed = 0; M.turn = 0;
+  M.fly = P.fly || dy > 5 || now < (M.hop || 0); M.vy += (clamp((P.pos.y + (P.fly ? 1 : now < (M.hop || 0) ? 14 : 2) - M.pos.y) * 2, -24, 26) - M.vy) * Math.min(1, dt * 6);
+  if (mintent && (mintent.r.dying || !rivals.includes(mintent.r))) mintent = null;
+  if (rail?.by === M || P.dying || (P.f && K.on(P.f, 'stun', now))) M.v *= .8;
+  else if (mintent) { const { r, key, mv } = mintent, d = dist(M, r), e = M.face(r.pos.x, r.pos.z, dt, 10); if (d > M.r + r.r + mv.range) speed = now < M.busy ? 0 : top * 1.1; else { if (!battle) begin(r); if (battle && !battle.over && now > M.busy && e < .6 && K.ready(M.f, key, now)) { mintent = null; strike(M, r, key); } } }
+  else {
+    const c = Math.cos(P.yaw), s = Math.sin(P.yaw), o = P.r + 2.6 + M.r, x = P.pos.x + c * o - s * o * .35, z = P.pos.z - s * o - c * o * .35, d = Math.hypot(x - M.pos.x, z - M.pos.z);
+    if (d > 60 || (Math.abs(dy) > 45)) { M.pos.set(x, Math.max(P.pos.y, height(x, z)), z); M.yaw = P.yaw; }
+    else if (d > (M.going ? 1.2 : 3)) { M.going = true; if (now > M.busy) { M.face(x, z, dt, 8); speed = Math.min(top * 1.9, 2 + d * 2.4); } if (M.stuck && d > 10) M.hop = now + 1.6; }
+    else { M.going = false; const t = foe || null; t ? M.face(t.pos.x, t.pos.z, dt, 5) : M.face(M.pos.x + s, M.pos.z + c, dt, 3); }
+  }
+  M.stuck = false; M.move(speed, dt); const g = dist(M, P), m = (M.r + P.r) * .85; if (g < m && g > .01) { M.pos.x += (M.pos.x - P.pos.x) * (m - g) / g; M.pos.z += (M.pos.z - P.pos.z) * (m - g) / g; }
+  if (foe) { const g = dist(M, foe), m = (M.r + foe.r) * .8; if (g < m && g > .01) { M.pos.x += (M.pos.x - foe.pos.x) * (m - g) / g; M.pos.z += (M.pos.z - foe.pos.z) * (m - g) / g; } }
+  M.sync(dt); M.dragon.update(dt, { speed: Math.abs(M.v) * 1.6, turn: M.turn, battle: !!battle, guard: M.guardT > now, dead: false, air: M.air > .1 ? M.air : 0, climb: M.climb });
+}
+
 // ---------- treasure ----------
 const chests = []; let chestAt = [];
 function addChest(golden) {
@@ -165,56 +192,80 @@ function treasure(dt) {
 
 // ---------- the minigun on your dragon's back ----------
 // Hold to fire. It picks its own target, and shooting a wild dragon starts the fight.
-const gun = { heat: 0, jam: false, next: 0, sum: 0, popAt: 0, on: false, aim: V() };
-function gunStep(dt) {
-  const down = P.dying || battle?.over || (P.f && K.on(P.f, 'stun', now)), want = keys.has('g') && !down, near = battle?.r || (rail ? null : [chase, ...[...rivals].sort((a, b) => dist(a, P) - dist(b, P))].find(r => r && !r.dying && r.pos.distanceTo(P.pos) < 52));
-  const fire = want && !gun.jam; if (fire && !gun.on) { snd.sfx('spin'); gun.next = now + .22; } gun.on = fire;
-  gun.heat = clamp(gun.heat + (fire ? dt / K.GUN.hot : -dt / K.GUN.cool), 0, 1); if (gun.heat >= 1 && !gun.jam) { gun.jam = true; snd.sfx('hot'); hint('The minigun overheated. Give it a moment.', 2.5); } if (gun.jam && gun.heat <= .02) gun.jam = false; if (gun.jam && Math.random() < dt * 20) fx.emit(P.dragon.muzzle.getWorldPosition(V()), 1, { c: 0x9aa0a0, speed: 1, size: .9, life: 1, grav: -2 });
-  const m = P.dragon.muzzle.getWorldPosition(V()); if (near) gun.aim.copy(near.center()); else { const d = V(Math.sin(P.yaw), P.fly ? -.28 : -.03, Math.cos(P.yaw)); gun.aim.copy(m); for (let i = 0; i < 60; i++) { gun.aim.addScaledVector(d, 2); if (gun.aim.y < Math.max(0, height(gun.aim.x, gun.aim.z))) break; } }
-  P.dragon.aimGun(dt, near || fire ? gun.aim : null, fire, gun.heat);
-  while (fire && now >= gun.next) {
-    gun.next = Math.max(gun.next, now - .1) + 1 / K.GUN.rate; const w = near ? near.r * .3 : 1.1, to = gun.aim.clone().add(V((Math.random() - .5) * w, (Math.random() - .5) * w, (Math.random() - .5) * w)); snd.sfx('gun'); 
-    fx.emit(P.dragon.turret.getWorldPosition(V()), 1, { c: 0xffc040, speed: 4, dir: V(Math.cos(P.yaw), 1, -Math.sin(P.yaw)), spread: .3, size: .22, life: .6, grav: 14 });   // spent brass
-    fx.shell(m, to, () => { snd.sfx('nuke'); blast(to, near); if (!near || rail || near.dying || !rivals.includes(near) || mode !== 'play') return; if (!battle) begin(near); if (battle?.r !== near || battle.over) return; const r = K.shoot(P.f, near.f, now); near.dragon.flash = Math.max(near.dragon.flash, .16); gun.sum += r.dmg; if (r.ko || r.revived || now > gun.popAt) { gun.popAt = now + .32; ui.pop(near.center().add(V(0, near.dragon.height * .3, 0)), gun.sum === Infinity ? '∞' : fmt(Math.max(1, Math.round(gun.sum))), gun.sum === Infinity ? 'inf' : ''); gun.sum = 0; } after(near, r); });
+const target = far => battle?.r || (rail ? null : [chase, ...[...rivals].sort((a, b) => dist(a, P) - dist(b, P))].find(r => r && !r.dying && r.pos.distanceTo(P.pos) < far));
+function gunStep(B, dt) {
+  const gun = B.gun, mine = B === (minis ? M : P), down = P.dying || battle?.over || (P.f && K.on(P.f, 'stun', now)), want = mine && keys.has('g') && !down, near = target(52);
+  const fire = want && !gun.jam; if (fire && !gun.on) { snd.sfx('spin'); gun.next = Math.max(gun.next, now + .22); } gun.on = fire;
+  gun.heat = clamp(gun.heat + (fire ? dt / K.GUN.hot : -dt / K.GUN.cool), 0, 1); if (gun.heat >= 1 && !gun.jam) { gun.jam = true; snd.sfx('hot'); hint('The minigun overheated. Give it a moment.', 2.5); } if (gun.jam && gun.heat <= .02) gun.jam = false; if (gun.jam && Math.random() < dt * 20) fx.emit(B.dragon.muzzle.getWorldPosition(V()), 1, { c: 0x9aa0a0, speed: 1, size: .9, life: 1, grav: -2 });
+  const m = B.dragon.muzzle.getWorldPosition(V()); if (near) gun.aim.copy(near.center()); else { const d = V(Math.sin(B.yaw), B.fly ? -.28 : -.03, Math.cos(B.yaw)); gun.aim.copy(m); for (let i = 0; i < 60; i++) { gun.aim.addScaledVector(d, 2); if (gun.aim.y < Math.max(0, height(gun.aim.x, gun.aim.z))) break; } }
+  titanStep(B, dt, mine && !down); const T = B.titan; B.dragon.aimGun(dt, T ? T.at : near || fire ? gun.aim : null, fire, gun.heat, T ? Math.min(1, T.t / TI.slug) : 0, T ? Math.max(0, 1 - Math.abs(T.t - TI.slug - .05) * 5) + (T.t > TI.beam && T.t < TI.end ? .5 : 0) : 0);
+  // both guns share one rhythm, so switching dragons cannot double the flashes
+  if (fire && now >= Math.max(gun.next, nukeAt)) {
+    gun.next = nukeAt = now + 1 / K.GUN.rate; const w = near ? near.r * .3 : 1.1, to = gun.aim.clone().add(V((Math.random() - .5) * w, (Math.random() - .5) * w, (Math.random() - .5) * w)); snd.sfx('gun');
+    fx.emit(B.dragon.turret.getWorldPosition(V()), 1, { c: 0xffc040, speed: 4, dir: V(Math.cos(B.yaw), 1, -Math.sin(B.yaw)), spread: .3, size: .22, life: .6, grav: 14 });   // spent brass
+    fx.shell(m, to, () => { snd.sfx('nuke'); blast(to, near); wideT = now + 5.5; gunHit(near, K.GUN.mult); });
   }
-  const b = $('gun'); b.lastChild.style.transform = `scaleY(${gun.heat.toFixed(3)})`; b.classList.toggle('on', fire); b.classList.toggle('jam', gun.jam);
+  if (mine) { const b = $('gun'); b.lastChild.style.transform = `scaleY(${gun.heat.toFixed(3)})`; b.classList.toggle('on', fire); b.classList.toggle('jam', gun.jam); }
+}
+let nukeAt = 0;
+
+/** Damage from either back-mounted gun. The first hit on a wild dragon starts the fight. */
+function gunHit(near, mult) {
+  if (!near || rail || near.dying || !rivals.includes(near) || mode !== 'play') return; if (!battle) begin(near); if (battle?.r !== near || battle.over) return;
+  const r = K.shoot(P.f, near.f, now, undefined, mult), inf = r.dmg === Infinity; near.dragon.flash = Math.max(near.dragon.flash, .3); ui.pop(near.center().add(V((Math.random() - .5) * 2, near.dragon.height * .3, 0)), inf ? '∞' : fmt(Math.max(1, Math.round(r.dmg))), inf ? 'inf' : mult > 4 ? 'crit' : ''); after(near, r);
 }
 
-/** The Divine dragon's blasts are infinite for every rival caught in them, not only the one it aimed at. */
-function blast(p, aimed) {
-  if (!isGod(P.data) || rail || mode !== 'play') return; let n = 0;
-  for (const r of [...rivals]) { if (r === aimed || r === battle?.r || r.dying || r.center().distanceTo(p) > K.GUN.blast) continue; r.dying = now; r.fly = false; n++; const w = St.win(S, r.data); ui.pop(r.center(), '∞', 'inf'); fx.burst(r.center(), TYPE[r.data.type].look.glow, 0xffffff, 1); if (chase === r) chase = null; hint(`${r.data.name} was caught in the blast: ${fmt(w.crystals)} diamonds.`, 3); }
-  if (n) { St.save(S); ui.gems(S.crystals); }
+// The Titan Cannon: charge, one giant bullet, then a plasma beam across the valley. It finishes its shot even if the bullet already won.
+const TI = { slug: .9, beam: 1.7, end: 4.3 }, titans = () => P?.titan || M?.titan; let wideT = 0;
+function titanStep(B, dt, can) {
+  const b = $('titan'); if (B.titan && (P.dying || rail)) B.titan = null;
+  if (!B.titan && can && keys.has('h') && !rail && now >= B.titanAt) { const r = target(K.TITAN.reach); B.titan = { t: 0, r, at: V(), dir: V(), n: 0 }; B.titanAt = now + K.TITAN.cd; B.titan.at.copy(r ? r.center() : B.center().add(V(Math.sin(B.yaw) * 70, B.fly ? -14 : 1, Math.cos(B.yaw) * 70))); snd.sfx('railcharge'); }
+  if (B === (minis ? M : P)) { b.lastChild.style.transform = `scaleY(${clamp((B.titanAt - now) / K.TITAN.cd, 0, 1).toFixed(3)})`; b.classList.toggle('on', !!B.titan); } if (!B.titan) return;
+  const T = B.titan, t0 = T.t, hit = t => t0 < t && T.t >= t, m = () => B.dragon.titanMuzzle.getWorldPosition(V()); T.t += dt; if (T.r && !T.r.dying && rivals.includes(T.r)) T.at.copy(T.r.center());
+  T.dir.copy(T.at).sub(m()).normalize(); if (!B.fly && T.dir.y < -.03 && T.at.y > B.pos.y - 3) { T.dir.y = -.03; T.dir.normalize(); }
+  if (T.t < TI.slug) fx.emit(m(), 2, { c: 0xffffff, c2: 0x40a8ff, speed: 3, size: .7, life: .3 });
+  if (hit(TI.slug)) { snd.sfx('railfire'); fx.slug(m(), T.at.clone(), () => { snd.sfx('boom'); gunHit(T.r, K.TITAN.bullet); }); }
+  if (hit(TI.beam)) { snd.sfx('railfire'); snd.sfx('nuke'); fx.titanBeam(m, () => T.dir, TI.end - TI.beam); }
+  for (let i = T.n; i < K.TITAN.ticks && T.t > TI.beam + .3 + i * .36; i++) { T.n++; gunHit(T.r, K.TITAN.beam); const o = m(), q = V(); sweep(r => { q.copy(r.center()).sub(o); const l = q.dot(T.dir); return l > 0 && l < 300 && q.addScaledVector(T.dir, -l).length() < 14; }, T.r); }
+  if (T.t >= TI.end) B.titan = null;
+}
+
+/** The Divine dragon's guns are infinite for every rival caught in them, not only the one it aimed at. */
+const blast = (p, aimed) => sweep(r => r.center().distanceTo(p) < K.GUN.blast, aimed);
+function sweep(caught, aimed) {
+  if (!isGod(P.data) || rail || mode !== 'play') return; let n = 0, got = 0;
+  for (const r of [...rivals]) { if (r === aimed || r === battle?.r || r.dying || !caught(r)) continue; r.dying = now; r.fly = false; n++; const w = St.win(S, r.data); ui.pop(r.center(), '∞', 'inf'); fx.burst(r.center(), TYPE[r.data.type].look.glow, 0xffffff, 1); if (chase === r) chase = null; got += w.crystals; }
+  if (n) { hint(`The blast caught ${n} more ${n === 1 ? 'dragon' : 'dragons'}: ${fmt(got)} diamonds.`, 5); St.save(S); ui.gems(S.crystals); }
 }
 
 // ---------- the orbital railgun ----------
 // Charge, fire from the mouth, then a black hole pulls in the whole valley except the player's dragon, collapses, and life grows back.
-let rail = null, railAt = 0; const RAIL = { fire: 1.5, open: 2, shut: 8, still: 11, done: 16 };
+let rail = null; const RAIL = { fire: 1.5, open: 2, shut: 8, still: 11, done: 16 };
 function fireRail() {
-  if (rail || !isGod(P.data)) return; if (now < railAt) return hint(`The railgun is recharging: ${Math.ceil(railAt - now)} seconds.`, 2);
-  const foe = battle?.r || (chase && !chase.dying ? chase : null); if (foe) P.yaw = Math.atan2(foe.pos.x - P.pos.x, foe.pos.z - P.pos.z); if (battle) endBattle();
-  const s = Math.sin(P.yaw), c = Math.cos(P.yaw); let top = P.pos.y; for (let d = 10; d <= 62; d += 4) top = Math.max(top, height(P.pos.x + s * d, P.pos.z + c * d));
-  rail = { t: 0, at: V(P.pos.x + s * 58, top + 17, P.pos.z + c * 58), got: 0, gems: 0, from: P.data.level, taken: [] }; intent = goal = chase = null; spawnAt = Infinity; view.yaw = P.yaw; usedYaw = now;
-  P.dragon.play('special', 3); P.dragon.gunOn = 1; snd.sfx('railcharge'); hint('Orbital Railgun charging.', 2);
+  if (rail || !isGod(P.data)) return; const B = minis && M ? M : P; if (now < B.railAt) return hint(`The railgun is recharging: ${Math.ceil(B.railAt - now)} seconds.`, 2);
+  const foe = battle?.r || (chase && !chase.dying ? chase : null); if (foe) B.yaw = Math.atan2(foe.pos.x - B.pos.x, foe.pos.z - B.pos.z); if (battle) endBattle();
+  const s = Math.sin(B.yaw), c = Math.cos(B.yaw); let top = B.pos.y; for (let d = 10; d <= 62; d += 4) top = Math.max(top, height(B.pos.x + s * d, B.pos.z + c * d));
+  rail = { t: 0, by: B, at: V(B.pos.x + s * 58, top + 17, B.pos.z + c * 58), got: 0, gems: 0, from: P.data.level, taken: [] }; intent = goal = chase = null; spawnAt = Infinity; view.yaw = B.yaw; usedYaw = now;
+  B.dragon.play('special', 3); B.dragon.gunOn = 1; snd.sfx('railcharge'); hint('Orbital Railgun charging.', 2);
 }
 function railStep(dt) {
-  if (!rail) return; const R = rail, t0 = R.t; R.t += dt; const hit = t => t0 < t && R.t >= t, m = P.mouth();
-  if (R.t < RAIL.open + .6) { P.v *= .8; P.dragon.lookP = clamp(Math.atan2(m.y - R.at.y, 50) * 1.4, -.8, .5); } else P.dragon.lookP *= .95;
+  if (!rail) return; const R = rail, B = R.by, t0 = R.t; R.t += dt; const hit = t => t0 < t && R.t >= t, m = B.mouth();
+  if (R.t < RAIL.open + .6) { B.v *= .8; B.dragon.lookP = clamp(Math.atan2(m.y - R.at.y, 50) * 1.4, -.8, .5); } else B.dragon.lookP *= .95;
   if (R.t < RAIL.fire) for (let i = 0; i < 4; i++) { const v = V(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); fx.emit(m.clone().addScaledVector(v, 5), 1, { c: 0x70e0ff, c2: 0xffe0a0, speed: 13, dir: v.negate(), spread: .02, size: .5, life: .36, drag: 0 }); }
-  if (hit(RAIL.fire)) { snd.sfx('railfire'); fx.beam(P.mouth, () => R.at, { a: 0xffffff, b: 0x48c8ff, w: .8, dur: 1.1 }); fx.burst(m, 0xc0f4ff, 0x48a8ff, 1.6); fx.shake = .6; P.v = -7; }
+  if (hit(RAIL.fire)) { snd.sfx('railfire'); fx.beam(B.mouth, () => R.at, { a: 0xffffff, b: 0x48c8ff, w: .8, dur: 1.1 }); fx.burst(m, 0xc0f4ff, 0x48a8ff, 1.6); fx.shake = .6; B.v = -7; }
   if (hit(RAIL.open)) { snd.sfx('suck'); fx.nova(() => R.at, 0x9fe8ff, 0x5040ff, 9); fx.maw(R.at, 5.5, RAIL.shut - RAIL.open, () => cam.position); hole.value.set(R.at.x, R.at.y, R.at.z, .001); hint('Everything goes in. Except you.', 4); }
   if (R.t > RAIL.open && R.t < RAIL.shut) {
-    hole.value.w = R.t - RAIL.open; fx.shake = Math.max(fx.shake, .1 + .1 * hole.value.w / 6); if (R.t > RAIL.open + 1.4) P.dragon.gunOn = .35;
+    hole.value.w = R.t - RAIL.open; fx.shake = Math.max(fx.shake, .1 + .1 * hole.value.w / 6); if (R.t > RAIL.open + 1.4) B.dragon.gunOn = .35;
     for (const r of [...rivals]) { r.taken ??= r.pos.clone().add(V(0, r.dragon.height * .4, 0)); const o = r.taken, e = pull(o.x, o.y, o.z), g = r.dragon.group; r.dying = r.dying || now; r.fly = false; fall(o.x, o.y, o.z, e, g.position); g.position.y -= r.dragon.height * .4 * (1 - e); g.scale.setScalar(Math.max(1e-3, 1 - e)); g.rotation.set(e * 5, r.yaw + e * 7, e * 3); r.pos.x = g.position.x; r.pos.z = g.position.z; r.dragon.group.visible = true; r.dragon.update(dt, { battle: true, air: Math.min(1, e * 6), climb: 1 }); if (e >= 1) swallow(r); }
     for (const c of [...chests]) { if (c.at) continue; c.home ??= c.pos.clone(); const o = c.home, e = pull(o.x, o.y, o.z); if (!c.isle) { fall(o.x, o.y, o.z, e, c.group.position); c.group.scale.setScalar(Math.max(1e-3, (1 - e) * 1.1)); c.group.rotation.x = e * 6; } if (e >= 1) { R.gems += St.openChest(S, c.golden); R.chests = (R.chests || 0) + 1; c.group.removeFromParent(); chests.splice(chests.indexOf(c), 1); chestAt.push([Infinity, c.golden]); } }
   }
   if (hit(RAIL.shut)) {
-    for (const r of [...rivals]) swallow(r); hole.value.w = 99; P.dragon.gunOn = 0; snd.sfx('implode'); const p = R.at; fx.beam(() => V(p.x, p.y + 320, p.z), () => V(p.x, Math.max(0, height(p.x, p.z)), p.z), { a: 0xffffff, b: 0x60b8ff, w: 3.4, dur: 1.5 });
+    for (const r of [...rivals]) swallow(r); hole.value.w = 99; B.dragon.gunOn = 0; snd.sfx('implode'); const p = R.at; fx.beam(() => V(p.x, p.y + 320, p.z), () => V(p.x, Math.max(0, height(p.x, p.z)), p.z), { a: 0xffffff, b: 0x60b8ff, w: 3.4, dur: 1.5 });
     fx.nova(() => p, 0xffffff, 0x60c0ff, 34); const gy = Math.max(0, height(p.x, p.z)) + 1.5; for (let i = 0; i < 4; i++) fx.after(i * .16, () => fx.ring(V(p.x, gy, p.z), 0xd0f4ff, 0x4880ff, 60 + i * 22, 1.5)); fx.light(p, 0xa0e0ff, 900, 1.4); fx.shake = 1.1; ui.pop(p, '∞', 'inf'); St.save(S); ui.gems(S.crystals); ui.plate('me', P.data, null, now);
   }
   if (hit(RAIL.shut + 1.6)) { snd.sfx('win'); const L = P.data.level; hint(`Swallowed ${R.got} ${R.got === 1 ? 'rival' : 'rivals'} and ${R.chests || 0} chests: ${fmt(R.gems)} diamonds.${L > R.from ? ` ${P.data.name} rose from level ${R.from} to ${L}.` : ''}`, 7); }
   if (R.t > RAIL.still) { hole.value.w = 0; grow.value = clamp((R.t - RAIL.still) / (RAIL.done - RAIL.still), 0, 1); }
-  if (R.t >= RAIL.done) { grow.value = 1; P.dragon.lookP = 0; rail = null; railAt = now + 24; spawnAt = now + .5; grace = 8; chestAt = chestAt.map(([, g], i) => [now + 1 + i * .4, g]); }
+  if (R.t >= RAIL.done) { grow.value = 1; B.dragon.lookP = 0; rail = null; B.railAt = now + 24; spawnAt = now + .5; grace = 8; chestAt = chestAt.map(([, g], i) => [now + 1 + i * .4, g]); }
 }
 function swallow(r) { const i = rivals.indexOf(r); if (i < 0) return; rivals.splice(i, 1); r.gone(); const w = St.win(S, r.data); rail.got++; rail.gems += w.crystals; fx.emit(rail.at, 26, { c: TYPE[r.data.type].look.glow, c2: 0xffffff, speed: 14, size: .9, life: .6 }); snd.sfx('boom', .5); }
 
@@ -225,14 +276,16 @@ function roam(r, dt) {
   r.move(0, dt); r.turn = 0; if ((r.wait -= dt) < 0) { const a = Math.random() * 6.28, l = 12 + Math.random() * 38, x = clamp(r.pos.x + Math.cos(a) * l, r.home.x - 60, r.home.x + 60), z = clamp(r.pos.z + Math.sin(a) * l, r.home.z - 60, r.home.z + 60); if (clearSpot(x, z)) { r.goal = V(x, 0, z); r.wait = 0; r.trot = Math.random() < .3 ? 7 : 2.5; } else r.wait = .5; if (Math.random() < .12 && d < 90) r.dragon.play('roar', 1.2); }
 }
 
-let spawnAt = 0;
+let spawnAt = 0, strayAt = 0;
 function step(dt) {
   now += dt; if (mode === 'play' || mode === 'title') {
-    if (P && mode === 'play') { playerStep(dt); gunStep(dt); } if (battle) battleStep(dt); if (!battle && grace > 0) grace -= dt;
-    railStep(dt); for (const r of [...rivals]) { if (r.taken) continue; const fight = battle?.r === r; if (r.dying) { r.move(0, dt); if (now - r.dying > 3.2) { r.sink = (r.sink || 0) + dt * 2.2; if (r.sink > 5) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt = now + 3; continue; } } } else if (!fight && P) roam(r, dt); r.sync(dt); if (r.sink) { r.dragon.group.position.y -= r.sink; fx.emit(r.center(), 1, { c: TYPE[r.data.type].look.glow, speed: 2, size: .6, life: 1.2, grav: -3, r: 2 }); }
+    if (P && mode === 'play') { playerStep(dt); miniStep(dt); gunStep(P, dt); gunStep(M, dt); } if (battle) battleStep(dt); if (!battle && grace > 0) grace -= dt;
+    railStep(dt); for (const r of [...rivals]) { if (r.taken) continue; const fight = battle?.r === r; if (r.dying) { r.move(0, dt); if (now - r.dying > 3.2) { r.sink = (r.sink || 0) + dt * 2.2; if (r.sink > 5) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt = Math.min(spawnAt > now ? spawnAt : Infinity, now + 1); continue; } } } else if (!fight && P) roam(r, dt); r.sync(dt); if (r.sink) { r.dragon.group.position.y -= r.sink; fx.emit(r.center(), 1, { c: TYPE[r.data.type].look.glow, speed: 2, size: .6, life: 1.2, grav: -3, r: 2 }); }
       const far = P ? dist(r, P) : 0; r.lag = (r.lag || 0) + dt; if (P && far < 170 && (far < 70 || (tick + r.data.level + rivals.indexOf(r)) % 3 === 0)) { const dt = r.lag; r.lag = 0; r.dragon.update(dt, { speed: Math.abs(r.v), turn: r.turn, battle: fight || r.angry, guard: r.guardT > now, dead: !!r.dying, air: r.air > .1 ? r.air : 0, climb: r.climb }); } r.dragon.group.visible = !P || dist(r, P) < 260; }
-    if (P && rivals.length < Q.rivals && !battle && now > spawnAt && spawnAt) { spawn(rivals.length < 3); spawnAt = now + 1.5; }
-    if (P) { P.sync(dt); world.trample = P.air > .3 ? .01 : 1.2 + P.dragon.scale; const t = battle?.r || chase; if (t && !t.dying) { P.dragon.lookY = clamp(wrap(Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z) - P.yaw), -.8, .8); } else P.dragon.lookY *= .95; P.dragon.update(dt, { speed: P.v, turn: P.turn, battle: !!battle, guard: P.guardT > now, dead: !!P.dying, air: P.air > .1 ? P.air : 0, climb: P.climb }); if (P.f && mode === 'play') { ui.plate('me', P.data, P.f, now); } else ui.plate('me', P.data, null, now); if (battle) ui.plate('foe', battle.r.data, battle.r.f, now); ui.cooldowns(P.data.type, P.f, now, rail ? 'rail' : intent?.key, !$('warn').hidden && !isGod(P.data), rail ? now + 24 : railAt); }
+    // the valley is large, so dragons left far behind move on and new ones appear nearer the player
+    if (P && !rail && now > strayAt) { strayAt = now + .6; const r = rivals.find(r => !r.dying && r !== battle?.r && r !== chase && r !== intent?.r && r !== mintent?.r && dist(r, P) > 340); if (r) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt ||= now; } }
+    if (P && rivals.length < Q.rivals && !battle && now > spawnAt && spawnAt) { spawn(rivals.filter(r => !r.dying && dist(r, P) < 75).length < 4 ? 2 : false); spawnAt = now + .5; }
+    if (P) { P.sync(dt); world.trample = P.air > .3 ? .01 : 1.2 + P.dragon.scale; const t = battle?.r || chase; if (t && !t.dying) { P.dragon.lookY = clamp(wrap(Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z) - P.yaw), -.8, .8); } else P.dragon.lookY *= .95; P.dragon.update(dt, { speed: P.v, turn: P.turn, battle: !!battle, guard: P.guardT > now, dead: !!P.dying, air: P.air > .1 ? P.air : 0, climb: P.climb }); if (P.f && mode === 'play') { ui.plate('me', P.data, P.f, now); } else ui.plate('me', P.data, null, now); if (battle) ui.plate('foe', battle.r.data, battle.r.f, now); const A = minis ? M : P; ui.cooldowns(P.data.type, A.f, now, rail ? 'rail' : (minis ? mintent : intent)?.key, !$('warn').hidden && !isGod(P.data), rail?.by === A ? now + 24 : A.railAt); }
   }
   treasure(dt); fx.update(dt); camera(dt); world.update(dt, P && mode !== 'title' ? P.pos : V(-8, 3, -30), cam.position, P ? [P.pos, ...rivals.map(r => r.pos)] : []); overlay(dt);
   if (hintT > 0 && (hintT -= dt) <= 0) $('hint').textContent = '';
@@ -243,12 +296,12 @@ function camera(dt) {
   const k = 1 - Math.exp(-dt * 5);
   if (mode === 'title' || !P) { const a = calm ? 0 : Math.sin(now * .05) * .35; view.pos.set(-10 + Math.sin(a) * 40, height(-10, 8) + 8.5, 16); view.look.set(-16, 25, -150); cam.position.copy(view.pos); cam.lookAt(view.look); return; }
   const s = P.dragon.scale, h = P.dragon.height; let tx = P.pos.x, ty = P.pos.y + h * .85, tz = P.pos.z, D = view.dist * (s > 1 ? .2 + s * .85 : .55 + s * .5) * (1 + P.air * .4) * (view.w < view.h ? 1.3 : 1), yaw = view.yaw, pitch = view.pitch;
-  if (battle) { const r = battle.r, d = dist(P, r), a = Math.atan2(r.pos.x - P.pos.x, r.pos.z - P.pos.z); view.yaw += wrap(a + 1.05 + (view.orbit || 0) - view.yaw) * (1 - Math.exp(-dt * 2)); yaw = view.yaw; tx = (P.pos.x + r.pos.x) / 2; tz = (P.pos.z + r.pos.z) / 2; ty = (P.pos.y + r.pos.y) / 2 + Math.max(h, r.dragon.height) * .5; D = (6 + d * .8 + (P.dragon.scale + r.dragon.scale) * 5.2) * (view.w < view.h ? 1.35 : 1); pitch = Math.max(.2, view.pitch); }
-  else if (rail && rail.t < RAIL.fire + .35 && !calm) { yaw = P.yaw + 2.15; pitch = .06; D = 5 + h * 1.1; tx += Math.sin(P.yaw) * h * .55; tz += Math.cos(P.yaw) * h * .55; ty = P.pos.y + h * .8; }   // swing round to see the gun
+  if (battle) { const r = battle.r, d = dist(P, r), a = Math.atan2(r.pos.x - P.pos.x, r.pos.z - P.pos.z); view.yaw += wrap(a + 1.05 - .7 * (view.wide || 0) + (view.orbit || 0) - view.yaw) * (1 - Math.exp(-dt * 2)); yaw = view.yaw; tx = (P.pos.x + r.pos.x) / 2; tz = (P.pos.z + r.pos.z) / 2; ty = (P.pos.y + r.pos.y) / 2 + Math.max(h, r.dragon.height) * .5; D = (6 + d * .8 + (P.dragon.scale + r.dragon.scale) * 5.2) * (view.w < view.h ? 1.35 : 1); pitch = Math.max(.2, view.pitch); }
+  else if (rail && rail.t < RAIL.fire + .35 && !calm) { const B = rail.by, q = B.dragon.height; yaw = B.yaw + 2.15; pitch = .06; D = 5 + q * 1.1; tx = B.pos.x + Math.sin(B.yaw) * q * .55; tz = B.pos.z + Math.cos(B.yaw) * q * .55; ty = B.pos.y + q * .8; }   // swing round to see the gun
   else if (rail && rail.t > RAIL.open && rail.t < RAIL.shut + 1) D *= 1.35;
   else if (now > usedYaw + 1.4 && P.v > 2) view.yaw += wrap(P.yaw - view.yaw) * (1 - Math.exp(-dt * 1.5));
-  const wide = fx.clouds > 0 ? 1 : 0; view.wide = (view.wide || 0) + (wide - (view.wide || 0)) * (1 - Math.exp(-dt * (wide ? 2.6 : 1.1))); D *= 1 + .5 * view.wide; ty += 6 * view.wide;   // pull back to fit a mushroom cloud
-  view.look.lerp(V(tx, ty, tz), 1 - Math.exp(-dt * 9)); const c = Math.cos(pitch), p = V(view.look.x - Math.sin(yaw) * c * D, view.look.y + Math.sin(pitch) * D, view.look.z - Math.cos(yaw) * c * D); pushOut(p, .6); p.y = Math.max(p.y, height(p.x, p.z) + 1.1, 1); view.pos.lerp(p, 1 - Math.exp(-dt * 8)); view.pos.y = Math.max(view.pos.y, height(view.pos.x, view.pos.z) + .9); cam.position.copy(view.pos); if (fx.shake > .01 && !calm) cam.position.add(V((Math.random() - .5) * fx.shake, (Math.random() - .5) * fx.shake, 0)); cam.lookAt(view.look);
+  const wide = wideT > now && !calm ? 1 : 0; view.wide = (view.wide || 0) + (wide - (view.wide || 0)) * (1 - Math.exp(-dt * (wide ? 2.6 : 1.1))); const W = view.wide * view.wide * (3 - 2 * view.wide); if (titans()?.t > TI.slug - .4 && !calm) D = Math.max(D, 46); D += (Math.max(D, 42) - D) * W; pitch += (.13 - pitch) * W; if (Math.abs(W - (view.lens || 0)) > .002) { view.lens = W; cam.fov = view.fov + (Math.max(view.fov, 76) - view.fov) * W; cam.updateProjectionMatrix(); }   // pull back, widen the lens and tilt up to take in the cloud
+  view.look.lerp(V(tx, ty, tz), 1 - Math.exp(-dt * 9)); const c = Math.cos(pitch), p = V(view.look.x - Math.sin(yaw) * c * D, view.look.y + Math.sin(pitch) * D, view.look.z - Math.cos(yaw) * c * D); pushOut(p, .6 + 6 * (view.lens || 0)); p.y = Math.max(p.y, height(p.x, p.z) + 1.1, 1); view.pos.lerp(p, 1 - Math.exp(-dt * 8)); view.pos.y = Math.max(view.pos.y, height(view.pos.x, view.pos.z) + .9); cam.position.copy(view.pos); if (fx.shake > .01 && !calm) cam.position.add(V((Math.random() - .5) * fx.shake, (Math.random() - .5) * fx.shake, 0)); cam.lookAt(view.look); if (view.lens > .002) cam.rotateX(.4 * view.lens);
 }
 
 const pv = V(); const project = p => { pv.copy(p).project(cam); return { x: (pv.x + 1) / 2 * view.w, y: (1 - pv.y) / 2 * view.h, ok: pv.z < 1 }; };
@@ -256,7 +309,7 @@ const map = $('map').getContext('2d');
 function overlay(dt) {
   ui.floatsUpdate(dt, project); const show = mode === 'play' && P;
   for (const r of rivals) { const e = r.tagEl, d = show ? dist(r, P) : 999, s = d < 95 && !battle && !r.dying ? project(r.head()) : null; e.hidden = !s?.ok; if (s?.ok) { e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%)`; e.classList.toggle('on', r === chase || r.angry === true); } }
-  if (!show) return; const c = map, R = 75, z = .62; c.setTransform(mapK, 0, 0, mapK, 0, 0); c.clearRect(0, 0, 150, 150); c.save(); c.beginPath(); c.arc(R, R, R - 1, 0, 7); c.clip(); c.fillStyle = '#0c2624cc'; c.fillRect(0, 0, 150, 150); c.translate(R, R); c.rotate(view.yaw + Math.PI); c.scale(z, z); c.translate(-P.pos.x, -P.pos.z); c.fillStyle = '#2f8f94'; c.beginPath(); c.arc(LAKE.x, LAKE.z, LAKE.r - 6, 0, 7); c.fill(); c.strokeStyle = '#f6ecd655'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, EDGE, 0, 7); c.stroke();
+  if (!show) return; const c = map, R = 75, z = .46; c.setTransform(mapK, 0, 0, mapK, 0, 0); c.clearRect(0, 0, 150, 150); c.save(); c.beginPath(); c.arc(R, R, R - 1, 0, 7); c.clip(); c.fillStyle = '#0c2624cc'; c.fillRect(0, 0, 150, 150); c.translate(R, R); c.rotate(view.yaw + Math.PI); c.scale(z, z); c.translate(-P.pos.x, -P.pos.z); c.fillStyle = '#2f8f94'; c.beginPath(); c.arc(LAKE.x, LAKE.z, LAKE.r - 6, 0, 7); c.fill(); c.strokeStyle = '#f6ecd655'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, EDGE, 0, 7); c.stroke();
   for (const q of chests) if (!q.at) { const x = q.pos.x, y = q.pos.z, k = q.golden ? 9 : 7; c.fillStyle = q.golden ? '#ffb52e' : '#70f0e0'; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.fill(); }
   const m = (75 - 8) / z; for (const r of rivals) if (!r.dying) { let x = r.pos.x - P.pos.x, y = r.pos.z - P.pos.z; const l = Math.hypot(x, y), far = l > m; if (far) { x *= m / l; y *= m / l; } c.fillStyle = r === (battle?.r || chase) ? '#ff8b3d' : TYPE[r.data.type].tier === 'legendary' ? '#ffcf6b' : '#f6ecd6'; c.beginPath(); c.arc(P.pos.x + x, P.pos.z + y, far ? 4 : 7, 0, 7); c.fill(); } c.restore();
   c.save(); c.translate(R, R); c.rotate(-(P.yaw - view.yaw)); c.fillStyle = '#86ecd8'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 7); c.lineTo(0, 3); c.lineTo(-6, 7); c.fill(); c.restore();
@@ -290,10 +343,10 @@ function hatchery() {
     const L = TYPE[type].look, st = type === 'divine' ? 2 : 0; denFx.nova(() => V(0, 1.6, 0), L.tip, L.glow, type === 'divine' ? 16 : 7); denFx.burst(V(0, 1.6, 0), 0xffffff, L.glow, 2); snd.sfx('boom'); denShow('dragon', type, st); D.yaw = .7; D.obj.play('roar', 1.5); snd.sfx('roar', st ? .75 : 2.1); if (st) { snd.sfx('win'); D.pose = { battle: true }; } await nap(1300); ui.naming(type, name => { D.pose = null; const d = St.hatch(S, name); St.save(S); leaveDen(); arrive(d); }); }; b.onclick = tap;
 }
 function nestView(sel = S.active) { enterDen('nest'); D.sel = sel; const d0 = () => S.dragons.find(d => d.id === D.sel); D.stage = stageOf(d0()); const draw = () => { const d = d0(); denShow('dragon', d.type, D.stage); ui.nest(S, { sel: D.sel, stage: D.stage, onSel: id => { D.sel = id; D.stage = stageOf(d0()); snd.sfx('ui'); draw(); }, onStage: i => { D.stage = i; draw(); D.obj.play('roar', 1.2); }, onActive: id => { S.active = id; St.save(S); leaveDen(); arrive(St.active(S)); }, onName: (id, n) => { const q = S.dragons.find(d => d.id === id); q.name = St.cleanName(n, q.type); St.save(S); draw(); }, onEggs: () => shop(false), onClose: leaveDen }); }; draw(); }
-function arrive(d) { if (battle) endBattle(); setPlayer(d); view.yaw = P.yaw; view.look.copy(P.center()); view.pos.copy(P.center()).add(V(0, 5, 14)); P.dragon.play('roar', 1.3); snd.sfx('roar', 1.6 / P.dragon.scale); repopulate(); grace = 9; if (isGod(d)) setTimeout(() => mode === 'play' && !rail && hint(coarse ? 'Tap Orbital Railgun to swallow the whole valley.' : 'Press 5 to fire the Orbital Railgun and swallow the whole valley.', 7), 9500); hint(coarse ? 'Move with the stick or tap the ground. Tap a dragon to fight it, or hold the gun button to fire nukes.' : 'Move with W A S D or click the ground. Click a dragon, or press 1, to attack. F to fly. Hold G to fire nukes.', 9); }
+function arrive(d) { if (battle) endBattle(); setPlayer(d); view.yaw = P.yaw; view.look.copy(P.center()); view.pos.copy(P.center()).add(V(0, 5, 14)); P.dragon.play('roar', 1.3); snd.sfx('roar', 1.6 / P.dragon.scale); repopulate(); grace = 9; if (isGod(d)) setTimeout(() => mode === 'play' && !rail && hint(coarse ? 'Tap Orbital Railgun to swallow the whole valley.' : 'Press 5 to fire the Orbital Railgun and swallow the whole valley.', 7), 9500); hint(coarse ? 'Move with the stick or tap the ground. Tap a dragon to fight it, or hold the gun button to fire nukes.' : 'Move with W A S D or click the ground. Click a dragon, or press 1, to attack. F to fly. Hold G for nukes, H for the Titan Cannon, B to use your mini dragon.', 9); }
 
 // ---------- input ----------
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.target.matches?.('input') && k !== 'escape') return; if (k === 'm' && !e.repeat) { S.sound.mute = !S.sound.mute; snd.setVolume(S.sound); St.save(S); hint(S.sound.mute ? 'Sound muted' : 'Sound on', 2); } if (k === 'escape' && mode === 'settings') { ui.close(); mode = 'play'; return; } if (k === 'escape' && (mode === 'nest' || (mode === 'shop' && S.dragons.length))) return leaveDen(); if (mode !== 'play') return; if (k.startsWith('arrow') || k === ' ') { if (!(k === ' ' && e.target.matches?.('button'))) e.preventDefault(); } if (k === ' ' && !battle?.over) { if (e.target.matches?.('button')) { e.target.blur(); e.preventDefault(); } if (!e.repeat && !P.fly) takeOff(); } if (k === 'f' && !e.repeat && !battle?.over) P.fly ? land_() : takeOff(); keys.add(k); if (!e.repeat && '12345'.includes(k) && k) { const m = movesOf(P.data.type)[+k - 1]; if (m) press(m.key); } });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.target.matches?.('input') && k !== 'escape') return; if (k === 'm' && !e.repeat) { S.sound.mute = !S.sound.mute; snd.setVolume(S.sound); St.save(S); hint(S.sound.mute ? 'Sound muted' : 'Sound on', 2); } if (k === 'escape' && mode === 'settings') { ui.close(); mode = 'play'; return; } if (k === 'escape' && (mode === 'nest' || (mode === 'shop' && S.dragons.length))) return leaveDen(); if (mode !== 'play') return; if (k.startsWith('arrow') || k === ' ') { if (!(k === ' ' && e.target.matches?.('button'))) e.preventDefault(); } if (k === ' ' && !battle?.over) { if (e.target.matches?.('button')) { e.target.blur(); e.preventDefault(); } if (!e.repeat && !P.fly) takeOff(); } if (k === 'f' && !e.repeat && !battle?.over) P.fly ? land_() : takeOff(); if (k === 'b' && !e.repeat && !battle?.over) control(!minis); keys.add(k); if (!e.repeat && '12345'.includes(k) && k) { const m = movesOf(P.data.type)[+k - 1]; if (m) press(m.key); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear());
 const ray = new THREE.Raycaster(), ptr = new Map(); let pinch = 0, moved = 0;
 function groundAt(x, y) { ray.setFromCamera(new THREE.Vector2(x / view.w * 2 - 1, 1 - y / view.h * 2), cam); const o = ray.ray.origin, d = ray.ray.direction; for (let t = 1; t < 320; t += .6) { const px = o.x + d.x * t, py = o.y + d.y * t, pz = o.z + d.z * t; if (py < Math.max(0, height(px, pz))) return V(px, py, pz); } return null; }
@@ -306,7 +359,7 @@ function tapAt(x, y) {
   const g = groundAt(x, y); if (g) { goal = g; chase = intent = null; fx.ring(g.setY(Math.max(0, height(g.x, g.z)) + .25), 0x86ecd8, 0x2fa090, 1.6, .5); }
 }
 { const s = $('stick'), k = s.firstElementChild; let id = null; const mv = e => { const b = s.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; k.style.transform = `translate(${x * 40}px,${y * 40}px)`; }; s.onpointerdown = e => { id = e.pointerId; s.setPointerCapture(id); mv(e); }; s.onpointermove = e => e.pointerId === id && mv(e); s.onpointerup = s.onpointercancel = () => { id = null; stick.x = stick.y = 0; k.style.transform = ''; }; }
-$('fly').onclick = () => { if (!battle?.over) P.fly ? land_() : takeOff(); $('fly').blur(); }; for (const [id, k] of [['up', ' '], ['down', 'c'], ['gun', 'g']]) { const b = $(id), off = () => keys.delete(k); b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys.add(k); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = off; b.oncontextmenu = e => e.preventDefault(); }
+$('fly').onclick = () => { if (!battle?.over) P.fly ? land_() : takeOff(); $('fly').blur(); }; $('mini').onclick = () => { if (P && !battle?.over) control(!minis); $('mini').blur(); }; for (const [id, k] of [['up', ' '], ['down', 'c'], ['gun', 'g'], ['titan', 'h']]) { const b = $(id), off = () => keys.delete(k); b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys.add(k); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = off; b.oncontextmenu = e => e.preventDefault(); }
 $('bEggs').onclick = () => { if (rail) return hint('Wait for the valley to grow back.', 3); if (battle) return hint('Finish or leave the battle first.', 3); shop(false); }; $('bNest').onclick = () => { if (rail) return hint('Wait for the valley to grow back.', 3); if (battle) return hint('Finish or leave the battle first.', 3); nestView(); }; $('flee').onclick = () => flee();
 $('bSound').onclick = () => { if (battle?.over) return; const back = () => { ui.close(); mode = 'play'; }; mode = 'settings'; keys.clear(); ui.settings(S, { onSound: v => { Object.assign(S.sound, v); snd.setVolume(S.sound); St.save(S); }, onQuality: q => { S.quality = q; St.save(S); location.reload(); }, onClose: back }); };
 
@@ -320,19 +373,19 @@ function frame(t) {
   frames++; if (t > checkAt) { const fps = frames * 1000 / (t - checkAt + 2500); if (checkAt && t > 9000 && S.quality !== 'high' && fps < 30) { if (++slow > 1) { slow = 0; shed(); } } else slow = 0; frames = 0; checkAt = t + 2500; }
 }
 function shed() {
-  ease++; const g = world.grassMesh.geometry; if (ease === 1) { if (bloom) bloom.enabled = false; shadowEvery = 2; } else if (ease === 2) { g.instanceCount = Math.round(Q.grass * .6); world.reach = .7; } else if (ease === 3) { Q.rivals = Math.min(Q.rivals, 10); shadowEvery = 4; world.reach = .5; g.instanceCount = Math.round(Q.grass * .4); } else { const least = Math.min(devicePixelRatio || 1, Q.floor, full()); if (ratio > least) { ratio = Math.max(least, ratio * .88); resize(); } }
+  ease++; const g = world.grassMesh.geometry; if (ease === 1) { if (bloom) bloom.enabled = false; shadowEvery = 2; } else if (ease === 2) { g.instanceCount = Math.round(Q.grass * .6); world.reach = .7; } else if (ease === 3) { Q.rivals = Math.min(Q.rivals, 14); shadowEvery = 4; world.reach = .5; g.instanceCount = Math.round(Q.grass * .4); } else { const least = Math.min(devicePixelRatio || 1, Q.floor, full()); if (ratio > least) { ratio = Math.max(least, ratio * .88); resize(); } }
 }
 
 async function boot() {
   const bar = $('load').firstElementChild, prog = f => { bar.style.transform = `scaleX(${f})`; return nap(16); }; ui.setup(); await prog(.1);
   world = new World(scene, renderer, Q); await prog(.5); fx = new FX(scene, (x, z) => Math.max(0, height(x, z))); buildDen(); await prog(.6);
   if (Q.bloom) { const T = await import('../vendor/three.js'), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new T.EffectComposer(renderer, rt); renderPass = new T.RenderPass(scene, cam); bloom = new T.UnrealBloomPass(new THREE.Vector2(4, 4), .34, .55, .92); composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(new T.OutputPass()); }
-  resize(); addEventListener('resize', () => { if (ease < 4) ratio = full(); resize(); }); for (let i = 0; i < 11; i++) addChest(false); for (let i = 0; i < 6; i++) addChest(true); await prog(.7); for (const [i, t] of ['fire', 'tide', 'grove'].entries()) { presculpt(t, S.dragons.length ? stageOf(St.active(S)) : 0, Q.detail); await prog(.75 + i * .05); }
+  resize(); addEventListener('resize', () => { if (ease < 4) ratio = full(); resize(); }); for (let i = 0; i < 32; i++) addChest(false); for (let i = 0; i < 13; i++) addChest(true); await prog(.7); for (const [i, t] of ['fire', 'tide', 'grove'].entries()) { presculpt(t, S.dragons.length ? stageOf(St.active(S)) : 0, Q.detail); await prog(.75 + i * .05); }
   if (St.active(S)) { setPlayer(St.active(S)); await prog(.92); } camera(.016); step(.016); draw(); await prog(1); requestAnimationFrame(t => { last = t; frame(t); });
   const b = $('play'); const label = () => b.textContent = S.dragons.length ? 'Return to the valley' : S.pending ? 'Hatch your egg' : 'Choose your first egg'; label(); b.disabled = false; $('load').hidden = true; b.focus({ preventScroll: true });
-  St.connectCloud(S, other => { if (mode !== 'title') return; S = other; if (P) { P.gone(); P = null; } if (St.active(S)) setPlayer(St.active(S)); label(); try { localStorage.setItem('emberpeak.save.v1', JSON.stringify(S)); } catch { /* fine */ } });
+  St.connectCloud(S, other => { if (mode !== 'title') return; S = other; if (P) { P.gone(); P = null; M?.gone(); M = null; } if (St.active(S)) setPlayer(St.active(S)); label(); try { localStorage.setItem('emberpeak.save.v1', JSON.stringify(S)); } catch { /* fine */ } });
   b.onclick = () => { snd.start(); snd.setVolume(S.sound); snd.play('explore'); $('title').hidden = true; ui.gems(S.crystals); if (S.pending) return hatchery(); if (!S.dragons.length) return shop(true); mode = 'play'; $('hud').hidden = false; arrive(St.active(S)); };
 }
 boot().catch(e => { console.error(e); $('play').textContent = 'This device could not start the 3D view'; $('tag').textContent = 'Emberpeak needs WebGL 2. Try a current version of Chrome, Safari, Edge or Firefox.'; });
 // a handle for automated tests
-globalThis.__ember = { get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, gun, keys, hole, grow, draw, D, renderer };
+globalThis.__ember = { get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, control, keys, hole, grow, draw, D, renderer };
