@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operation Nausena</title>
+<meta name="claude:search" content="A third-person 3D action game in the browser, in the spirit of Project IGI. Play an Indian Navy MARCOS commando through ten missions: knife, pistol, Uzi, machine gun and sniper rifle, tank battles, watchtower and clock tower climbs, health packs, and hostage rescue. Arrow keys to move, space to jump, F to fire.">
+<script>/* Hosts that drop the trailing slash (Vercel) serve this at /game, so relative files need a base. */if(/\/game$/.test(location.pathname))document.write('<base href="/game/">')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira+Stencil+One&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+
+<div id="hud" hidden>
+  <div id="compass"><canvas width="640" height="56"></canvas></div>
+  <div id="goal"><span id="goalStep"></span><b id="goalText"></b><i id="goalCount"></i></div>
+  <div id="marker"><svg viewBox="0 0 20 20"><path d="M10 1 19 10 10 19 1 10Z"/></svg><span></span></div>
+  <div id="ret"><i></i><i></i><i></i><i></i></div><div id="hitm"></div>
+  <div id="life"><div class="bar"><i id="hpBar"></i></div><b id="hpNum">100</b><span id="hpTxt">Health</span></div>
+  <div id="arms"><div id="slots"></div><div id="ammo"><b id="mag"></b><span id="wname"></span></div><div class="bar thin"><i id="relBar"></i></div></div>
+  <div id="boss" hidden><span>The Viper</span><div class="bar"><i></i></div></div>
+  <div id="prompt"></div><div id="toast" role="status"></div>
+  <div id="dmg"></div><div id="dirs"></div><div id="scope" hidden><svg viewBox="-100 -100 200 200"><path d="M-100 0H-6M6 0H100M0 -100V-6M0 6V100"/><path d="M-4 18H4M-3 34H3M-2 50H2"/><circle r=".8"/></svg></div>
+</div>
+<div id="touch" hidden>
+  <div class="pad"><button data-hold="up" aria-label="Forward">▲</button><button data-hold="left" aria-label="Turn left">◀</button><button data-hold="down" aria-label="Back">▼</button><button data-hold="right" aria-label="Turn right">▶</button></div>
+  <div class="acts"><button data-tap="next">Gun</button><button data-tap="reload">Reload</button><button data-tap="use">Use</button><button data-tap="scope">Scope</button><button data-tap="jump">Jump</button><button data-hold="fire" class="fire">Fire</button></div>
+  <button data-tap="pause" class="ps" aria-label="Pause">II</button>
+</div>
+
+<section id="screen">
+  <div id="load"><h1><small>Operation</small>Nausena</h1><div class="bar"><i></i></div><p id="loadTxt">Loading</p></div>
+  <div id="menu" hidden>
+    <h1><small>Operation</small>Nausena</h1>
+    <p>One MARCOS commando of the Indian Navy. Ten missions behind enemy lines. Bring our people home.</p>
+    <nav><button id="go" class="main">Start mission 1</button><button id="pickB">Missions</button><button id="helpB">Controls</button><button id="qualB"></button></nav>
+  </div>
+  <div id="pick" hidden><h2>Missions</h2><ol id="list"></ol><nav><button class="back">Back</button><button id="unlock">Unlock all missions</button></nav></div>
+  <div id="help" hidden><h2>Controls</h2>
+    <dl><dt>↑ ↓</dt><dd>Move, and climb ladders</dd><dt>← →</dt><dd>Turn</dd><dt>Space</dt><dd>Jump</dd><dt>F or click</dt><dd>Fire. Aim locks on to whoever you are facing.</dd><dt>R</dt><dd>Reload</dd><dt>Q or 1–5</dt><dd>Change weapon</dd><dt>Z</dt><dd>Sniper scope</dd><dt>E</dt><dd>Board or leave the tank, climb down</dd><dt>V</dt><dd>Voice commands: “fire”, “reload”, “jump”, “sniper”, “go”, “stop”, “left”, “right”</dd><dt>P, M</dt><dd>Pause, sound</dd></dl>
+    <p>Green glow is a health pack. Orange glow is adrenaline. Voice needs Chrome and microphone permission.</p><nav><button class="back">Back</button></nav></div>
+  <div id="brief" hidden><span id="bPlace"></span><h2 id="bName"></h2><p id="bText"></p><p id="bTip"></p><nav><button id="bGo" class="main">Begin</button><button class="menuB">Menu</button></nav></div>
+  <div id="paused" hidden><h2>Paused</h2><nav><button id="resume" class="main">Resume</button><button id="restart">Restart mission</button><button class="menuB">Menu</button></nav></div>
+  <div id="dead" hidden><h2>You were hit</h2><p>Return to where this objective began. Enemies you have killed stay down.</p><nav><button id="retry" class="main">Try again</button><button id="restart2">Restart mission</button><button class="menuB">Menu</button></nav></div>
+  <div id="won" hidden><h2 id="wTitle"></h2><p id="wText"></p><dl id="wStats"></dl><nav><button id="nextB" class="main"></button><button class="menuB">Menu</button></nav></div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
