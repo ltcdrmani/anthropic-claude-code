@@ -115,6 +115,7 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 @keyframes spark{0%,100%{transform:scale(.2) rotate(0);opacity:0}50%{transform:scale(1.15) rotate(70deg);opacity:1}}
 .tag{position:absolute;display:flex;align-items:center;justify-content:center;gap:7px;height:42px;font-size:26px;font-weight:800;white-space:nowrap;
   background:linear-gradient(#ffe9a6,#f3b93b);border:3px solid #a86c0c;border-radius:9px;color:#4d2c05;box-shadow:0 5px 5px #0005}
+.tag.folk{background:linear-gradient(#f3e2c8,#cfae7f);border-color:#7a4a2a}
 .arriving .tag,.leaving .tag{opacity:0}
 .guest.waiting.nope .walk{animation:nope .35s}
 @keyframes nope{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
@@ -143,8 +144,8 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 .bin:active svg,.bin:active img,.tap:active .food,.plate:active,#mega:active,#trash:active{transform:translateY(4px)}
 .shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-#haggle{z-index:7;pointer-events:none}#haggle .bubble{pointer-events:auto;border-color:#dc9a16;box-shadow:0 0 0 4px #ffe08a,0 8px 14px #1c0a0488}#haggle .bubble::after{border-color:#dc9a16}
-#haggle .say{text-align:center}.pick{display:flex;gap:8px;width:100%;position:relative;z-index:1}
+#stage>.haggle{position:absolute;z-index:7;pointer-events:none}.haggle .bubble{pointer-events:auto;border-color:#dc9a16;box-shadow:0 0 0 4px #ffe08a,0 8px 14px #1c0a0488}.haggle .bubble::after{border-color:#dc9a16}
+.haggle.folk .pick{gap:6px}.haggle.folk .pick button{font-size:20px;letter-spacing:-.2px;background:#8a5420;box-shadow:inset 0 -6px 0 #57310d;white-space:normal;line-height:1.02;flex:1 1 auto;min-width:0;padding:0 3px 5px}.haggle .say{text-align:center}.pick{display:flex;gap:8px;width:100%;position:relative;z-index:1}
 .pick button{position:relative;flex:1 1 auto;height:74px;border-radius:14px;background:#2f7a4a;color:#fff;font-weight:800;font-size:23px;white-space:nowrap;box-shadow:inset 0 -6px 0 #1d5231}.pick button+button{background:var(--berry);box-shadow:inset 0 -6px 0 #7f1f1c}
 .pick button::after{content:"";position:absolute;inset:-14px -4px}
 #mode{box-shadow:0 8px 0 #7d4f08,0 14px 12px #0006,inset 0 4px 0 #fff9;z-index:7;border-radius:16px;background:#ffe9a6;border:4px solid #a86c0c;color:#4d2c05;font-weight:800;font-size:23px;line-height:1.1;white-space:nowrap}
@@ -425,6 +426,40 @@ const STORE = {
 
 const GUEST_SPRITES = ['guest.bear','guest.fox','guest.bunny','guest.reindeer','guest.snowman','guest.gingerbread','guest.cat','guest.penguin'];
 
+/* ---- Characters: ordinary customers with a big personality. Each one opens with a line and you pick one of two answers.
+   seconds: time to answer; silence counts as the answer marked silent. An answer can set
+   patience (multiplies the time left), tip (multiplies the tip), free (they pay nothing), angry, and what they say.
+   reviews: [stars, words] for the newspaper.                                                              ---- */
+const CHARACTERS = {
+  karen:{ name:'Karen', sprite:'guest.karen', seconds:14, silent:1,
+    asks:['Get me your manager! No, I haven’t tasted it yet.','I want the manager. NOW. What food? Never mind the food!','Manager, please! I can tell it’s bad from here.'],
+    answers:[
+      { label:'Sorry, no', patience:1.15, tip:1.5, says:['Hmph! Nobody says no to me. I respect that.','No?! ...Finally, a café with standards.'],
+        reviews:[[5,'They told me NO. Five stars. I felt alive.'],[4.5,'Refused to get the manager. Very professional. I’ll be back to complain.'],[4.5,'I came to shout and stayed for seconds.']] },
+      { label:'I’m the manager', angry:true, patience:.7, tip:0, says:['YOU?! Then I want YOUR manager!','Unbelievable! I’m calling the North Pole!'],
+        reviews:[[1,'The manager was ALSO the cook. I have written to the North Pole.'],[1.5,'I asked for a manager and got one. Outrageous.'],[1,'Haven’t tasted it. One star. My lawyer is a goose.']] } ],
+    lost:[[1,'Waited for the manager. Waited for the food. My haircut grew out.']] },
+  lola:{ name:'Lola', sprite:'guest.lola', seconds:14, silent:0,
+    asks:['Free food for exposure? I have 12 followers!','I’m kind of famous. So it’s free, right?'],
+    answers:[
+      { label:'Full price', tip:.5, says:['Ugh, fine. My mom is one of the 12 anyway.','Paying? Like a normal fox? Wow.'],
+        reviews:[[3.5,'Food: great. Lighting: tragic. Had to use actual money.'],[3,'They made me PAY. Unfollowed.']] },
+      { label:'It’s free!', free:true, tip:0, says:['Yay! Smile, you’re going live to 12 people!'],
+        reviews:[[5,'Obsessed! Not sponsored! (It was sponsored.)'],[5,'Posted it 9 times. Got a like from my mom!']] } ],
+    lost:[[1,'My food never came, so I filtered an empty plate.']] },
+  gus:{ name:'Grandpa Gus', sprite:'guest.gus', seconds:14, silent:1,
+    asks:['In my day, cocoa cost ONE acorn! Want to hear about it?','Did I ever tell you about the winter of ’62?'],
+    answers:[
+      { label:'Tell me more!', patience:1.25, tip:2, says:['Well! It all started with a very small sled...','Finally, someone with manners! So, there was a goose...'],
+        reviews:[[5,'Told them the whole sled story. Twice. Lovely youngsters.'],[5,'Good food and good ears. That’s all a moose needs.']] },
+      { label:'Maybe later', patience:.9, says:['Hmph. That’s what the goose said, too.'],
+        reviews:[[3.5,'Tasty, but nobody asked about the sled.'],[3,'In my day the cook would listen. Good soup, though.']] } ],
+    lost:[[1,'I’ve been waiting since ’62.']] },
+};
+/* Who turns up: one a day from Day 2, two a day from Day 5. Karen comes every other turn. */
+const CHARACTER_ORDER = ['karen','lola','karen','gus'];
+const charactersOn = day => day<2?[]:[0,1].slice(0,day<5?1:2).map(k=>CHARACTER_ORDER[(day-2+k)%CHARACTER_ORDER.length]);
+
 const VIP_PATIENCE = 1.5, VIP_PAY = 2;
 const HEARTS = 3;                          // guests who may leave hungry before the day is lost
 const difficulty = day => ({              // the family-friendly ramp
@@ -525,10 +560,11 @@ const FAMILY_REVIEWS = {
     lost:[[1.5,'Started at 1 star. They talked me up to 1.5.'],[1,'One star. Let’s circle back when there’s food.']] },
 };
 const lastSaid={};
+function freshLine(id,list){ const l=rnd(list.length>1?list.filter(x=>x[1]!==lastSaid[id]):list); lastSaid[id]=l[1]; return l; }
 function familyReview(x){ const f=FAMILY_REVIEWS[x.vid]; if(!f) return [x.stars,rnd(REVIEWS[x.stars]).replaceAll('{food}',x.food)];
   const mood=x.stars===5?'great':'ok', pools=x.stars===1?[f.lost]:[x.special&&f.special,x.deal===false&&f.nodeal,f[mood]].filter(Boolean);
   let list=pools[0]; if(x.stars!==1&&list!==f[mood]&&Math.random()<.25) list=f[mood];
-  const pick=rnd(list.filter(l=>l[1]!==lastSaid[x.vid])); lastSaid[x.vid]=pick[1]; return pick; }
+  return freshLine(x.vid,list); }
 const STORIES = {
   great:[
     { h:'Café Is Snow Joke: Locals Melt With Joy', b:'Diners left the Frosty Paw warm, full and slightly sticky on day {day}. {served} guests were served, and one was seen hugging the cocoa machine. The machine has asked for space.' },
@@ -723,12 +759,16 @@ function critter(o){
   if(hat==='beanie') top=`<path d="M48 60Q50 18 100 18T152 60Z" fill="${o.hatColor||'#3f7f9d'}"/><path d="M62 34l12 12l12 -12l14 12l14 -12l12 12l12 -12" stroke="#fff" stroke-width="5" fill="none"/><rect x="42" y="50" width="116" height="17" rx="8" fill="#fff6e3"/><circle cx="100" cy="15" r="12" fill="#fff6e3"/>`;
   if(hat==='top') top=`<rect x="64" y="6" width="72" height="42" rx="5" fill="#2f3743"/><rect x="64" y="34" width="72" height="11" fill="#c9372f"/><rect x="46" y="44" width="108" height="11" rx="5" fill="#2f3743"/>`;
   if(hat==='muffs') top=`<path d="M43 88Q42 32 100 32T157 88" fill="none" stroke="#b5342f" stroke-width="8"/><circle cx="42" cy="94" r="15" fill="#e8695f"/><circle cx="158" cy="94" r="15" fill="#e8695f"/>`;
+  if(hat==='bob') top=`<path d="M34 112Q18 44 70 26Q124 6 160 42Q182 68 168 122Q150 110 150 78Q118 74 88 48Q74 72 54 78Q54 104 34 112Z" fill="#f1c84e" stroke="#c08f1e" stroke-width="2.500"/><path d="M44 92Q36 54 74 36M58 66Q66 48 84 38M100 46Q124 62 152 66M96 32Q130 30 156 58M160 74Q166 92 162 108" stroke="#c9962a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M58 40Q76 24 97 27L95 40Q92 52 79 51Q64 52 58 40ZM103 27Q126 26 142 42Q136 54 121 51Q107 48 103 27Z" fill="#2b2330"/><path d="M95 30H105" stroke="#2b2330" stroke-width="5"/><path d="M68 38q8 -6 16 -6M114 33q9 1 15 6" stroke="#fff" stroke-width="3" stroke-opacity=".5" stroke-linecap="round" fill="none"/>`;
   if(hat==='holly') top=LEAF(100,50,-62,1.1)+LEAF(100,50,62,1.1)+`<circle cx="95" cy="48" r="7" fill="#d9372f"/><circle cx="106" cy="46" r="7" fill="#d9372f"/>`;
   let s='';
   if(scarf) s=`<path d="M52 138Q100 164 148 138L152 158Q100 184 48 158Z" fill="${scarf}"/><path d="M120 160L144 154L152 214L126 218Z" fill="${scarf}"/><path d="M64 148l-3 16M82 153l-2 17M100 155v17M118 153l2 17M136 147l4 16M126 178l22 -4M128 194l22 -4" stroke="#fff" stroke-width="4" opacity=".7"/>`;
   if(tie) s=`<path d="M78 146L100 172L122 146Z" fill="#fff"/><path d="M100 160L78 148V172ZM100 160L122 148V172Z" fill="#c9372f"/><circle cx="100" cy="160" r="6" fill="#8f1f1a"/>`;
   let p='';
   if(prop==='dino') p=`<g transform="translate(96 146)"><g class="dino"><path d="M8 66Q-14 62 -20 44Q-6 52 4 42Q4 22 20 20Q18 -2 42 0Q66 2 64 18Q62 28 44 28Q56 42 50 66Z" fill="#63b75c" stroke="#33743a" stroke-width="3"/><path d="M20 6l-11 1l7 9l-10 5l9 7l-10 5l9 6" fill="#f0a02e" stroke="#c4741a" stroke-width="2" stroke-linejoin="round"/><path d="M22 66Q18 44 32 38Q48 44 46 66Z" fill="#cdeaa8"/><circle cx="44" cy="11" r="4" fill="#20301f"/><path d="M46 20q9 2 14 -4" stroke="#20301f" stroke-width="2.5" fill="none" stroke-linecap="round"/></g></g><ellipse cx="82" cy="200" rx="17" ry="13" fill="${fur}"/><ellipse cx="158" cy="196" rx="15" ry="13" fill="${fur}"/>`;
+  if(o.brows) f+=`<path d="M62 71L87 77M138 71L113 77" stroke="#8a5a1a" stroke-width="5" stroke-linecap="round"/>`;
+  if(prop==='pearls') p=[[66,150],[77,156],[88,160],[100,162],[112,160],[123,156],[134,150]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="#fffaf0" stroke="#cbb9a0" stroke-width="1.500"/>`).join('');
+  if(prop==='beard') f+=`<path d="M58 108Q70 106 82 112Q92 118 100 113Q108 118 118 112Q130 106 142 108Q148 148 122 164Q100 178 78 164Q52 148 58 108Z" fill="#f6f2ea" stroke="#cfc6b6" stroke-width="2"/><path d="M72 130Q78 146 88 154M100 138V164M128 130Q122 146 112 154" stroke="#cfc6b6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M88 122Q100 132 112 122Q100 142 88 122Z" fill="#8b2c25"/>`;
   if(prop==='phone') p=`<path d="M150 216Q196 196 180 128" stroke="${coat||fur}" stroke-width="27" fill="none" stroke-linecap="round"/><rect x="159" y="62" width="19" height="58" rx="6" fill="#20242c" stroke="#79869a" stroke-width="3" transform="rotate(8 168 90)"/><ellipse cx="177" cy="112" rx="15" ry="12" fill="${fur}"/><path d="M183 66q8 6 6 16M190 58q11 10 8 27" stroke="#ffe09a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
   if(top) f+=`<path d="M46 66Q100 84 154 66L152 74Q100 92 48 74Z" fill="#1c0a04" fill-opacity=".2"/>`;
   if(top&&!b.includes('class="ears"')) top=`<g class="ears">${top}</g>`;   // no ears? the hat hops instead
@@ -746,6 +786,9 @@ const GUEST_ART = {
   snowman:{kind:'snowman',fur:'#fbfdff',light:'#fff',scarf:'#c9372f',hat:'top'},
   gingerbread:{kind:'gingerbread',fur:'#b9692f',light:'#c97c40',coat:'#b5342f'},
   cat:{kind:'cat',fur:'#8b8f9b',light:'#f2efe9',inner:'#eab4ad',scarf:'#e0a02c',hat:'muffs'},
+  karen:{kind:'cat',fur:'#f0d3ae',light:'#fff6ea',inner:'#eab4ad',coat:'#c2407c',hat:'bob',prop:'pearls',lashes:true,brows:true},
+  lola:{kind:'fox',fur:'#e58ba9',light:'#fff1f5',coat:'#5a4b9e',hat:'muffs',prop:'phone',lashes:true},
+  gus:{kind:'reindeer',fur:'#8e6b4e',light:'#e4cba9',coat:'#46603f',glasses:true,prop:'beard'},
   penguin:{kind:'penguin',fur:'#46587a',light:'#fff',hat:'beanie',hatColor:'#b5342f'},
 };
 
@@ -1112,6 +1155,8 @@ function makeQueue(){
   // secret menu: the day's first VIP always orders from it, later ones about half the time
   const secrets=secretMenu(); if(secrets.length) q.filter(g=>g.vip).forEach((g,k)=>{ if(k&&Math.random()<.5) return;
     orderSecret(g,secrets[(G.day+k)%secrets.length]); });
+  // characters take the place of ordinary guests, spread through the day
+  const folk=q.filter((g,i)=>!g.vip&&i>0); charactersOn(G.day).forEach((id,k,all)=>{ const g=folk[Math.floor(folk.length*(k+.3+Math.random()*.4)/all.length)]; if(g&&!g.who){ g.who=CHARACTERS[id]; g.cid=id; g.sprite=g.who.sprite; g.line=''; } });
   // every recipe you own gets ordered at least once a day
   const plain=q.filter(g=>!g.vip).sort(()=>Math.random()-.5);
   extra.filter(f=>!plain.some(g=>g.items.some(i=>i.id===f))).forEach((f,i)=>{ const g=plain[i]; if(!g) return; const it={id:f,top:pickTop(f,c.topped),done:false}, drink=c.weather?.hotDrinks&&!HOT_DRINKS.includes(f)&&g.items.find(x=>HOT_DRINKS.includes(x.id)); if(drink) g.items=[drink,it]; else g.items[0]=it; });
@@ -1120,11 +1165,11 @@ function makeQueue(){
 function spawn(){
   const free=[1,0,2].filter(s=>!G.guests.some(g=>g.slot===s)); if(!free.length) return;
   const g=G.queue.shift(); g.uid=++G.uid; g.slot=free[0]; g.state='arriving'; g.t=0;
-  g.max=g.left=(G.cfg.patience+G.cfg.perItem*g.items.length)*(g.vip?VIP_PATIENCE:1)*(1+.12*lvl('chairs'));
+  g.max=g.left=(G.cfg.patience+G.cfg.perItem*g.items.length)*(g.vip?VIP_PATIENCE:g.who?1.2:1)*(1+.12*lvl('chairs'));
   G.guests.push(g); mountGuest(g);
   if(g.vip){ Sound.vip(); G.stats.vips.push({v:g.vip,quotes:g.quotes,happy:false}); say(`${g.vip.name} is here!`);
     const tray=g.items.find(i=>FOODS[i.id].tray); if(tray){ G.mega={n:0,uid:g.uid,kind:tray.id,baked:0}; G.megaMode=true; } }
-  else Sound.arrive();
+  else { Sound.arrive(); if(g.who) say(`${g.who.name} is here!`); }
 }
 function tick(dt){
   G.clock+=dt;
@@ -1141,8 +1186,9 @@ function tick(dt){
   for(const g of [...G.guests]){ g.t+=dt;
     if(g.state==='arriving'&&g.t>1.2){ g.state='waiting'; g.t=0; syncGuest(g); if(g.vip&&G.mega?.uid===g.uid){ renderMega(); hint(`Mega Tray! Tap the ${megaSource()} 10 times, fast.`,5); }
       if(g.vip?.haggle){ g.haggle=g.vip.haggle.seconds; mountHaggle(g); hint('Deal: 20% off, but his full tip. No deal: full price, half the tip.'.replace('20',Math.round(g.vip.haggle.off*100)),6); }
-      else if(g.vip?.call) g.call=g.vip.call.seconds; }
-    else if(g.haggle>0){ g.haggle-=dt; if(g.haggle<=0) settle(g,false); }
+      else if(g.vip?.call) g.call=g.vip.call.seconds;
+      else if(g.who){ g.haggle=g.who.seconds; mountHaggle(g); if(g.cid==='karen') Sound.nag(); } }
+    else if(g.haggle>0){ g.haggle-=dt; if(g.haggle<=0) g.who?answer(g,g.who.silent):settle(g,false); }
     else if(g.state==='waiting'){ g.left-=dt;
       if(g.call>0){ g.call-=dt; if(g.call<=0){ G.stats.callDropped++; hint(`${g.vip.name}’s call dropped. The usual tip it is!`); } }
       if(g.dino&&g.t>2.5&&!G.dino){ g.dino=false; const like=g.vip.dino.likes.filter(t=>activeBins().some(b=>b.top===t)); G.dino={uid:g.uid,top:rnd(like),t:g.vip.dino.seconds,tip:g.vip.dino.tip}; Sound.squeak(); renderDino(); }
@@ -1161,7 +1207,7 @@ function tick(dt){
   }
   if(!G.failIn&&!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) endDay(); }
 }
-const review=(g,stars)=>G.stats.reviews.push({sprite:g.sprite,name:g.vip?g.vip.name:REVIEWERS[g.sprite]||'A guest',food:FOODS[g.items[0].id].name,vip:!!g.vip,vid:g.vip?.id,deal:g.deal,special:!!g.treat||g.call>0||g.vip?.id==='vihaan'&&G.stats.dino>0,stars});
+const review=(g,stars)=>G.stats.reviews.push({sprite:g.sprite,cid:g.cid,answer:g.answer,name:g.vip?g.vip.name:g.who?g.who.name:REVIEWERS[g.sprite]||'A guest',food:FOODS[g.items[0].id].name,vip:!!g.vip,vid:g.vip?.id,deal:g.deal,special:!!g.treat||g.call>0||g.vip?.id==='vihaan'&&G.stats.dino>0,stars});
 function loseGuest(g){ G.stats.lost++; const left=HEARTS-G.stats.lost; if(left<=0) G.failIn=1.3; else hint(left===1?'Last heart! One more hungry guest and the day is lost.':`${left} hearts left!`,3); review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,g.vip?.slow?.leave||'Too slow!'); }
 function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } if(G.dino?.uid===g.uid){ G.stats.dinoGone++; endDino(); } renderHud(); }
 
@@ -1207,10 +1253,14 @@ function bounce(){ if(!matchMedia('(prefers-reduced-motion:reduce)').matches) $(
 
 function fillMega(){ G.mega.n++; Sound.plop(G.mega.n); if(megaFood()==='cocoa') Sound.bell(2100+G.mega.n*60,.02,.07); bounce(); renderMega(); if(G.mega.n<MEGA_SIZE) return;
   if(megaReady()){ Sound.ding(); hint('Mega Tray full! Tap the tray to serve it.'); } else hint('Ten cookies! Baking the tray...'); }
-function settle(g,deal){ g.haggle=0; g.deal=deal; if(g.vip.call) g.call=g.vip.call.seconds; g.line=g.secretLine||g.vip.haggle[deal?'yes':'no']; $('#haggle')?.remove(); deal?Sound.buy():Sound.tap(); syncGuest(g); }
+function answer(g,k){ const a=g.who.answers[k]; g.haggle=0; g.answer=k; dropAsk(g); if(a.patience) g.left=Math.min(g.max,g.left*a.patience); g.line=rnd(a.says); g.angry=!!a.angry;
+  a.angry?Sound.angry():Sound.ding(); syncGuest(g); if(a.angry) g.el.animate?.([{transform:'none'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'none'}],{duration:130,iterations:matchMedia('(prefers-reduced-motion:reduce)').matches?0:4}); say(g.line); }
+const dropAsk=g=>stage.querySelector(`.haggle[data-uid="${g.uid}"]`)?.remove();
+function settle(g,deal){ g.haggle=0; g.deal=deal; if(g.vip.call) g.call=g.vip.call.seconds; g.line=g.secretLine||g.vip.haggle[deal?'yes':'no']; dropAsk(g); deal?Sound.buy():Sound.tap(); syncGuest(g); }
 
 const ACT={
-  deal(){ const g=G.guests.find(g=>g.haggle>0); if(g) settle(g,true); }, nodeal(){ const g=G.guests.find(g=>g.haggle>0); if(g) settle(g,false); },
+  deal(){ const g=G.guests.find(g=>g.haggle>0&&g.vip); if(g) settle(g,true); }, nodeal(){ const g=G.guests.find(g=>g.haggle>0&&g.vip); if(g) settle(g,false); },
+  answer(id){ const [uid,k]=id.split(':').map(Number), g=G.guests.find(g=>g.uid===uid&&g.haggle>0&&g.who); if(g) answer(g,k); },
   bin(i){ const b=BINS[i]; if(b.cook==='secret') return spice(); if(b.cook&&megaOn(b.cook)) return fillMega(); if(b.cook) return startCook(b.cook);
     const ok=p=>p&&tops(p.id).includes(b.top), pick=G.plates[G.sel], fan=healthFan(); let k=G.sel;
     if(G.dino?.top===b.top&&(G.dino.sel||!G.plates.some(p=>ok(p)&&!p.top))) return feedDino();
@@ -1232,15 +1282,15 @@ const ACT={
     // nobody wants it as it is: select it so a topping or the bin can use it, and say why
     G.sel=i; Sound.tap(); renderPlates();
     const near=line().flatMap(g=>g.items).find(o=>!o.done&&o.id===p.id), wait=line().find(g=>g.haggle>0);
-    hint(near?`Someone wants ${describe(near)}.${near.top&&!p.top?` Tap ${BINS.find(b=>b.top===near.top).label}!`:''}`:wait&&wait.items.some(o=>accepts(wait,p,o))?`Answer ${wait.vip.name} first: Deal or No deal?`:`Nobody has ordered this yet.`); },
+    hint(near?`Someone wants ${describe(near)}.${near.top&&!p.top?` Tap ${BINS.find(b=>b.top===near.top).label}!`:''}`:wait&&wait.items.some(o=>accepts(wait,p,o))?`Answer ${(wait.vip||wait.who).name} first!`:`Nobody has ordered this yet.`); },
   trash(){ if(G.sel<0||!G.plates[G.sel]){ Sound.nope(); return hint('Tap a plate first, then the bin.'); } G.plates[G.sel]=null; G.sel=-1; G.stats.trashed++; breakStreak(); Sound.rustle(); renderPlates(); shake('trash'); },
   mega(){ bounce(); if(megaReady()) serveTray(); else hint(G.mega?.n>=MEGA_SIZE?'Still baking...':`Tap the ${megaSource()} to fill the tray.`); },
   mode(){ G.megaMode=!G.megaMode; Sound.tap(); renderMega(); },
   guest(uid){ const g=G.guests.find(x=>x.uid==uid); if(!g||g.state!=='waiting') return;     // food is tapped, not guests: this is just a reminder
-    if(g.haggle>0) return hint(`Answer ${g.vip.name} first: Deal or No deal?`);
+    if(g.haggle>0) return hint(`Answer ${(g.vip||g.who).name} first!`);
     const left=g.items.filter(o=>!o.done), tray=left.find(o=>FOODS[o.id].tray); Sound.tap();
     if(tray) return hint(megaReady()?'The tray is ready. Tap the tray!':G.mega.n>=MEGA_SIZE?'The tray is still baking...':`Still ${MEGA_SIZE-G.mega.n} to go. Tap the ${megaSource()}!`);
-    const ready=left.some(o=>G.plates.some(p=>p&&accepts(g,p,o))); hint(`${g.vip?g.vip.name:'This guest'} wants ${left.map(describe).join(' and ')}.${ready?' Tap the food to serve it!':''}`,3.2); },
+    const ready=left.some(o=>G.plates.some(p=>p&&accepts(g,p,o))); hint(`${(g.vip||g.who)?.name||'This guest'} wants ${left.map(describe).join(' and ')}.${ready?' Tap the food to serve it!':''}`,3.2); },
   sound(){ Sound.on=!Sound.on; $('[data-act=sound]').innerHTML=ICON.sound(Sound.on); savePrefs(); Sound.tap(); },
   music(){ Sound.musicOn=!Sound.musicOn; if(Sound.musicOn) Sound.on=true; toggles(); }, effects(){ Sound.fxOn=!Sound.fxOn; if(Sound.fxOn) Sound.on=true; toggles(); Sound.ding(); },
   store(){ if(G.phase==='news') G.day++; G.phase='store'; showStore(); }, buy(id){ buy(id); },
@@ -1258,10 +1308,10 @@ const megaSource=()=>megaFood()==='cocoa'?'cocoa machine':'Cookies bin';
 const megaReady=()=>!!G.mega&&G.mega.n>=MEGA_SIZE&&G.mega.baked>=(FOODS[G.mega.kind].bake||0);
 const megaOn=food=>G.mega&&megaFood()===food&&G.megaMode&&G.mega.n<MEGA_SIZE&&megaGuest()?.state==='waiting';
 function finish(g){
-  const st=G.stats, v=g.vip, w=G.cfg.weather, mult=v?VIP_PAY:1, onCall=g.call>0;
-  const full=g.items.reduce((s,o)=>s+FOODS[o.id].price+(o.top?TOPPING_PRICE:0),0), base=Math.round(full*(g.deal?1-v.haggle.off:1)*mult), time=g.max-g.left;
-  const times=mult*(g.deal===false?.5:1)*(G.rush>0?RUSH.tipTimes:1)*(g.treat?v.healthy.tipTimes:1)*(onCall?v.call.tipTimes:1)*(w?.tipTimes||1);
-  const tip=Math.round(full*.5*g.left/g.max*(1+.25*lvl('tipjar'))*times)+(g.treat?v.healthy.bonus:0)+(w?.tipBonus||0);
+  const st=G.stats, v=g.vip, w=G.cfg.weather, mult=v?VIP_PAY:1, onCall=g.call>0, said=g.who&&g.who.answers[g.answer];
+  const full=g.items.reduce((s,o)=>s+FOODS[o.id].price+(o.top?TOPPING_PRICE:0),0), base=said?.free?0:Math.round(full*(g.deal?1-v.haggle.off:1)*mult), time=g.max-g.left;
+  const times=(said?.tip??1)*mult*(g.deal===false?.5:1)*(G.rush>0?RUSH.tipTimes:1)*(g.treat?v.healthy.tipTimes:1)*(onCall?v.call.tipTimes:1)*(w?.tipTimes||1);
+  const tip=Math.round(full*.5*g.left/g.max*(1+.25*lvl('tipjar'))*times)+(g.treat?v.healthy.bonus:0)+(said?.tip===0?0:w?.tipBonus||0);
   G.coins+=base+tip; st.coins+=base+tip; st.tips+=tip; st.served++; review(g,reviewStars(g.left/g.max)); st.fastest=st.fastest===null?time:Math.min(st.fastest,time);
   if(g.items.some(o=>HOT_DRINKS.includes(o.id)||o.id==='megacocoa')) st.drinks++;
   st.times.push(time); if(onCall){ st.onCall++; st.callLeft=g.call; }
@@ -1292,21 +1342,22 @@ function mountGuest(g){
     <span class="pbar" style="left:${bar.x}px;top:${bar.y}px;height:${bar.h}px"><i></i></span><span class="bubble ${L.land?'side':'up'}" style="${bub}"></span>
     ${g.vip?.call?`<span class="call" style="left:${body.x-18}px;top:${body.y-(L.land?2:12)}px" hidden><i>${ICON.phone}</i></span>`:''}
     ${g.vip?.call?`<span class="blah" style="left:${body.x+40}px;top:${body.y+(L.land?1:-7)}px" hidden aria-hidden="true"><i>blah</i><i>blah</i><i>blah</i></span>`:''}
+    ${g.who?`<span class="tag folk" style="left:${body.x-6}px;width:${body.w+12}px;top:${ph-3}px">${g.who.name}</span>`:''}
     ${g.vip?`<span class="tag" style="left:${body.x-6}px;width:${g.vip.dino&&!L.land?sw-body.x-96:body.w+12}px;top:${ph-3}px">${ICON.star}${g.vip.name}</span>`+[[-4,.34],[.02,.8],[.93,.1]].map(([a,b],i)=>`<span class="spark" style="left:${body.x+(a<0?-6:a*body.w)}px;top:${body.y+b*body.h}px;animation-delay:${-i*.5}s">${ICON.spark}</span>`).join(''):''}</span>`;
   g.dinoBox=L.land?{x:g.slot*sw+body.x+body.w+12,y:L.D-30,w:104,h:84}:{x:(g.slot+1)*sw-98,y:L.D-24,w:94,h:78};
   g.bub=bub; stage.insertBefore(el,$('#hint')); syncGuest(g); if(g.haggle>0) mountHaggle(g);
 }
 function mountHaggle(g){          // sits exactly where the bubble is, so it never covers a face
-  g.ask||=rnd(g.vip.haggle.asks); $('#haggle')?.remove(); const e=document.createElement('div'); e.id='haggle';
+  const w=g.who; g.ask||=rnd(w?w.asks:g.vip.haggle.asks); dropAsk(g); const e=document.createElement('div'); e.className='haggle'+(w?' folk':''); e.dataset.uid=g.uid;
   e.style.cssText=`left:${g.slot*lay.slotW}px;top:${lay.hud}px;width:${lay.slotW}px;height:${lay.D-lay.hud+44}px`;
-  e.innerHTML=`<div class="bubble ${lay.land?'side':'up'}" style="${g.bub}"><span class="say">${g.ask}</span><span class="pick"><button data-act="deal">Deal</button><button data-act="nodeal">No deal</button></span></div>`;
-  stage.insertBefore(e,$('#hint')); say(g.ask+' Deal or no deal?');
+  e.innerHTML=`<div class="bubble ${lay.land?'side':'up'}" style="${g.bub}"><span class="say">${g.ask}</span><span class="pick">${w?w.answers.map((a,k)=>`<button data-act="answer" data-id="${g.uid}:${k}">${a.label}</button>`).join(''):'<button data-act="deal">Deal</button><button data-act="nodeal">No deal</button>'}</span></div>`;
+  stage.insertBefore(e,$('#hint')); say(g.ask+' '+(w?w.answers.map(a=>a.label).join(' or ')+'?':'Deal or no deal?'));
 }
 function syncGuest(g){
   g.el.className=`guest ${g.state==='thanks'?'waiting thanks':g.state} ${g.vip?'vip':''}`; g.mood=g.react=null;
-  $('.bubble',g.el).innerHTML=(g.vip?`<span class="say">${g.line}</span>`:'')+`<span class="items">${g.items.map(o=>`<span class="want ${o.done?'done':''}">${sprite('food.'+o.id+(o.top?'+'+o.top:''))}${FOODS[o.id].tray?'<span class="x10">×10</span>':''}${o.done?`<span class="tick">${ICON.tick}</span>`:o.top?`<span class="top">${sprite('top.'+o.top)}</span>`:''}</span>`).join('')}</span>`+(g.vip?.healthy&&!g.treat?`<span class="leafhint">${sprite('top.mint')}</span>`:'');
+  $('.bubble',g.el).innerHTML=((g.vip||g.who)&&g.line?`<span class="say">${g.line}</span>`:'')+`<span class="items">${g.items.map(o=>`<span class="want ${o.done?'done':''}">${sprite('food.'+o.id+(o.top?'+'+o.top:''))}${FOODS[o.id].tray?'<span class="x10">×10</span>':''}${o.done?`<span class="tick">${ICON.tick}</span>`:o.top?`<span class="top">${sprite('top.'+o.top)}</span>`:''}</span>`).join('')}</span>`+(g.vip?.healthy&&!g.treat?`<span class="leafhint">${sprite('top.mint')}</span>`:'');
   if(g.state==='thanks') $('.items',g.el).remove();
-  g.el.setAttribute('aria-label',`${g.vip?g.vip.name:'Guest'} wants ${g.items.filter(o=>!o.done).map(describe).join(' and ')||'nothing more'}`);
+  g.el.setAttribute('aria-label',`${(g.vip||g.who)?.name||'Guest'} wants ${g.items.filter(o=>!o.done).map(describe).join(' and ')||'nothing more'}`);
 }
 /* Who can see their order coming together? Plates count, and so does food past halfway on a station.
    Impatient guests claim matching food first, so one mug never excites two guests. */
@@ -1377,7 +1428,7 @@ function renderFrame(){
   const soon=almostReady();
   for(const g of G.guests){ const f=clamp(g.left/g.max,0,1), eager=soon.has(g), react=g.state==='thanks'?'eager':g.state!=='waiting'?'':eager?'eager':f<=.28?'low':f<=.5?'tap':'calm', bar=$('.pbar',g.el); bar.firstChild.style.height=f*100+'%';
     if(g.react!==react){ g.react=react; g.el.dataset.react=react; }
-    const mood=g.happy||eager?'happy':g.angry||f<.28?'sad':f>.5?'happy':'ok'; if(mood!==g.mood){ g.mood=mood; g.el.dataset.mood=mood; }
+    const mood=(g.happy||eager)&&!g.angry?'happy':g.angry||f<.28?'sad':f>.5?'happy':'ok'; if(mood!==g.mood){ g.mood=mood; g.el.dataset.mood=mood; }
     bar.classList.toggle('mid',f<=.5&&f>.28); bar.classList.toggle('low',f<=.28); }
   for(const g of G.guests) if(g.vip?.call){ const c=$('.call',g.el), on=g.state==='waiting'&&g.call>0; c.hidden=$('.blah',g.el).hidden=!on; if(on){ if(!G.paused) Sound.blah();  c.style.setProperty('--p',g.call/g.vip.call.seconds*100+'%'); c.classList.toggle('late',g.call<8); } }
   if(G.rush>0){ const t=$('#streak b span'); if(t) t.textContent=Math.ceil(G.rush); }
@@ -1402,11 +1453,11 @@ function endDay(){
   const s=G.stats, wasted=s.burnt+s.trashed, {stars,tier}=rate(s), story=rnd(STORIES[tier].filter(x=>!x.needs||x.needs(s)));
   const v=rnd(s.vips), quote=rnd(v.happy?v.quotes:v.v.sadQuotes||v.quotes);
   const fill=t=>t.replace(/\{(\w+)\}/g,(_,k)=>({served:s.served,total:s.served+s.lost,coins:s.coins,wasted,lost:s.lost,day:G.day})[k]);
-  const all=s.reviews.map(x=>{ if(!x.vip) return x; const [stars,said]=familyReview(x); return {...x,stars,said,low:x.stars===1}; }), family=all.filter(x=>x.vip);
-  const avg=all.reduce((a,x)=>a+x.stars,0)/(all.length||1), plain=all.filter(x=>!x.vip), gap=x=>Math.abs(x.stars-avg), near=Math.min(...plain.map(gap)), top=plain.length?rnd(plain.filter(x=>gap(x)===near)):null;
+  const all=s.reviews.map(x=>{ const c=CHARACTERS[x.cid]; if(c){ const [stars,said]=freshLine(x.cid,x.answer===undefined||x.stars===1?c.lost:c.answers[x.answer].reviews); return {...x,stars,said,low:stars<2}; } if(!x.vip) return x; const [stars,said]=familyReview(x); return {...x,stars,said,low:x.stars===1}; }), family=all.filter(x=>x.vip);
+  const avg=all.reduce((a,x)=>a+x.stars,0)/(all.length||1), folk=all.filter(x=>x.cid), plain=folk.length?folk:all.filter(x=>!x.vip), gap=x=>Math.abs(x.stars-avg), near=Math.min(...plain.map(gap)), top=folk.length?folk.find(x=>x.cid==='karen')||rnd(folk):plain.length?rnd(plain.filter(x=>gap(x)===near)):null;
   const starRow=(n,label)=>`<span class="stars" role="img" aria-label="${label}"><i>★★★★★</i><i style="width:${n*20}%">★★★★★</i></span>`;
   const fam=family.length?`<div class="fam"><h3>VIP reviews</h3>${family.map(x=>`<div class="said"><span class="mug" data-mood="${x.low?'sad':'happy'}">${sprite(x.sprite)}</span><div><b>${x.name}</b> ${starRow(x.stars,x.stars+' out of 5 stars')} <small>${x.stars}</small><p>“${x.said}”</p></div></div>`).join('')}</div>`:'';
-  const reviews=top?`<div class="review"><div class="score"><b>${avg.toFixed(1)}</b>${starRow(avg,avg.toFixed(1)+' out of 5 stars')}<small>${all.length} guest review${all.length>1?'s':''}</small></div><div class="said"><span class="mug" data-mood="${top.stars>2?'happy':'sad'}">${sprite(top.sprite)}</span><div>${starRow(top.stars,top.stars+' out of 5 stars')}<p>“${rnd(REVIEWS[top.stars]).replaceAll('{food}',top.food)}”</p><small>${top.name}</small></div></div></div>`:'';
+  const reviews=top?`<div class="review"><div class="score"><b>${avg.toFixed(1)}</b>${starRow(avg,avg.toFixed(1)+' out of 5 stars')}<small>${all.length} guest review${all.length>1?'s':''}</small></div><div class="said"><span class="mug" data-mood="${top.stars>2?'happy':'sad'}">${sprite(top.sprite)}</span><div>${starRow(top.stars,top.stars+' out of 5 stars')}<p>“${top.said||rnd(REVIEWS[top.stars]).replaceAll('{food}',top.food)}”</p><small>${top.name}</small></div></div></div>`:'';
   save(G.day+1);
   overlay.innerHTML=`<div class="over"><section class="news" role="dialog" aria-label="${PAPER_NAME}, day ${G.day}"><div class="pin"></div><div class="sheet"><div class="in">
     <div class="mast">${PAPER_NAME}</div><div class="dateline"><span>Day ${G.day}</span><span>Weather: ${G.cfg.weather?.paper||'Crisp'}</span><span>Price: 1 acorn</span></div>
