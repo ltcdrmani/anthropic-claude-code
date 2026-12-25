@@ -309,16 +309,20 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 const VIP_FAMILY = [
   { id:'vihaan', name:'Vihaan', role:'Brother', sprite:'guest.vihaan',
     secret:{ lines:{ chai:'Dino says it’s chai time! Extra foamy!', pongal:'Pongal! Dino wants all the cashews!', halwa:'Orange dessert! Biggest bowl, please!', saag:'Dino is a leaf-eater. Green stuff, please!' },
-      quotes:['“The secret menu is so secret I told everyone,” says Vihaan about the {dish}.','“Dino tried the {dish}. Dino has moved in,” says Vihaan.'] },
-    line:'The dino wants five of them too!',
+      quotes:['“Only millianores know about the {dish},” whispers Vihaan, very loudly.','“The secret menu is so secret I told everyone,” says Vihaan about the {dish}.','“Dino tried the {dish}. Dino has moved in,” says Vihaan.'] },
+    line:['The dino wants five of them too!','I’m a millianore! Ten cocoas, please!','Millianores drink TEN cocoas. It’s the law.'],
+    // "millianore" is spelled his way, on purpose
+    thanks:['Keep the change. I’m a millianore!','I’m a millianore! Dino is my banker.','Easy! I’m a millianore. I have 14 coins!'],
     dino:{ chance:.7, seconds:22, tip:12, likes:['marshmallow','cheese','berries','frosting'] },
     orders:[
       { want:['megacocoa'],
         quotes:['Vihaan & Dino declare the cocoa supply “barely enough, 10/10.”',
-                '“Ten cups was the healthy choice. Dino wanted twelve,” reports Vihaan.'] },
-      { want:['megacookies'], line:'Ten cookies, please! Dino only eats the heads.',
+                '“Ten cups was the healthy choice. Dino wanted twelve,” reports Vihaan.',
+                '“I’m a millianore,” says Vihaan, paying in chocolate coins.'] },
+      { want:['megacookies'], line:['Ten cookies, please! Dino only eats the heads.','I’m a millianore, so ten cookies, please!'],
         quotes:['Vihaan & Dino rate the cookies “10 out of 10, because we had 10.”',
-                '“Dino bit the heads off. I had to finish the rest,” sighs Vihaan.'] },
+                '“Dino bit the heads off. I had to finish the rest,” sighs Vihaan.',
+                'Local millianore Vihaan buys ten cookies, asks Mom for the money.'] },
     ],
     sadQuotes:['“Dino is not angry. Dino is just very hungry,” says Vihaan.'] },
   { id:'suji', name:'Suji', role:'Mom', sprite:'guest.suji',
@@ -401,26 +405,26 @@ const BINS = [    // front edge, left to right
 const STORE_NAME = 'Pinecone Supply Co.';
 const STORE = {
   recipes:[
-    { id:'cider',    name:'Apple cider',  text:'Adds a third drink tap',        prices:[75] },
-    { id:'pancakes', name:'Pancakes',     text:'Griddle. Comes with berries',   prices:[150] },
-    { id:'cinnamon', name:'Cinnamon roll', text:'Oven. Extra good frosted',     prices:[175] },
-    { id:'pretzel',  name:'Soft pretzel', text:'Oven. Tasty with cheese',       prices:[200] },
-    { id:'pie',      name:'Pumpkin pie',  text:'Oven. Lovely with frosting',    prices:[260] },
+    { id:'cider',    name:'Apple cider',  text:'Adds a third drink tap',        prices:[130] },
+    { id:'pancakes', name:'Pancakes',     text:'Griddle. Comes with berries',   prices:[260] },
+    { id:'cinnamon', name:'Cinnamon roll', text:'Oven. Extra good frosted',     prices:[310] },
+    { id:'pretzel',  name:'Soft pretzel', text:'Oven. Tasty with cheese',       prices:[350] },
+    { id:'pie',      name:'Pumpkin pie',  text:'Oven. Lovely with frosting',    prices:[460] },
   ],
   secret:[
-    { id:'chai',   name:'Masala chai',  text:'Ginger, cardamom, clay cup',         prices:[450] },
-    { id:'pongal', name:'Ghee pongal',  text:'Pepper, cashews, plenty of ghee',    prices:[650] },
-    { id:'halwa',  name:'Gajar halwa',  text:'Warm carrot pudding with pistachio', prices:[850] },
-    { id:'saag',   name:'Saag and makki roti', text:'Mustard greens, corn roti, butter', prices:[1100] },
+    { id:'chai',   name:'Masala chai',  text:'Ginger, cardamom, clay cup',         prices:[800] },
+    { id:'pongal', name:'Ghee pongal',  text:'Pepper, cashews, plenty of ghee',    prices:[1150] },
+    { id:'halwa',  name:'Gajar halwa',  text:'Warm carrot pudding with pistachio', prices:[1500] },
+    { id:'saag',   name:'Saag and makki roti', text:'Mustard greens, corn roti, butter', prices:[2000] },
   ],
   tools:[
-    { id:'warmer', name:'Cozy warmer',     text:'Food takes 4s longer to burn', prices:[60,160,320] },
-    { id:'taps',   name:'Quick-pour taps', text:'Drinks pour 25% faster',       prices:[75,200] },
-    { id:'stove',  name:'Hotter stove',    text:'Pot and griddle 20% faster',   prices:[90,220,420] },
-    { id:'oven',   name:'Turbo oven',      text:'Oven bakes 20% faster',        prices:[100,240,450] },
-    { id:'chairs', name:'Comfy armchairs', text:'Guests wait 12% longer',       prices:[120,270,480] },
-    { id:'tipjar', name:'Golden tip jar',  text:'Tips are 25% bigger',          prices:[140,320,560] },
-    { id:'plates', name:'Bigger board',    text:'Two extra plates',             prices:[220] },
+    { id:'warmer', name:'Cozy warmer',     text:'Food takes 4s longer to burn', prices:[100,280,580] },
+    { id:'taps',   name:'Quick-pour taps', text:'Drinks pour 25% faster',       prices:[130,360] },
+    { id:'stove',  name:'Hotter stove',    text:'Pot and griddle 20% faster',   prices:[160,390,750] },
+    { id:'oven',   name:'Turbo oven',      text:'Oven bakes 20% faster',        prices:[180,430,800] },
+    { id:'chairs', name:'Comfy armchairs', text:'Guests wait 12% longer',       prices:[210,480,860] },
+    { id:'tipjar', name:'Golden tip jar',  text:'Tips are 25% bigger',          prices:[250,570,1000] },
+    { id:'plates', name:'Bigger board',    text:'Two extra plates',             prices:[390] },
   ],
 };
 
@@ -546,7 +550,7 @@ const REVIEWS = {
    nodeal = Mani's discount refused; great / ok = fast or slower service; lost = left hungry. Never the same line twice running. */
 const FAMILY_REVIEWS = {
   vihaan:{ special:[[5,'They fed DINO! Best café on Earth, and also on Mars.'],[5,'5 stars from me and 5 from Dino. That’s 55!']],
-    great:[[5,'5 stars! Plus 100 dinos. Dinos count more.'],[5,'I wanted to give 10, but Mom said the paper only has 5.'],[4.5,'Half a star fell in my cup. Sorry.'],[5,'Dino roared. That means yes.']],
+    great:[[5,'5 stars! Plus 100 dinos. Dinos count more.'],[5,'I wanted to give 10, but Mom said the paper only has 5.'],[4.5,'Half a star fell in my cup. Sorry.'],[5,'I’m a millianore, so I bought all 5 stars.'],[5,'Dino roared. That means yes.']],
     ok:[[4,'So yummy! But Dino fell asleep waiting, so minus one.'],[4.5,'Dino ate half a star while we waited.'],[4,'4 stars, because I’m still hungry for one more.']],
     lost:[[2,'1 star from me. Dino gave 1 too, so that makes 2.'],[1.5,'Dino is not angry. Dino is disappointed.']] },
   suji:{ special:[[5,'Pachai leaf on the plate! Full marks, kanna!'],[5,'Healthy-ah, hot-ah, super! Naan romba happy!']],
@@ -1318,7 +1322,7 @@ function finish(g){
   if(v){ const rec=st.vips.find(x=>x.v===v); rec.happy=true; if(onCall) rec.quotes=v.call.quotes; if(g.treat) rec.quotes=v.healthy.quotes; }
   g.happy=true; Sound.serve(G.rush>0); flyCoins((g.slot+.5)*lay.slotW,lay.D+20,[[base,'+'+base],[tip,'+'+tip+' tip']]);
   addStreak();
-  const words=g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:null;
+  const words=g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:v?.thanks||null;
   if(words){ g.line=rnd(words); g.state='thanks'; g.t=0; syncGuest(g); renderHud(); } else leave(g);
 }
 function pauseMenu(){ overlay.innerHTML=`<div class="over"><div class="sign" role="dialog" aria-label="Paused"><h2>Paused</h2><p>The cocoa is staying warm.</p>${toggleHtml()}<button class="go" data-act="resume">Keep serving</button><button class="go alt" data-act="redo">Restart day ${G.day}</button><button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); }
