@@ -417,12 +417,17 @@ const GODS = {
   frostgod: [['shards', 'cage'], 4.8, 3.6], seagod: [['waves', 'bombs'], 5, 3.8], sungod: [['rays', 'stars'], 5.6, 4.4], moongod: [['blades', 'blink'], 5.4, 4.2], earthgod: [['fangs', 'quake'], 4.8, 3.6],
   stargod: [['stars', 'hole'], 5.4, 4.2], crystalgod: [['cage', 'shards'], 4.8, 3.6], windgod: [['twisters', 'charge'], 5.8, 4.6], flamegod: [['charge', 'pools'], 5, 3.8], timegod: [['echo', 'blink', 'rays'], 5.4, 4.2],
 };
+GODS.chaosgod = [[...new Set(Object.values(GODS).flatMap(g => g[0]))], 5, 4.2];
+/** The Chaos God turns the colours of the god whose attack he is about to use. */
+function steal(r, kind) { const from = Object.keys(GODS).find(k => GODS[k][0].includes(kind)), { a, b, shield } = BOSSES[from]; Object.assign(BOSSES.chaosgod, { a, b, shield }); const m = r.dragon.halo.children[0].material; m.color.set(shield); m.emissive.set(shield); }
 const LOW = ['fangs', 'pools', 'quake', 'waves'];   // these stay on the ground, so a flying player gets bombs instead
 function powerStep(r, dt) {
   const type = r.data.type, [set, calmly, enraged] = GODS[type], on = () => battle?.r === r && !battle.over;
   for (const hold of [warHold, voidHold, venomHold, bitHold]) { hold(r, dt); if (!on()) return; }
   if (now < r.power || K.on(r.f, 'stun', now)) return; let kind = set.includes(r.next) || r.next === 'bombs' ? r.next : r.next === 'rain' ? set.at(-1) : set[0]; r.next = set[(set.indexOf(kind) + 1) % set.length]; r.power = now + (r.rage ? enraged : calmly);
-  if (P.fly && type !== 'wargod' && LOW.includes(kind)) kind = 'bombs'; ATTACK[kind](r, kind);
+  if (P.fly && type !== 'wargod' && LOW.includes(kind)) kind = 'bombs';
+  if (type === 'chaosgod') { const any = () => { const L = set.filter(k => k !== kind && !(P.fly && LOW.includes(k))); return L[Math.random() * L.length | 0]; }; steal(r, kind); r.next = any(); if (r.rage) { const live = aliveFor(r), two = any(); fx.after(1.9, () => { if (live() && !r.rays) { steal(r, two); ATTACK[two](r, two); } }); } }   // enraged, he uses two at once
+  ATTACK[kind](r, kind);
 }
 const aliveFor = r => { const b = battle; return () => battle === b && b?.r === r && !b.over && !still(); };
 /** War: charges, a sweeping beam, and rings of fire from the ground. */

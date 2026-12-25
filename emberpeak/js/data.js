@@ -140,7 +140,11 @@ TYPE.flamegod = T('flamegod', 'Flame God', 'dark', 'Magma', 0, 'The ground catch
 TYPE.timegod = T('timegod', 'Time God', 'dark', 'Time', 0, 'He has already seen how this ends. Prove him wrong.',
   { base: 0x3a3428, dark: 0x100e0a, belly: 0xe0c070, glow: 0xffe090, glowAmt: .8, mem: 0x705818, tip: 0xffe8a0, horn: 0xf0c850, eye: 0x80fff0, pattern: 4, horns: 'ram', crest: 'gold', tail: 'fan', build: 'god', metal: .3, rough: .3, rim: 0xf0c850, hornMetal: 1, halo: 0xf0c850 },
   'Hourfire', { name: 'Midnight', kind: 'singularity', fx: 'slow', desc: 'Time folds over the target and slows its attacks.' });
-const TEN = ['frostgod', 'seagod', 'sungod', 'moongod', 'earthgod', 'stargod', 'crystalgod', 'windgod', 'flamegod', 'timegod']; for (const id of TEN) TYPE[id].might = STORE ? { hp: 2.1, power: .73 } : { hp: 1.65, power: 1.07 };
+/** Steals an attack from any other god each time, with its colours. */
+TYPE.chaosgod = T('chaosgod', 'Chaos God', 'dark', 'Chaos', 0, 'He took a little from every god. Nobody knows what he will do next, not even him.',
+  { base: 0x1c1826, dark: 0x050408, belly: 0xff3c8c, glow: 0x30ffe0, glowAmt: 1.3, mem: 0xc01c70, tip: 0xfff040, horn: 0x30e0ff, eye: 0xfff040, pattern: 3, horns: 'spear', crest: 'flame', tail: 'crystal', build: 'god', metal: .35, rough: .28, rim: 0xff50c0, hornMetal: 1, halo: 0xff40a0 },
+  'Wild Fire', { name: 'Anything Goes', kind: 'meteors', fx: 'none', desc: 'A storm of everything at once.' });
+const TEN = ['frostgod', 'seagod', 'sungod', 'moongod', 'earthgod', 'stargod', 'crystalgod', 'windgod', 'flamegod', 'timegod', 'chaosgod']; for (const id of TEN) TYPE[id].might = STORE ? { hp: 2.1, power: .73 } : { hp: 1.65, power: 1.07 };
 
 export const STAGES = [
   { name: 'Hatchling', from: 1, mult: 1 },
@@ -182,6 +186,7 @@ export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, d
   windgod: { a: 0xf0fff4, b: 0x507868, shield: 0xb8ffd8, dot: '#c4e8cf' },
   flamegod: { a: 0xffe090, b: 0xa01800, shield: 0xff5a10, dot: '#ff5a1e' },
   timegod: { a: 0xfff0c0, b: 0x806010, shield: 0xf0c850, dot: '#d9b13c' },
+  chaosgod: { a: 0xffc0e8, b: 0x181020, shield: 0xff40a0, dot: '#ff3d8b' },
 };
 export const isBoss = d => d.type in BOSSES;
 export const stageOf = d => isGod(d) || (isBoss(d) && !(STORE && d.kin)) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
