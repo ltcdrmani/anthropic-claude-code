@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Frosty Paw Café</title>
+<meta name="claude:search" content="A cozy first-person winter café cooking game. Bake cookies, pour cocoa and tea, add toppings on the wooden counter and serve animal guests before their patience runs out. Each day ends with a funny newspaper review. A time-management restaurant game.">
+<style>
+:root{
+  --cream:#fff6e3; --ink:#3b2418; --berry:#b5342f; --pine:#2f6146; --gold:#f3b93b;
+  --night:#23304d; --wood:#b9763f; --wood-dark:#6d3d1f;
+  --ui:"Baloo 2","Chalkboard SE","Comic Sans MS","Trebuchet MS",system-ui,sans-serif;
+  --paper:"Playfair Display",Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#2a1710;color:var(--ink);font-family:var(--ui);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:5px solid #ffe27a;outline-offset:2px;border-radius:14px}
+svg,img{display:block;pointer-events:none}
+[hidden]{display:none!important}
+
+/* ---------- scaled scene ---------- */
+#view{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}
+#stage>*,.abs{position:absolute}
+.layer{left:0;top:0;width:100%;height:100%;pointer-events:none}
+.pane{overflow:hidden;background:linear-gradient(#26375f,#6f7fa8 62%,#c9b7b4)}
+.pane svg{position:absolute;inset:0}
+.snow{position:absolute;left:0;right:0;top:-160px;bottom:0;animation:fall 7s linear infinite;
+  background-image:radial-gradient(circle at 20px 30px,#fff 3px,transparent 4px),radial-gradient(circle at 70px 95px,#fff 2.4px,transparent 3.4px),radial-gradient(circle at 105px 50px,#fff 3.6px,transparent 4.6px),radial-gradient(circle at 45px 140px,#fff 2px,transparent 3px);
+  background-size:120px 160px}
+.snow.b{animation-duration:12s;opacity:.55;background-size:80px 160px;background-position:33px 0}
+@keyframes fall{to{transform:translateY(160px)}}
+.bulb{animation:twinkle 2.4s ease-in-out infinite alternate}
+.bulb:nth-child(2n){animation-delay:-1.2s}.bulb:nth-child(3n){animation-delay:-.6s}
+@keyframes twinkle{from{opacity:.55}to{opacity:1}}
+.flame{animation:flick .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes flick{from{transform:scale(1,.86)}to{transform:scale(.94,1.06)}}
+
+/* ---------- HUD ---------- */
+#hud{left:0;top:0;width:100%;display:flex;align-items:center;gap:20px;padding:0 18px;color:var(--cream);font-weight:700;
+  background:linear-gradient(#4a2715,#5f351c);border-bottom:5px solid #361a0d;box-shadow:0 5px 14px #0007;font-size:32px;z-index:20}
+#hud .coin{display:flex;align-items:center;gap:10px;min-width:120px;font-variant-numeric:tabular-nums}
+#hud .day{white-space:nowrap}
+#prog{flex:1;min-width:0;display:flex;align-items:center;gap:14px}
+#prog .track{flex:1;height:26px;border-radius:13px;background:#2b140a;overflow:hidden;box-shadow:inset 0 3px 5px #0008}
+#prog .fill{height:100%;width:0;border-radius:13px;background:linear-gradient(#f9d777,#e39a2d);transition:width .4s}
+#progTxt{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hbtn{position:relative;width:88px;height:68px;display:grid;place-items:center;border-radius:16px;background:var(--berry);box-shadow:inset 0 -6px 0 #7f1f1c}
+.hbtn::after{content:"";position:absolute;inset:-12px -8px}
+.hbtn:active{transform:translateY(3px)}
+
+/* ---------- guests ---------- */
+.guest{z-index:6;display:block;text-align:center}
+.guest .walk{position:absolute;inset:0}
+.guest.arriving .walk{animation:walkin 1.2s ease-out both}
+.guest.leaving .walk{animation:walkout 1.1s ease-in both}
+@keyframes walkin{from{transform:translateX(var(--from))}to{transform:none}}
+@keyframes walkout{to{transform:translateX(var(--from))}}
+.guest .clip{position:absolute;overflow:hidden}
+.guest .bod{width:100%;height:100%;animation:idle 2.2s ease-in-out infinite;transform-origin:50% 100%}
+.guest.arriving .bod,.guest.leaving .bod{animation:step .3s ease-in-out infinite alternate}
+.guest.upset .bod{animation:grump .28s linear infinite alternate}
+@keyframes idle{50%{transform:scaleY(.982)}}
+@keyframes step{from{transform:translateY(0) rotate(-2.5deg)}to{transform:translateY(8px) rotate(2.5deg)}}
+@keyframes grump{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+.mh,.mo,.ms{display:none}
+[data-mood=happy] .mh,[data-mood=ok] .mo,[data-mood=sad] .ms{display:block}
+.bubble{position:absolute;background:#fffdf6;border:4px solid #7a4a2a;border-radius:24px;padding:8px 10px;font-weight:700;line-height:1.12;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.bubble::after{content:"";position:absolute;width:20px;height:20px;background:#fffdf6;border:solid #7a4a2a;border-width:0 0 4px 4px}
+.bubble.up .say{font-size:26px}
+.bubble.side::after{left:-13px;top:55%;transform:rotate(45deg)}
+.bubble.up::after{left:50%;bottom:-13px;margin-left:-10px;transform:rotate(-45deg)}
+.bubble .say{font-size:22px;color:#5a3420}
+.items{display:flex;gap:10px;justify-content:center}
+.want{position:relative;width:92px;height:78px}
+.want.done{opacity:.4}
+.want .tick,.want .top{position:absolute;right:-7px;bottom:-5px;width:42px;height:42px;border-radius:50%;background:#fff;border:3px solid #c99d62;padding:3px}
+.want .tick{background:var(--pine);border-color:#fff;opacity:1}
+.want .x10{position:absolute;right:-26px;top:-2px;background:var(--berry);color:#fff;border-radius:14px;padding:3px 9px;font-size:24px}
+.arriving .bubble,.leaving .bubble,.arriving .pbar,.leaving .pbar{opacity:0}
+.bubble,.pbar{transition:opacity .2s}
+.pbar{position:absolute;width:24px;border-radius:12px;background:#2b140a;border:4px solid #fff3d6;overflow:hidden}
+.pbar i{position:absolute;left:0;right:0;bottom:0;height:100%;background:#58b368}
+.pbar.mid i{background:#f0a92e}.pbar.low i{background:#e04b3c}
+.vip .bubble{border-color:#dc9a16;box-shadow:0 0 0 4px #ffe08a,0 0 26px 6px #ffcf4d}
+.vip .bubble::after{border-color:#dc9a16}
+.vip .bod{filter:drop-shadow(0 0 7px #ffd34e)}
+.spark{position:absolute;width:24px;height:24px;animation:spark 1.5s ease-in-out infinite}
+@keyframes spark{0%,100%{transform:scale(.2) rotate(0);opacity:0}50%{transform:scale(1.15) rotate(70deg);opacity:1}}
+.tag{position:absolute;display:flex;align-items:center;justify-content:center;gap:7px;height:42px;font-size:26px;font-weight:800;white-space:nowrap;
+  background:linear-gradient(#ffe9a6,#f3b93b);border:3px solid #a86c0c;border-radius:9px;color:#4d2c05;box-shadow:0 5px 5px #0005}
+.arriving .tag,.leaving .tag{opacity:0}
+.guest.nope .bod{animation:nope .35s}
+@keyframes nope{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+
+/* ---------- counter objects ---------- */
+.cook,.tap,.plate,.bin,#trash,#mega{z-index:4;display:block}
+.cook .food,.plate .food,.tap .food{position:absolute;pointer-events:none}
+.food{transition:filter .4s}
+.food.raw{filter:brightness(1.18) saturate(.55)}
+.food.burnt{filter:brightness(.28) saturate(.3)}
+.meter{position:absolute;height:18px;border-radius:9px;background:#200d06;border:3px solid #fff3d6;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:#f0a92e}
+.meter.rdy i{background:#58c06b}.meter.hot i{background:#e8432f}
+.flag{position:absolute;padding:1px 12px;border-radius:14px;font-size:25px;font-weight:800;color:#fff;background:#2f7a4a;border:3px solid #fff;white-space:nowrap;transform:translateX(-50%)}
+.flag.bad{background:#7a1e17}
+.ready .food{animation:pop .7s ease-in-out infinite alternate}
+@keyframes pop{to{transform:translateY(-5px) scale(1.04)}}
+.smoke{position:absolute;animation:smoke 1.6s ease-out infinite}
+@keyframes smoke{from{transform:translateY(12px);opacity:.75}to{transform:translateY(-34px) scale(1.3);opacity:0}}
+.pour{position:absolute;width:12px;border-radius:6px;animation:pour .25s linear infinite alternate}
+@keyframes pour{to{transform:scaleX(.7)}}
+.plate.sel .ring{opacity:1}
+.ring{opacity:0;transition:opacity .15s}
+.land{animation:land .28s ease-out}
+@keyframes land{from{transform:translateY(-34px) scale(.8);opacity:.3}60%{transform:translateY(4px) scale(1.06)}}
+.bin:active svg,.tap:active .food,.plate:active,#mega:active,#trash:active{transform:translateY(4px)}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#mode{z-index:7;border-radius:16px;background:#ffe9a6;border:4px solid #a86c0c;color:#4d2c05;font-weight:800;font-size:25px;line-height:1.05}
+#hint{z-index:12;pointer-events:none;text-align:center;transition:opacity .25s;opacity:0}
+#hint span{display:inline-block;background:#2f1a10f2;color:var(--cream);font-weight:700;font-size:28px;line-height:1.2;padding:10px 22px;border-radius:20px}
+#hint.on{opacity:1}
+.fly{z-index:30;pointer-events:none;font-weight:800;font-size:40px;color:#ffe27a;-webkit-text-stroke:7px #4a2310;paint-order:stroke fill;animation:fly 1.5s ease-out both;white-space:nowrap}
+@keyframes fly{from{transform:translate(-50%,20px)}to{transform:translate(-50%,-50px);opacity:0}}
+.paused *{animation-play-state:paused!important}
+
+/* ---------- overlays (real pixels, not scaled) ---------- */
+.over{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:auto;padding:24px 16px;background:#1b0e08b8}
+.sign{width:min(480px,100%);background:linear-gradient(#8a5128,#6d3d1f);border:6px solid #452310;border-radius:22px;color:var(--cream);padding:26px 24px;text-align:center;box-shadow:0 18px 50px #000a}
+.sign h1{font-size:clamp(30px,8vw,42px);line-height:1.05;text-wrap:balance}
+.sign h2{font-size:32px}
+.sign ol{text-align:left;margin:18px 0 20px;padding-left:26px;font-size:17px;line-height:1.4}
+.sign li+li{margin-top:6px}
+.sign p{margin:10px 0 18px;font-size:17px}
+.go{display:block;width:100%;min-height:56px;margin-top:10px;border-radius:14px;font-size:20px;font-weight:800;background:var(--gold);color:#4d2c05;box-shadow:inset 0 -5px 0 #c17f12}
+.go.alt{background:#fff1cf33;color:var(--cream);box-shadow:none;font-size:17px;min-height:48px}
+.go:active{transform:translateY(2px)}
+.news{position:relative;width:min(560px,100%);margin:16px 0;transform:rotate(-1.8deg);font-family:var(--paper);color:#2e261b;padding:16px;
+  background-color:#f3e7c9;box-shadow:0 20px 50px #000b;animation:drop .5s cubic-bezier(.2,1.2,.4,1) both;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .14 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at center,transparent 55%,#c9a86a77)}
+@keyframes drop{from{transform:rotate(7deg) translateY(-60px) scale(1.12);opacity:0}}
+.news .in{border:2px dashed #8d7550;padding:16px 16px 14px}
+.pin{position:absolute;left:50%;top:-12px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9d90,#c22b22 55%,#7e1410);box-shadow:3px 7px 6px #0007}
+.mast{text-align:center;font-size:clamp(23px,6.4vw,34px);font-weight:700;line-height:1.05}
+.dateline{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-block:1px solid #7b6643;border-bottom-width:3px;border-bottom-style:double;margin:8px 0 12px;padding:4px 0}
+.news h2{font-size:clamp(23px,6vw,32px);line-height:1.08;text-align:center;text-wrap:balance}
+.paws{display:flex;justify-content:center;gap:6px;margin:10px 0}
+.news article{font-size:16.5px;line-height:1.45}
+.news blockquote{display:flex;gap:12px;align-items:center;margin:12px 0;padding:8px 0;border-block:1px solid #b39c70;font-style:italic;font-size:16.5px;line-height:1.35}
+.news blockquote .face{flex:0 0 74px;height:80px;filter:sepia(.55)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border:1px solid #7b6643}
+.stats div{padding:7px 3px;font-size:13.5px}.stats div+div{border-left:1px solid #7b6643}
+.stats b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.small{font-size:13.5px;text-align:center;margin:8px 0 4px}
+.news .go{font-family:var(--ui);background:var(--berry);color:#fff;box-shadow:inset 0 -5px 0 #7f1f1c}
+@media (prefers-reduced-motion:reduce){.bod,.spark,.bulb,.flame,.ready .food,.news{animation:none!important}.spark{opacity:1}.snow{animation-duration:30s}}
+</style>
+</head>
+<body>
+<!-- shared gradients for the built-in art -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gRed" x2="0" y2="1"><stop stop-color="#cf4a3f"/><stop offset="1" stop-color="#94251f"/></linearGradient>
+  <linearGradient id="gIron" x2="0" y2="1"><stop stop-color="#5b6470"/><stop offset="1" stop-color="#2c323b"/></linearGradient>
+  <linearGradient id="gSteel" x2="0" y2="1"><stop stop-color="#f1efe9"/><stop offset="1" stop-color="#a9a49b"/></linearGradient>
+  <linearGradient id="gBrass" x2="1"><stop stop-color="#c98d2c"/><stop offset=".45" stop-color="#ffe09a"/><stop offset="1" stop-color="#b0741c"/></linearGradient>
+  <linearGradient id="gTop" x2="0" y2="1"><stop stop-color="#8f5429"/><stop offset=".35" stop-color="#b9763f"/><stop offset="1" stop-color="#d6975a"/></linearGradient>
+  <linearGradient id="gLog" x2="0" y2="1"><stop stop-color="#9a5c30"/><stop offset=".5" stop-color="#7d4623"/><stop offset="1" stop-color="#4e2812"/></linearGradient>
+  <radialGradient id="gOven"><stop stop-color="#ff9d3c"/><stop offset=".6" stop-color="#a23d14"/><stop offset="1" stop-color="#3a140a"/></radialGradient>
+  <radialGradient id="gGlow"><stop stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb54d" stop-opacity="0"/></radialGradient>
+</defs></svg>
+
+<div id="view"><div id="stage"></div></div>
+<div id="overlay"></div>
+<div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   1. EASY-TO-EDIT SETTINGS
+   ===================================================================== */
+
+/* ---- VIP family. Add, remove or edit entries freely; the day cycles through the list in order.
+   orders: one is picked at random. Item = 'food' or 'food+topping' ('megacocoa' = tray of 10).    */
+const VIP_FAMILY = [
+  { id:'vihaan', name:'Vihaan', role:'Brother', sprite:'guest.vihaan',
+    orders:[['megacocoa']],
+    line:'The dino wants five of them too!',
+    quotes:['Vihaan & Dino declare the cocoa supply “barely enough, 10/10.”',
+            '“Ten cups was the healthy choice. Dino wanted twelve,” reports Vihaan.'],
+    sadQuotes:['“Dino is not angry. Dino is just very thirsty,” says Vihaan.'] },
+  { id:'suji', name:'Suji', role:'Mom', sprite:'guest.suji',
+    orders:[['tea','toast'],['tea+mint','toast'],['tea+mint','gingerbread'],['soup+mint','tea']],
+    line:'Do you have anything healthy... maybe with less frosting?',
+    quotes:['Suji rates the café “delicious, though dangerously short on vegetables.”',
+            '“I found one green leaf. I was thrilled,” says Suji.'],
+    sadQuotes:['“I have grown kale faster than this,” observes Suji.'] },
+  { id:'mani', name:'Mani', role:'Dad', sprite:'guest.mani',
+    orders:[['cocoa','toast+cheese'],['cocoa+marshmallow','toast'],['tea','pastry+frosting']],
+    line:'Hold on, I’m on a call—just the usual, please!',
+    quotes:['Mani gave a glowing five-star review while never hanging up his phone.',
+            '“Excellent pastry. No, not you, Kevin,” says Mani, mid-call.'],
+    sadQuotes:['“Let’s circle back on that toast,” says Mani, still on hold.'] },
+];
+
+const FOODS = {   // cook = seconds, station = where it is made, top = the topping it accepts
+  cocoa:      { name:'hot chocolate',      price:8,  station:'cocoa',   cook:1.4, top:'marshmallow' },
+  tea:        { name:'herbal tea',         price:6,  station:'tea',     cook:1.4, top:'mint' },
+  gingerbread:{ name:'gingerbread cookie', price:7,  station:'oven',    cook:5,   top:'frosting' },
+  pastry:     { name:'pastry',             price:9,  station:'oven',    cook:7,   top:'frosting' },
+  soup:       { name:'soup',               price:10, station:'pot',     cook:6,   top:'mint' },
+  toast:      { name:'toast',              price:7,  station:'griddle', cook:4,   top:'cheese' },
+  megacocoa:  { name:'Mega Tray of 10 hot chocolates', price:40 },
+};
+const TOPPINGS = { marshmallow:'marshmallows', frosting:'frosting', mint:'mint', cheese:'cheese' };
+const TOPPING_PRICE = 2, MEGA_CUPS = 10;
+
+const BINS = [    // front edge, left to right
+  { cook:'gingerbread', label:'Cookies' }, { cook:'pastry', label:'Pastry' },
+  { cook:'toast', label:'Bread' },         { cook:'soup', label:'Soup veg' },
+  { top:'marshmallow', label:'Mallows' },  { top:'frosting', label:'Frosting' },
+  { top:'mint', label:'Mint' },            { top:'cheese', label:'Cheese' },
+];
+
+const GUEST_SPRITES = ['guest.bear','guest.fox','guest.bunny','guest.reindeer','guest.snowman','guest.gingerbread','guest.cat','guest.penguin'];
+
+const VIP_PATIENCE = 1.6, VIP_PAY = 2;
+const difficulty = day => ({              // the family-friendly ramp
+  guests:      Math.min(6 + (day-1), 14),
+  atOnce:      day === 1 ? 2 : 3,
+  gap:         Math.max(15 - day*1.2, 7), // seconds between arrivals
+  patience:    Math.max(62 - day*4, 34),
+  perItem:     9,
+  burnAfter:   Math.max(13 - day, 6),     // seconds food stays good once ready
+  twoItems:    Math.min(.2 + day*.1, .7),
+  topped:      Math.min(.35 + day*.07, .7),
+  menu:        day === 1 ? ['cocoa','cocoa','tea','gingerbread','gingerbread','toast']
+                         : ['cocoa','tea','gingerbread','pastry','soup','toast'],
+  vips:        day >= 4 ? 2 : 1,
+});
+
+/* ---- Your own PNGs. Set a key to a path or data: URI and it replaces the drawing everywhere.
+   Guests:   guest.vihaan guest.suji guest.mani guest.bear guest.fox ...   (about 400 x 430)
+   Food:     food.cocoa  food.cocoa+marshmallow  food.toast+cheese ...     (about 360 x 300)
+   Toppings: top.marshmallow top.frosting top.mint top.cheese              (square)
+   Counter:  bin.gingerbread bin.marshmallow ...  station.range station.drinks plate trash
+   Scenery:  bg.dining bg.counter                                                           */
+const CUSTOM_SPRITES = {
+  // 'guest.vihaan': 'sprites/vihaan.png',
+  // 'food.cocoa+marshmallow': 'sprites/cocoa-marshmallow.png',
+};
+
+/* =====================================================================
+   2. NEWSPAPER COPY   {served} {total} {coins} {wasted} {lost} {day}
+   needs: optional test, so a story only runs when it is true.
+   ===================================================================== */
+const PAPER_NAME = 'The Frosty Forest Gazette';
+const STORIES = {
+  great:[
+    { h:'Café Is Snow Joke: Locals Melt With Joy', b:'Diners left the Frosty Paw warm, full and slightly sticky on day {day}. {served} guests were served, and one was seen hugging the cocoa machine. The machine has asked for space.' },
+    { h:'Un-brrr-lievable! Town Loses Its Mittens Over Lunch', b:'Paws were licked and plates were polished as {served} guests ate their way through the menu. The mayor has proposed a statue of a gingerbread cookie. It was eaten during the planning meeting.' },
+    { h:'Bake It Till You Make It: Chef Makes It', b:'The Frosty Paw rang up {coins} coins yesterday, most of them slightly minty. Experts call the service “ice-ceptional.” The experts have been asked to stop.' },
+    { h:'Local Cook on a Roll, Also Serves Rolls', b:'Witnesses describe a blur of oven mitts and good manners. {served} happy guests waddled home and at least one needed a sled. The sled gave the café top marks.' },
+    { h:'Nothing Bundt the Best at Frosty Paw', b:'Critics came to grumble and stayed for seconds. Our own reporter filed this story from beneath a blanket, holding a mug. The reporter will not be returning to the office.' },
+  ],
+  mixed:[
+    { h:'Café Has Its Ups and Dough-wns', b:'It was a day of two halves at the Frosty Paw, and one of them was a bit crumbly. {served} of {total} guests got their orders. The rest got some lovely fresh air.' },
+    { h:'Service Was Tea-riffic, Then It Was Tea-dious', b:'Some guests were served in a flash, while others had time to knit. One finished a scarf, two mittens and a small tent. All three are now for sale by the door.' },
+    { h:'Critics Lukewarm, Much Like Table Four’s Cocoa', b:'“It was fine,” said a snowman, who prefers things lukewarm for medical reasons. The café took {coins} coins and a few long sighs. Hopes are high for tomorrow.' },
+    { h:'Half-Baked, Say Some. Fully Charming, Say Others.', b:'The Frosty Paw wobbled like a reindeer on a pond but stayed upright. {served} guests left fed. The pond has declined to comment.' },
+    { h:'Not Bad, Not Butter: Café Spreads Itself Thin', b:'The chef was seen running in two directions at once, which our science desk says is impossible. Still, {served} plates found the right paws. Science is looking into it.' },
+  ],
+  chaos:[
+    { h:'Snowball Effect: One Small Oops Becomes Several', b:'Eyewitnesses say it began with a single spoon. By closing time {served} of {total} guests had been fed and the spoon had moved out. It is staying with a cousin.' },
+    { h:'Kitchen Nightmare Before Christmas', b:'The Frosty Paw had what experts call “a day.” Guests waited, clocks ticked and a squirrel briefly took charge. Reviews of the squirrel were positive.' },
+    { h:'Café Gets a Frosty Reception', b:'It was minus ten outside and colder at the counter. The café took {coins} coins and one strongly worded pinecone. The chef has promised to read the pinecone carefully.' },
+    { h:'Whisk Management Fails, Batter Everywhere', b:'Our reporter arrived for lunch and left wearing it. The chef remains cheerful and says tomorrow is a fresh batch. Our reporter’s hat is at the cleaner’s.' },
+    { h:'Holy Smokes! Cookies Achieve Charcoal Status', b:'Burnt food caused a stir at the Frosty Paw, and also a smell. Snowmen across the valley sent thanks for the new buttons. Everyone else ordered tea.', needs:s=>s.burnt>0 },
+    { h:'Toast of the Town Is, Sadly, Toast', b:'A plume over the café was mistaken for a new pope, a volcano and a very large owl. It was lunch. With {wasted} items wasted, the bin was the best-fed guest of the day.', needs:s=>s.burnt>0 },
+  ],
+};
+
+/* =====================================================================
+   3. ART  – every drawing goes through sprite(key), so PNGs swap in cleanly
+   ===================================================================== */
+const svg = (w,h,inner,extra='') => `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" aria-hidden="true" ${extra}>${inner}</svg>`;
+
+const LEAF = (x,y,r,s=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0Q-12 -14 0 -30Q12 -14 0 0Z" fill="#4fa05a" stroke="#2c6b38" stroke-width="2"/><path d="M0 -3V-22" stroke="#2c6b38" stroke-width="1.6"/></g>`;
+const MALLOW = (x,y,r)=>`<rect x="${x-9}" y="${y-8}" width="18" height="15" rx="5" transform="rotate(${r} ${x} ${y})" fill="#fff" stroke="#e3c9bd" stroke-width="2"/>`;
+const STEAM = `<path d="M46 20q-7 -7 0 -13M60 17q-7 -7 0 -14M74 20q-7 -7 0 -13" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75"/>`;
+const MAN = (f,s)=>`<path d="M60 8a18 18 0 0 1 15 28q3 5 20 3a9 9 0 0 1 3 18q-16 2 -20 4q1 10 10 21a9 9 0 0 1 -15 10L60 76L47 92a9 9 0 0 1 -15 -10q9 -11 10 -21q-4 -2 -20 -4a9 9 0 0 1 3 -18q17 2 20 -3A18 18 0 0 1 60 8Z" fill="${f}" stroke="${s}" stroke-width="3"/>`;
+const SLICE = (f,s)=>`<path d="M26 88V50Q10 42 20 26Q28 12 60 12T100 26Q110 42 94 50V88Q94 93 88 93H32Q26 93 26 88Z" fill="${s}"/><path d="M34 85V46Q20 40 27 29Q34 20 60 20T93 29Q100 40 86 46V85Z" fill="${f}"/>`;
+const SWIRL = (f,s)=>`<ellipse cx="60" cy="62" rx="44" ry="33" fill="${f}" stroke="${s}" stroke-width="4"/><path d="M60 62q8 -7 12 2t-12 12t-23 -12t20 -24t37 18" fill="none" stroke="${s}" stroke-width="6" stroke-linecap="round"/>`;
+
+const FOOD_ART = {
+  cocoa:t=>STEAM+`<path d="M86 44q24 -4 21 16t-26 17" fill="none" stroke="#a52d28" stroke-width="9"/><path d="M27 34H91L87 85Q86 94 76 94H42Q32 94 31 85Z" fill="url(#gRed)"/><path d="M59 52v26M48 58l22 14M70 58L48 72" stroke="#fff" stroke-width="4" stroke-linecap="round"/><ellipse cx="59" cy="34" rx="32" ry="11" fill="#fff3e2"/><ellipse cx="59" cy="35" rx="27" ry="8" fill="#5b2f1a"/>`
+    +(t?MALLOW(45,33,-12)+MALLOW(74,33,14)+MALLOW(59,28,4):''),
+  tea:t=>STEAM+`<ellipse cx="60" cy="88" rx="47" ry="9" fill="#dfe9df" stroke="#9db8a4" stroke-width="2"/><path d="M88 46q22 -3 17 13t-25 14" fill="none" stroke="#a9c6b0" stroke-width="8"/><path d="M27 38H93Q92 74 74 88H46Q28 74 27 38Z" fill="#e9f5ea" stroke="#9db8a4" stroke-width="2"/><ellipse cx="60" cy="38" rx="33" ry="11" fill="#fff" stroke="#9db8a4" stroke-width="2"/><ellipse cx="60" cy="39" rx="27" ry="8" fill="#c9992f"/><path d="M40 42q-4 12 0 18" stroke="#fff" stroke-width="2" fill="none"/><rect x="33" y="59" width="15" height="17" rx="2" fill="#5fa468"/>`
+    +(t?LEAF(60,42,-38,1.05)+LEAF(62,42,34,1.05)+LEAF(61,42,0,.9):''),
+  gingerbread:t=>MAN('#b9692f','#7f411a')+`<circle cx="53" cy="24" r="3" fill="#3a1a0b"/><circle cx="67" cy="24" r="3" fill="#3a1a0b"/><path d="M53 32q7 5 14 0" stroke="#3a1a0b" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    +(t?`<path d="M46 14q4 -6 7 0t7 0t7 0t7 0M21 42l5 12M99 42l-5 12M34 79l12 6M86 79l-12 6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="48" r="5" fill="#e04b45"/><circle cx="60" cy="62" r="5" fill="#4fa05a"/>`:''),
+  pastry:t=>SWIRL('#e8ac5b','#a9642a')+(t?`<path d="M20 58Q22 30 60 29T100 58Q98 70 91 64T80 70T67 66T54 73T41 65T28 68T20 58Z" fill="#fff" stroke="#ecd3d8" stroke-width="2"/><g stroke-width="5" stroke-linecap="round"><path d="M38 47l6 3" stroke="#e04b45"/><path d="M56 40l7 -1" stroke="#4fa05a"/><path d="M77 45l-5 5" stroke="#4a86c5"/><path d="M57 55l7 3" stroke="#e8a72e"/><path d="M86 56l-3 -6" stroke="#e04b45"/></g>`:''),
+  soup:t=>STEAM+`<path d="M14 42H106Q102 92 74 93H46Q18 92 14 42Z" fill="#416e9b"/><path d="M19 60q8 -8 16 0t16 0t16 0t16 0t17 0" fill="none" stroke="#fff" stroke-width="4"/><ellipse cx="60" cy="42" rx="46" ry="15" fill="#f4efe4"/><ellipse cx="60" cy="43" rx="39" ry="11" fill="#e2822e"/><circle cx="44" cy="43" r="4" fill="#ffc05c"/><circle cx="80" cy="41" r="5" fill="#ffc05c"/>`
+    +(t?LEAF(59,48,-48,1.1)+LEAF(62,48,42,1.1)+LEAF(60,47,0,.95):''),
+  toast:t=>SLICE('#f3cd8a','#a8642c')+(t?`<path d="M28 34Q34 18 60 18T93 32L89 55Q87 72 80 60T66 66T54 78T42 60T31 58Z" fill="#ffc62e" stroke="#df9a13" stroke-width="2"/><circle cx="50" cy="40" r="5" fill="#eda91c"/><circle cx="72" cy="46" r="6" fill="#eda91c"/>`:`<path d="M42 36q8 -5 17 -3M62 60q9 -1 14 -6" stroke="#d99a4b" stroke-width="4" stroke-linecap="round" fill="none"/>`),
+  megacocoa:()=>megaArt(10),
+};
+function megaArt(n){              // one tray, ten cups in two rows of five
+  let s=`<path d="M12 42H108L118 88H2Z" fill="#d9dfe4" stroke="#7f8a94" stroke-width="3"/><path d="M18 47H102L109 82H11Z" fill="#b4bec7"/>`;
+  for(let i=0;i<10;i++){ const row=i<5?0:1,c=i%5,x=row?18+c*21:22+c*19,y=row?60:38,on=i<n;
+    s+=on?`<path d="M${x-8} ${y}h16l-1.5 17h-13z" fill="#c23c34"/><ellipse cx="${x}" cy="${y}" rx="8" ry="3.6" fill="#5b2f1a" stroke="#fff3e2" stroke-width="1.6"/><circle cx="${x+1}" cy="${y-1}" r="2.6" fill="#fff"/>`
+         :`<ellipse cx="${x}" cy="${y+13}" rx="7" ry="3.2" fill="none" stroke="#7f8a94" stroke-width="1.5" stroke-dasharray="3 2"/>`; }
+  return s;
+}
+const TOP_ART = {
+  marshmallow:MALLOW(22,30,-15)+MALLOW(40,28,12)+MALLOW(31,43,3),
+  frosting:`<path d="M10 48Q10 34 20 33Q18 20 31 10Q44 21 41 33Q51 34 51 48Z" fill="#fff" stroke="#dba9b5" stroke-width="3"/><path d="M19 34q12 6 22 -1" fill="none" stroke="#dba9b5" stroke-width="3"/>`,
+  mint:LEAF(30,50,-35,1.25)+LEAF(31,50,35,1.25)+LEAF(30,50,0,1.3),
+  cheese:`<path d="M6 44V31L46 12Q56 20 55 31V44Z" fill="#ffc62e" stroke="#c98412" stroke-width="3"/><path d="M6 31H55" stroke="#c98412" stroke-width="3"/><circle cx="20" cy="38" r="3.6" fill="#dd9a18"/><circle cx="41" cy="37" r="4" fill="#dd9a18"/>`,
+};
+const RAW_ART = {
+  gingerbread:MAN('#d79a62','#a5683a'), pastry:SWIRL('#f7e2b8','#d3ac6e'), toast:SLICE('#f8e3b6','#c08548'),
+  soup:`<path d="M20 78L74 34Q92 34 88 52L32 90Q18 92 20 78Z" fill="#ef8431" stroke="#b9581a" stroke-width="3"/>${LEAF(84,40,30,1)}${LEAF(82,38,62,1)}<circle cx="92" cy="74" r="17" fill="#cf4a3f" stroke="#94251f" stroke-width="3"/>`,
+};
+
+/* ---- one parametric critter draws every guest ---- */
+function critter(o){
+  const {kind,fur,light='#fff3e0',coat,hat,scarf,prop,tie}=o, dark=o.dark||'#3b2418';
+  let b='',h='',f='',top='';
+  const ear=(x,s)=>`<g transform="translate(${x} 0) scale(${s} 1)">`;
+  if(kind==='bear') b+=[52,148].map(x=>`<circle cx="${x}" cy="50" r="20" fill="${fur}"/><circle cx="${x}" cy="51" r="11" fill="${light}"/>`).join('');
+  if(kind==='fox'||kind==='cat') b+=[[100,1],[100,-1]].map(([x,s])=>ear(x,s)+`<path d="M18 58L46 14Q60 34 58 76Z" fill="${fur}"/><path d="M31 54L45 29Q51 42 50 62Z" fill="${o.inner||light}"/></g>`).join('');
+  if(kind==='bunny') b+=[[100,1],[100,-1]].map(([x,s])=>ear(x,s)+`<path d="M12 56Q6 6 26 2Q44 6 36 60Z" fill="${fur}"/><path d="M19 52Q15 16 26 12Q35 18 30 52Z" fill="#f3b8b8"/></g>`).join('');
+  if(kind==='reindeer') b+=[[100,1],[100,-1]].map(([x,s])=>ear(x,s)+`<path d="M26 50Q30 24 52 8M36 30Q50 34 64 26M31 40Q42 48 54 45" stroke="#7a4d2b" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M50 68Q76 52 82 66Q76 86 50 82Z" fill="${fur}"/></g>`).join('');
+  // body
+  b+=`<path d="M30 230Q30 146 100 142T170 230Z" fill="${coat||fur}"/>`;
+  if(!coat) b+=`<path d="M62 230Q60 160 100 158T138 230Z" fill="${light}"/>`;
+  else if(!tie) b+=`<path d="M100 150V230" stroke="#0003" stroke-width="4"/><circle cx="100" cy="176" r="5" fill="#ffe09a"/><circle cx="100" cy="200" r="5" fill="#ffe09a"/>`;
+  if(kind==='snowman') b+=`<circle cx="100" cy="180" r="6" fill="#333b47"/><circle cx="100" cy="204" r="6" fill="#333b47"/>`;
+  // head
+  h+=`<ellipse cx="100" cy="93" rx="59" ry="53" fill="${fur}"/>`;
+  if(kind==='penguin') h+=`<path d="M100 72Q84 50 64 62Q44 78 56 112Q70 142 100 142T144 112Q156 78 136 62Q116 50 100 72Z" fill="#fff"/>`;
+  if(kind==='fox') h+=`<path d="M41 96Q66 92 100 116Q134 92 159 96Q154 146 100 146T41 96Z" fill="${light}"/>`;
+  if(kind==='bear'||kind==='bunny'||kind==='reindeer'||kind==='cat') h+=`<ellipse cx="100" cy="113" rx="29" ry="22" fill="${light}"/>`;
+  if(kind==='gingerbread') h+=`<path d="M52 72q8 -14 16 -6t16 -8t16 4t16 -4t16 8t16 6" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  if(kind==='cat') h+=`<path d="M90 45v16M100 42v19M110 45v16" stroke="${o.stripe||'#0003'}" stroke-width="6" stroke-linecap="round"/><path d="M42 106l20 3M42 119l20 -2M158 106l-20 3M158 119l-20 -2" stroke="${dark}" stroke-width="2.5" stroke-linecap="round"/>`;
+  // face
+  f+=`<ellipse cx="60" cy="108" rx="10" ry="7" fill="#f08f86" opacity=".6"/><ellipse cx="140" cy="108" rx="10" ry="7" fill="#f08f86" opacity=".6"/>`;
+  f+=[76,124].map(x=>`<ellipse cx="${x}" cy="90" rx="8" ry="10" fill="#2a1a14"/><circle cx="${x+3}" cy="86" r="3.2" fill="#fff"/>`).join('');
+  if(o.lashes) f+=`<path d="M67 83l-8 -5M66 90l-9 -1M133 83l8 -5M134 90l9 -1" stroke="#2a1a14" stroke-width="3" stroke-linecap="round"/>`;
+  if(kind==='penguin') f+=`<path d="M86 104H114L100 119Z" fill="#f0932b" stroke="#c46c12" stroke-width="2"/>`;
+  else if(kind==='snowman') f+=`<path d="M97 99L136 108L97 112Z" fill="#f08530"/>`;
+  else f+=`<ellipse cx="100" cy="104" rx="${kind==='reindeer'?12:8}" ry="${kind==='reindeer'?10:6}" fill="${kind==='reindeer'?'#dd3b32':dark}"/>`;
+  const my=kind==='penguin'?123:117;
+  f+=`<g class="mh"><path d="M86 ${my}Q100 ${my+20} 114 ${my}Z" fill="#8b2c25" stroke="#2a1a14" stroke-width="3" stroke-linejoin="round"/></g>
+      <g class="mo"><path d="M89 ${my+3}Q100 ${my+10} 111 ${my+3}" stroke="#2a1a14" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+      <g class="ms"><path d="M88 ${my+10}Q100 ${my-1} 112 ${my+10}" stroke="#2a1a14" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M64 72L85 79M136 72L115 79" stroke="#2a1a14" stroke-width="5" stroke-linecap="round"/></g>`;
+  if(o.glasses) f+=`<g fill="none" stroke="#3a3f4a" stroke-width="4"><circle cx="76" cy="90" r="17"/><circle cx="124" cy="90" r="17"/><path d="M93 88q7 -5 14 0"/></g>`;
+  // hats
+  if(hat==='santa') top=`<path d="M46 60Q54 10 104 8Q150 10 170 50Q150 38 142 60Z" fill="#c9372f"/><rect x="38" y="50" width="122" height="20" rx="10" fill="#fff"/><circle cx="170" cy="54" r="13" fill="#fff"/>`;
+  if(hat==='beanie') top=`<path d="M48 60Q50 18 100 18T152 60Z" fill="${o.hatColor||'#3f7f9d'}"/><path d="M62 34l12 12l12 -12l14 12l14 -12l12 12l12 -12" stroke="#fff" stroke-width="5" fill="none"/><rect x="42" y="50" width="116" height="17" rx="8" fill="#fff6e3"/><circle cx="100" cy="15" r="12" fill="#fff6e3"/>`;
+  if(hat==='top') top=`<rect x="64" y="6" width="72" height="42" rx="5" fill="#2f3743"/><rect x="64" y="34" width="72" height="11" fill="#c9372f"/><rect x="46" y="44" width="108" height="11" rx="5" fill="#2f3743"/>`;
+  if(hat==='muffs') top=`<path d="M43 88Q42 32 100 32T157 88" fill="none" stroke="#b5342f" stroke-width="8"/><circle cx="42" cy="94" r="15" fill="#e8695f"/><circle cx="158" cy="94" r="15" fill="#e8695f"/>`;
+  if(hat==='holly') top=LEAF(100,50,-62,1.1)+LEAF(100,50,62,1.1)+`<circle cx="95" cy="48" r="7" fill="#d9372f"/><circle cx="106" cy="46" r="7" fill="#d9372f"/>`;
+  let s='';
+  if(scarf) s=`<path d="M52 138Q100 164 148 138L152 158Q100 184 48 158Z" fill="${scarf}"/><path d="M120 160L144 154L152 214L126 218Z" fill="${scarf}"/><path d="M64 148l-3 16M82 153l-2 17M100 155v17M118 153l2 17M136 147l4 16M126 178l22 -4M128 194l22 -4" stroke="#fff" stroke-width="4" opacity=".7"/>`;
+  if(tie) s=`<path d="M78 146L100 172L122 146Z" fill="#fff"/><path d="M100 160L78 148V172ZM100 160L122 148V172Z" fill="#c9372f"/><circle cx="100" cy="160" r="6" fill="#8f1f1a"/>`;
+  let p='';
+  if(prop==='dino') p=`<g transform="translate(96 146)"><path d="M8 66Q-14 62 -20 44Q-6 52 4 42Q4 22 20 20Q18 -2 42 0Q66 2 64 18Q62 28 44 28Q56 42 50 66Z" fill="#63b75c" stroke="#33743a" stroke-width="3"/><path d="M20 6l-11 1l7 9l-10 5l9 7l-10 5l9 6" fill="#f0a02e" stroke="#c4741a" stroke-width="2" stroke-linejoin="round"/><path d="M22 66Q18 44 32 38Q48 44 46 66Z" fill="#cdeaa8"/><circle cx="44" cy="11" r="4" fill="#20301f"/><path d="M46 20q9 2 14 -4" stroke="#20301f" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><ellipse cx="82" cy="200" rx="17" ry="13" fill="${fur}"/><ellipse cx="158" cy="196" rx="15" ry="13" fill="${fur}"/>`;
+  if(prop==='phone') p=`<path d="M150 216Q196 196 180 128" stroke="${coat||fur}" stroke-width="27" fill="none" stroke-linecap="round"/><rect x="159" y="62" width="19" height="58" rx="6" fill="#20242c" stroke="#79869a" stroke-width="3" transform="rotate(8 168 90)"/><ellipse cx="177" cy="112" rx="15" ry="12" fill="${fur}"/><path d="M183 66q8 6 6 16M190 58q11 10 8 27" stroke="#ffe09a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  return svg(200,216,b+h+f+top+s+p);
+}
+const GUEST_ART = {
+  vihaan:{kind:'bear',fur:'#b77a45',light:'#f6dcb4',hat:'santa',coat:'#3f7f5a',prop:'dino'},
+  suji:{kind:'fox',fur:'#d9743a',light:'#fff3e0',scarf:'#8e4a86',coat:'#e4c79a',hat:'holly',lashes:true},
+  mani:{kind:'penguin',fur:'#2f3a4d',coat:'#2f3a4d',tie:true,glasses:true,prop:'phone'},
+  bear:{kind:'bear',fur:'#f3f0ea',light:'#dfe6ec',scarf:'#3f7f9d',hat:'beanie',hatColor:'#3f7f9d'},
+  fox:{kind:'fox',fur:'#aeb9c6',light:'#ffffff',scarf:'#b5342f'},
+  bunny:{kind:'bunny',fur:'#e9d7c6',light:'#fff',coat:'#6a8fb0'},
+  reindeer:{kind:'reindeer',fur:'#a96f42',light:'#ecc99d',scarf:'#2f6146'},
+  snowman:{kind:'snowman',fur:'#fbfdff',light:'#fff',scarf:'#c9372f',hat:'top'},
+  gingerbread:{kind:'gingerbread',fur:'#b9692f',light:'#c97c40',coat:'#b5342f'},
+  cat:{kind:'cat',fur:'#8b8f9b',light:'#f2efe9',inner:'#eab4ad',scarf:'#e0a02c',hat:'muffs'},
+  penguin:{kind:'penguin',fur:'#46587a',light:'#fff',hat:'beanie',hatColor:'#b5342f'},
+};
+
+/* sprite(key, w, h): PNG if provided, otherwise the drawing */
+function sprite(key,w,h){
+  if(CUSTOM_SPRITES[key]) return `<img src="${CUSTOM_SPRITES[key]}" alt="" draggable="false" style="width:100%;height:100%;object-fit:${/^(bg|station|bin)/.test(key)?'fill':'contain'}">`;
+  const i=key.indexOf('.'), group=i<0?key:key.slice(0,i), id=key.slice(i+1);
+  switch(group){
+    case 'guest': return critter(GUEST_ART[id]);
+    case 'food': { const [f,t]=id.split('+'); return svg(120,100,FOOD_ART[f](t)); }
+    case 'top': return svg(60,60,TOP_ART[id]);
+    case 'bin': return binArt(id,w,h);
+    case 'station': return id==='range'?rangeArt(w,h):drinksArt(w,h);
+    case 'bg': return id==='dining'?diningArt(w,h):counterArt(w,h);
+    case 'plate': return svg(200,150,`<ellipse cx="100" cy="118" rx="92" ry="28" fill="#0003"/><ellipse class="ring" cx="100" cy="110" rx="97" ry="33" fill="#ffd34e"/><ellipse cx="100" cy="110" rx="88" ry="27" fill="#f7f3ea" stroke="#c9bfae" stroke-width="3"/><ellipse cx="100" cy="107" rx="64" ry="17" fill="#e7e0d2"/><path d="M22 110h9M169 110h9M42 125l7 -5M158 125l-7 -5M42 95l7 5M158 95l-7 5" stroke="#b5342f" stroke-width="4" stroke-linecap="round"/>`);
+    case 'trash': return svg(110,130,`<ellipse cx="55" cy="120" rx="44" ry="9" fill="#0004"/><path d="M14 38H96L87 114Q86 122 76 122H34Q24 122 23 114Z" fill="url(#gIron)"/><path d="M36 54l4 54M55 54v54M74 54l-4 54" stroke="#8d97a5" stroke-width="5" stroke-linecap="round"/><rect x="7" y="25" width="96" height="16" rx="8" fill="#717c8b"/><rect x="42" y="13" width="26" height="14" rx="6" fill="none" stroke="#717c8b" stroke-width="6"/>`);
+  }
+}
+function binArt(id,w,h){          // a well sunk into the counter's front edge
+  const cook=!!RAW_ART[id], art=cook?RAW_ART[id]:TOP_ART[id], vb=cook?[120,100]:[60,60], lip=48, k=(w*.36)/vb[0];
+  let heap=''; const rows=[[.30,.18],[.50,.12],[.70,.18],[.19,.36],[.40,.34],[.61,.34],[.81,.36],[.30,.54],[.50,.52],[.70,.54]];
+  rows.forEach(([x,y],i)=>heap+=`<g transform="translate(${x*w} ${14+y*(h-lip)}) rotate(${(i*47)%50-25}) scale(${k*.92}) translate(${-vb[0]/2} ${-vb[1]*.42})">${art}</g>`);
+  const c='c'+id;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><clipPath id="${c}"><path d="M${w*.09} 12H${w*.91}L${w*.96} ${h-lip}H${w*.04}Z"/></clipPath>
+   <path d="M${w*.06} 5H${w*.94}L${w} ${h-lip+4}H0Z" fill="#e0a566"/><path d="M${w*.09} 12H${w*.91}L${w*.96} ${h-lip}H${w*.04}Z" fill="#3d1f10"/>
+   <g clip-path="url(#${c})">${heap}<path d="M${w*.05} 8H${w*.95}V30H${w*.05}Z" fill="#0004"/></g></svg>`;
+}
+function rangeRects(w,h){         // slots inside the cooking range, shared by art and hit areas
+  const tall=h>w*1.25, cy=h*(tall?.33:.42), oh=h-cy-14;
+  const s={ pot:[6,0,w/2-9,cy-6], griddle:[w/2+3,0,w/2-9,cy-6] };
+  if(tall){ s.oven0=[18,cy+22,w-36,oh/2-18]; s.oven1=[18,cy+oh/2+14,w-36,oh/2-18]; }
+  else { s.oven0=[16,cy+24,w/2-22,oh-30]; s.oven1=[w/2+6,cy+24,w/2-22,oh-30]; }
+  return {cy,s};
+}
+function rangeArt(w,h){
+  const {cy,s}=rangeRects(w,h), [px,,pw]=s.pot, [gx,,gw]=s.griddle, st=cy*.62;
+  const win=([x,y,a,b])=>`<rect x="${x}" y="${y}" width="${a}" height="${b}" rx="16" fill="#1d1410" stroke="url(#gBrass)" stroke-width="7"/><rect x="${x+8}" y="${y+8}" width="${a-16}" height="${b-16}" rx="10" fill="url(#gOven)"/><path d="M${x+10} ${y+b*.72}H${x+a-10}M${x+10} ${y+b*.80}H${x+a-10}" stroke="#2a120a" stroke-width="5"/>`;
+  const r=Math.min(pw*.36,72);
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><ellipse cx="${w/2}" cy="${h-6}" rx="${w*.52}" ry="16" fill="#0005"/>
+   <path d="M${w*.06} ${st}H${w*.94}L${w} ${cy}H0Z" fill="#454d58"/><path d="M0 ${cy}H${w}V${h-22}Q${w} ${h-6} ${w-18} ${h-6}H18Q0 ${h-6} 0 ${h-22}Z" fill="url(#gRed)"/><rect y="${cy-3}" width="${w}" height="13" fill="url(#gBrass)"/>
+   ${win(s.oven0)}${win(s.oven1)}
+   <ellipse cx="${px+pw/2}" cy="${cy*.86}" rx="${r*1.02}" ry="13" fill="#1b1f25"/>
+   <path d="M${px+pw/2-r} ${cy*.46}H${px+pw/2+r}V${cy*.76}Q${px+pw/2+r} ${cy*.88} ${px+pw/2+r*.7} ${cy*.88}H${px+pw/2-r*.7}Q${px+pw/2-r} ${cy*.88} ${px+pw/2-r} ${cy*.76}Z" fill="#416e9b"/>
+   <path d="M${px+pw/2-r} ${cy*.55}h-13M${px+pw/2+r} ${cy*.55}h13" stroke="#2f5275" stroke-width="11" stroke-linecap="round"/><ellipse cx="${px+pw/2}" cy="${cy*.46}" rx="${r}" ry="${Math.min(18,r*.27)}" fill="#6d97c1"/><ellipse cx="${px+pw/2}" cy="${cy*.47}" rx="${r*.86}" ry="${Math.min(13,r*.2)}" fill="#29415a"/>
+   <path d="M${gx+12} ${cy*.70}H${gx+gw-12}L${gx+gw-3} ${cy*.93}H${gx+3}Z" fill="#23272e" stroke="#79828f" stroke-width="4"/><path d="M${gx+gw*.28} ${cy*.73}L${gx+gw*.24} ${cy*.9}M${gx+gw*.5} ${cy*.73}V${cy*.9}M${gx+gw*.72} ${cy*.73}L${gx+gw*.76} ${cy*.9}" stroke="#454d58" stroke-width="5"/></svg>`;
+}
+function drinksArt(w,h){
+  const sh=Math.max(38,h*.13), ty=sh+17, th=h*.42-ty;
+  const half=(x,c1,label)=>{ const c=x+w/4, tw=w*.36, tx=c-tw/2;
+    return `<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx="12" fill="#fff7"/><rect x="${tx+4}" y="${ty+th*.25}" width="${tw-8}" height="${th*.75-4}" rx="9" fill="${c1}"/><path d="M${tx+11} ${ty+10}V${ty+th-10}" stroke="#fff9" stroke-width="6" stroke-linecap="round"/>
+     <text x="${c}" y="${9+sh/2+10}" text-anchor="middle" font-size="28" font-weight="800" fill="#4d2c05">${label}</text>
+     <rect x="${c-18}" y="${h*.44}" width="36" height="${h*.08}" rx="6" fill="url(#gBrass)"/><path d="M${c-9} ${h*.51}h18v${h*.05}h-18z" fill="#7a5316"/><circle cx="${c}" cy="${h*.44}" r="14" fill="${c1}" stroke="#ffe09a" stroke-width="4"/>`; };
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><ellipse cx="${w/2}" cy="${h-5}" rx="${w*.52}" ry="14" fill="#0005"/>
+   <path d="M22 0H${w-22}Q${w} 0 ${w} 24V${h*.54}H0V24Q0 0 22 0Z" fill="url(#gRed)"/><path d="M${w*.06} ${h*.54}H${w*.94}V${h*.9}H${w*.06}Z" fill="#6f1c18"/><rect y="${h*.53}" width="${w}" height="8" fill="#0003"/>
+   <rect x="10" y="9" width="${w-20}" height="${sh}" rx="12" fill="#ffe9a6"/>
+   ${half(0,'#5b2f1a','Cocoa')}${half(w/2,'#6e9f55','Tea')}
+   <path d="M${w*.03} ${h*.86}H${w*.97}L${w} ${h-22}Q${w} ${h-5} ${w-16} ${h-5}H16Q0 ${h-5} 0 ${h-22}Z" fill="url(#gSteel)"/><path d="M${w*.08} ${h*.9}H${w*.92}" stroke="#6d6a64" stroke-width="7" stroke-dasharray="16 9"/><path d="M${w/2} ${h*.56}V${h*.86}" stroke="#0004" stroke-width="5"/></svg>`;
+}
+function diningArt(w,h){
+  let s=''; for(let y=0;y<h;y+=46) s+=`<rect y="${y}" width="${w}" height="46" fill="url(#gLog)"/>`;
+  s+=`<rect width="${w}" height="${h}" fill="#ffb85a" opacity=".13"/>`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${s}</svg>`;
+}
+function counterArt(w,h){         // planks run toward a vanishing point behind the guests
+  const L=lay, d=h-(L.H-L.F), vx=w/2, vy=-h*.75; let s='', n=Math.round(w/110)*2+6;
+  const at=(xb,y)=>vx+(xb-vx)*((y-vy)/(d-vy));
+  for(let i=0;i<=n;i++){ const xb=vx+(i-n/2)*(w*1.7/n), nx=xb+w*1.7/n;
+    s+=`<path d="M${at(xb,0)} 0H${at(nx,0)}L${nx} ${d}H${xb}Z" fill="${i%3===0?'#0000000d':i%3===1?'#ffffff10':'none'}"/><path d="M${at(xb,0)} 0L${xb} ${d}" stroke="#7a4420" stroke-width="4" opacity=".65"/>`;
+    const g=xb+w*.85/n; s+=`<path d="M${at(g,d*.1)} ${d*.1}L${at(g+5,d*.45)} ${d*.45}M${at(g-9,d*.55)} ${d*.55}L${at(g-5,d*.92)} ${d*.92}" stroke="#8f5429" stroke-width="3" opacity=".4" stroke-linecap="round"/>`; }
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><rect width="${w}" height="${h}" fill="url(#gTop)"/>${s}
+   <rect width="${w}" height="15" fill="#e0a566"/><rect y="15" width="${w}" height="13" fill="#0003"/>
+   <ellipse cx="${w/2}" cy="${d*.45}" rx="${w*.42}" ry="${d*.55}" fill="url(#gGlow)" opacity=".55"/>
+   <rect y="${d}" width="${w}" height="${h-d}" fill="#a5642f"/><rect y="${d-3}" width="${w}" height="7" fill="#efbd80"/></svg>`;
+}
+function windowArt(w,h){ return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><circle cx="${w*.76}" cy="${h*.2}" r="17" fill="#fff4cf"/><path d="M0 ${h*.72}Q${w*.3} ${h*.5} ${w*.6} ${h*.7}T${w} ${h*.62}V${h}H0Z" fill="#dfe6f3"/>${[.18,.5,.84].map((x,i)=>{const X=x*w,y=h*(.86-i%2*.07),k=h*.0032*(1+i%2*.3);return `<g transform="translate(${X} ${y}) scale(${k})"><path d="M0 -110L34 -50H18L44 0H-44L-18 -50H-34Z" fill="#2c5748"/><path d="M0 -110L14 -84Q0 -76 -14 -84ZM-30 -52Q0 -40 30 -52L22 -62H-22Z" fill="#fff"/></g>`}).join('')}</svg>`; }
+const ICON = {
+  coin:'<svg width="42" height="42" viewBox="0 0 42 42"><circle cx="21" cy="21" r="19" fill="#f3b93b" stroke="#a86c0c" stroke-width="3"/><path d="M21 10l3.4 7 7.6 1-5.6 5.300 1.400 7.700-6.800-3.700-6.800 3.700 1.400-7.700L10 18l7.600-1z" fill="#fff0bd"/></svg>',
+  star:'<svg width="28" height="28" viewBox="0 0 24 24"><path d="M12 1.500l3.200 6.800 7.300.9-5.400 5.100 1.400 7.400L12 18l-6.500 3.700 1.400-7.400L1.500 9.200l7.300-.9z" fill="#fff" stroke="#a86c0c" stroke-width="1.800" stroke-linejoin="round"/></svg>',
+  spark:'<svg viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0Z" fill="#fff3b8" stroke="#eaa91d" stroke-width="1"/></svg>',
+  tick:'<svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  pause:'<svg width="38" height="38" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="#fff"/></svg>',
+  sound:on=>`<svg width="42" height="42" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z" fill="#fff"/><path d="${on?'M15 9q3 3 0 6M17.500 6.500q5.500 5.500 0 11':'M15.500 9.500l5 5M20.500 9.500l-5 5'}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+  paw:on=>`<svg width="34" height="34" viewBox="0 0 34 34"><g fill="${on?'#8a4b1f':'none'}" stroke="#8a4b1f" stroke-width="1.800"><ellipse cx="6.500" cy="15" rx="3.500" ry="4.500"/><ellipse cx="13" cy="8" rx="3.500" ry="4.800"/><ellipse cx="21" cy="8" rx="3.500" ry="4.800"/><ellipse cx="27.500" cy="15" rx="3.500" ry="4.500"/><path d="M17 15Q23 16 25.500 24Q26 31 17 29Q8 31 8.500 24Q11 16 17 15Z"/></g></svg>`,
+};
+
+/* =====================================================================
+   4. SOUND – tiny synth, no files
+   ===================================================================== */
+const Sound = {
+  on:true, ctx:null,
+  wake(){ try{ this.ctx ||= new (window.AudioContext||window.webkitAudioContext)(); this.ctx.resume(); }catch(e){} },
+  notes(list,type='triangle',vol=.14){
+    if(!this.on||!this.ctx) return;
+    list.forEach(([f,at,len])=>{ const c=this.ctx,o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;
+      o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+len);
+      o.connect(g).connect(c.destination);o.start(t);o.stop(t+len+.02); }); },
+  tap(){this.notes([[420,0,.07]])}, plop(n=0){this.notes([[330+n*38,0,.1]],'sine',.2)}, nope(){this.notes([[190,0,.12],[150,.1,.16]],'square',.05)},
+  ding(){this.notes([[1046,0,.35],[1318,.09,.4]],'sine',.13)}, burn(){this.notes([[130,0,.4],[98,.12,.45]],'sawtooth',.06)},
+  arrive(){this.notes([[660,0,.15],[880,.1,.2]],'sine',.1)}, vip(){this.notes([[784,0,.3],[988,.12,.3],[1175,.24,.35],[1568,.38,.7]],'sine',.14)},
+  coin(){this.notes([[988,0,.09],[1318,.08,.3]],'square',.05)}, angry(){this.notes([[300,0,.2],[240,.17,.2],[180,.34,.35]],'triangle',.13)},
+  close(){this.notes([[523,0,.25],[659,.15,.25],[784,.3,.25],[1046,.45,.7]],'triangle',.13)},
+};
+
+/* =====================================================================
+   5. LAYOUT – all positions in "stage units", then scaled to the screen
+   ===================================================================== */
+let lay;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function computeLayout(){
+  const vw=innerWidth, vh=innerHeight, land=vw>=vh; let W,H;
+  if(land){ H=900; W=H*vw/vh; if(W<1400){W=1400;H=W*vh/vw;} }
+  else    { W=900; H=W*vh/vw; if(H<1440){H=1440;W=H*vw/vh;} }
+  const hud=land?82:104, D=land?H/3:Math.max(H*.31,560);       // D = back edge of the counter
+  const rows=land?1:2, binH=land?160:clamp(H*.105,150,205), F=H-binH*rows;   // F = front edge
+  const E=D+48, A=F-E-10, m=land?W*.014:10, zw=land?Math.min(W*.285,500):W*.30, gap=land?20:12;
+  const range={x:m,y:E,w:zw,h:Math.min(A,land?460:760)};
+  const drinks={x:W-m-zw,y:E,w:zw,h:land?A*.63:Math.min(A*.64,520)};
+  const under=drinks.y+drinks.h+10, uh=Math.min(F-under-6,190);
+  const cx=range.x+zw+gap, cw=drinks.x-gap-cx, pw=Math.min(cw/2,250);
+  const trashW=108;
+  const ph=land?Math.min(A/2,205):Math.min((A-150)/2,220);
+  const plates=[0,1,2,3].map(i=>{ const back=i<2, k=back?.92:1, c=cx+cw/2+(i%2?1:-1)*pw*k/2; return {x:c-pw*k/2,y:E+(back?0:ph*.97),w:pw*k,h:ph*k}; });
+  const mega=land?{x:drinks.x+128,y:under,w:zw-trashW-136,h:uh}:{x:drinks.x,y:under,w:zw,h:uh};
+  const trash=land?{x:W-m-trashW,y:under+(uh-122)/2,w:trashW,h:122}:{x:cx+18,y:E+ph*2+10,w:118,h:134};
+  const cols=8/rows, bw=(W-16)/cols;
+  const bins=BINS.map((b,i)=>({x:8+(i%cols)*bw+3,y:F+Math.floor(i/cols)*binH+4,w:bw-6,h:binH-6}));
+  return {land,W,H,scale:vw/W,hud,D,F,E,range,drinks,mega,trash,plates,bins,cx,cw,slotW:W/3};
+}
+const pos=r=>`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+const $=(q,r=document)=>r.querySelector(q);
+const stage=$('#stage'), overlay=$('#overlay');
+
+function build(){
+  lay=computeLayout(); const L=lay;
+  stage.style.cssText=`width:${L.W}px;height:${L.H}px;transform:scale(${L.scale})`;
+  // dining room
+  const nW=L.land?Math.round(L.W/330):3, ww=L.W/nW*(L.land?.62:.74), wy=L.hud+34, wh=L.D-wy-(L.land?46:90);
+  let h=`<div class="layer" style="height:${L.D+10}px">${sprite('bg.dining',L.W,L.D+10)}</div>`;
+  for(let i=0;i<nW;i++){ const x=L.W/nW*(i+.5)-ww/2;
+    h+=`<div class="pane" style="left:${x}px;top:${wy}px;width:${ww}px;height:${wh}px;border:11px solid #5b3017;border-radius:8px;box-shadow:0 0 30px #ffb54d66">${windowArt(ww-22,wh-22)}<div class="snow b"></div><div class="snow"></div><div style="position:absolute;left:50%;top:0;bottom:0;width:9px;margin-left:-4px;background:#5b3017"></div><div style="position:absolute;top:46%;left:0;right:0;height:9px;background:#5b3017"></div></div>
+        <div style="left:${x-10}px;top:${wy+wh-9}px;width:${ww+20}px;height:17px;background:#fff;border-radius:9px 9px 4px 4px"></div>`; }
+  let li='',n=Math.round(L.W/62); const sag=i=>20*Math.abs(Math.sin(i/n*Math.PI*(L.land?4:3)));
+  li+=`<path d="M${Array.from({length:n+1},(_,i)=>`${i*L.W/n} ${L.hud+6+sag(i)}`).join('L')}" stroke="#2b4a35" stroke-width="7" fill="none"/>`;
+  for(let i=0;i<=n;i++) li+=`<g class="bulb"><circle cx="${i*L.W/n}" cy="${L.hud+17+sag(i)}" r="17" fill="url(#gGlow)"/><circle cx="${i*L.W/n}" cy="${L.hud+17+sag(i)}" r="7.500" fill="${['#ffd34e','#ff7d6b','#8fd694','#8cc8ff'][i%4]}"/></g>`;
+  const tr=(x,k)=>`<g transform="translate(${x} ${L.D+4}) scale(${k})"><path d="M0 -190L40 -120H24L58 -62H34L74 0H-74L-34 -62H-58L-24 -120H-40Z" fill="#2f6b4a"/><path d="M-24 -118Q6 -98 30 -110M-38 -60Q4 -34 48 -46" stroke="#f3cf6a" stroke-width="6" fill="none"/>${[[-8,-140,'#e04b45'],[14,-90,'#f3b93b'],[-26,-78,'#7fc3f0'],[-40,-20,'#e04b45'],[8,-24,'#8fd694'],[42,-16,'#f3b93b']].map(([a,b,c])=>`<circle cx="${a}" cy="${b}" r="8" fill="${c}"/>`).join('')}<path d="M0 -214l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#ffd34e"/></g>`;
+  const table=x=>`<g transform="translate(${x} ${L.D-30})"><ellipse cx="0" cy="8" rx="74" ry="14" fill="#8b4f28"/><rect x="-7" y="8" width="14" height="40" fill="#5b3017"/><circle cx="0" cy="-26" r="42" fill="url(#gGlow)"/><rect x="-6" y="-14" width="12" height="22" rx="3" fill="#fff3d6"/><path class="flame" d="M0 -34Q9 -20 0 -15Q-9 -20 0 -34Z" fill="#ffb02e"/></g>`;
+  h+=`<svg class="layer" viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}" aria-hidden="true">${table(L.W/3)}${table(L.W*2/3)}${tr(L.W-44,L.land?.84:1.25)}${tr(30,L.land?.66:1)}${li}</svg>`;
+  // guests go here, behind the counter's back edge
+  h+=`<div class="layer" id="ctr" style="top:${L.D}px;height:${L.H-L.D}px">${sprite('bg.counter',L.W,L.H-L.D)}</div>`;
+  h+=`<div style="${pos(L.range)};pointer-events:none">${sprite('station.range',L.range.w,L.range.h)}</div><div style="${pos(L.drinks)};pointer-events:none">${sprite('station.drinks',L.drinks.w,L.drinks.h)}</div>`;
+  const rr=rangeRects(L.range.w,L.range.h).s;
+  for(const id of ['pot','griddle','oven0','oven1']){ const [x,y,w,hh]=rr[id]; h+=`<button class="cook" id="s-${id}" data-act="cook" data-id="${id}" style="${pos({x:L.range.x+x,y:L.range.y+y,w,h:hh})}"></button>`; }
+  ['cocoa','tea'].forEach((id,i)=>h+=`<button class="tap" id="s-${id}" data-act="pour" data-id="${id}" style="${pos({x:L.drinks.x+i*L.drinks.w/2,y:L.drinks.y,w:L.drinks.w/2,h:L.drinks.h})}"></button>`);
+  L.plates.forEach((p,i)=>h+=`<button class="plate" id="p-${i}" data-act="plate" data-id="${i}" style="${pos(p)}"></button>`);
+  h+=`<button id="mega" data-act="mega" style="${pos(L.mega)}" hidden></button><button id="mode" data-act="mode" hidden></button>`;
+  h+=`<button id="trash" data-act="trash" aria-label="Bin the selected plate" style="${pos(L.trash)}">${sprite('trash')}</button>`;
+  BINS.forEach((b,i)=>{ const r=L.bins[i], id=b.cook||b.top;
+    h+=`<button class="bin" data-act="bin" data-id="${i}" aria-label="${b.cook?'Cook '+FOODS[id].name:'Add '+TOPPINGS[id]}" style="${pos(r)}">${sprite('bin.'+id,r.w,r.h)}<span style="position:absolute;left:4%;right:4%;bottom:3px;height:39px;line-height:36px;border-radius:7px;font-size:${L.land?26:29}px;font-weight:800;text-align:center;color:#fff6e3;background:${b.cook?'#6d3d1f':'#9c2b26'};border-bottom:3px solid #0005">${b.label}</span></button>`; });
+  h+=`<div id="hud" style="height:${L.hud}px"><div class="coin" aria-label="Coins">${ICON.coin}<span id="coins"></span></div><div class="day" id="day"></div>
+      <div id="prog"><div class="track"><div class="fill"></div></div><span id="progTxt"></span></div>
+      <button class="hbtn" data-act="sound" aria-label="Sound on or off">${ICON.sound(Sound.on)}</button><button class="hbtn" data-act="pause" aria-label="Pause">${ICON.pause}</button></div>`;
+  h+=`<div id="hint" style="left:${L.land?L.W*.2:20}px;width:${L.land?L.W*.6:L.W-40}px;bottom:${L.H-L.F-26}px"><span></span></div>`;
+  stage.innerHTML=h;
+  if(!L.land) document.querySelectorAll('.hbtn').forEach(b=>{b.style.height='88px';b.style.width='96px'});
+  G.guests.forEach(mountGuest); renderAll();
+}
+
+/* =====================================================================
+   6. GAME STATE + RULES
+   ===================================================================== */
+const SAVE='frosty-paw-cafe';
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const parse=s=>{ const [id,top=null]=s.split('+'); return {id,top,done:false}; };
+const describe=o=>(o.top?FOODS[o.id].name+' with '+TOPPINGS[o.top]:(FOODS[o.id].top?'plain ':'')+FOODS[o.id].name);
+const G={ phase:'title', paused:false, day:1, coins:0, guests:[], queue:[], plates:[null,null,null,null], sel:-1, st:{}, stats:null, cfg:null,
+  mega:null, megaMode:true, clock:0, spawnIn:0, uid:0, endIn:0 };
+const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[]});
+
+function save(){ try{localStorage.setItem(SAVE,JSON.stringify({day:G.day,coins:G.coins}))}catch(e){} }
+function load(){ try{const s=JSON.parse(localStorage.getItem(SAVE)); return s&&Number.isInteger(s.day)&&s.day>0&&Number.isFinite(s.coins)?s:null}catch(e){return null} }
+
+function startDay(){
+  G.cfg=difficulty(G.day); G.stats=freshStats(); G.guests=[]; G.plates=[null,null,null,null]; G.sel=-1; G.mega=null; G.clock=0; G.spawnIn=.6; G.endIn=0;
+  G.st={oven0:null,oven1:null,pot:null,griddle:null,cocoa:null,tea:null};
+  G.queue=makeQueue(); G.total=G.queue.length; G.phase='play'; G.paused=false; overlay.innerHTML='';
+  build(); hint(G.day===1?'Doors open! Check each bubble, make the food, then tap the guest.':`Day ${G.day}. Doors open!`,4);
+}
+function makeQueue(){
+  const c=G.cfg, q=[]; let last=null;
+  for(let i=0;i<c.guests;i++){
+    let s; do s=rnd(GUEST_SPRITES); while(s===last); last=s;
+    const n=Math.random()<c.twoItems&&i>0?2:1, items=[];
+    while(items.length<n){ const id=rnd(c.menu); if(items.some(x=>x.id===id)) continue; items.push({id,top:Math.random()<c.topped?FOODS[id].top:null,done:false}); }
+    q.push({sprite:s,items});
+  }
+  // VIPs: at least one a day, cycling through the whole list
+  for(let k=0;k<Math.min(c.vips,VIP_FAMILY.length);k++){
+    const v=VIP_FAMILY[(G.day-1+k)%VIP_FAMILY.length], at=k===0?1+Math.floor(Math.random()*2):Math.floor(c.guests*.6);
+    q[Math.min(at,q.length-1)]={vip:v,sprite:v.sprite,items:rnd(v.orders).map(parse)};
+  }
+  return q;
+}
+function spawn(){
+  const free=[1,0,2].filter(s=>!G.guests.some(g=>g.slot===s)); if(!free.length) return;
+  const g=G.queue.shift(); g.uid=++G.uid; g.slot=free[0]; g.state='arriving'; g.t=0;
+  g.max=g.left=(G.cfg.patience+G.cfg.perItem*g.items.length)*(g.vip?VIP_PATIENCE:1);
+  G.guests.push(g); mountGuest(g);
+  if(g.vip){ Sound.vip(); G.stats.vips.push({v:g.vip,happy:false}); say(`${g.vip.name} is here!`);
+    if(g.items.some(i=>i.id==='megacocoa')){ G.mega={n:0,uid:g.uid}; G.megaMode=true; } }
+  else Sound.arrive();
+}
+function tick(dt){
+  G.clock+=dt;
+  // arrivals
+  G.spawnIn-=dt; const here=G.guests.filter(g=>g.state!=='leaving').length;
+  if(!here&&G.queue.length) G.spawnIn=Math.min(G.spawnIn,1);
+  if(G.queue.length&&G.spawnIn<=0&&here<G.cfg.atOnce&&G.guests.length<3){ spawn(); G.spawnIn=G.cfg.gap; }
+  // guests
+  for(const g of [...G.guests]){ g.t+=dt;
+    if(g.state==='arriving'&&g.t>1.2){ g.state='waiting'; g.t=0; syncGuest(g); if(g.vip&&G.mega?.uid===g.uid){ renderMega(); hint('Mega Tray! Tap the cocoa machine 10 times, fast.',5); } }
+    else if(g.state==='waiting'){ g.left-=dt; if(g.left<=0) loseGuest(g); }
+    else if(g.state==='leaving'&&g.t>1.1){ g.el.remove(); G.guests.splice(G.guests.indexOf(g),1); }
+  }
+  // stations
+  for(const id in G.st){ const s=G.st[id]; if(!s) continue; s.t+=dt; const cook=FOODS[s.food].cook;
+    if(s.phase==='cook'&&s.t>=cook){ s.phase='ready'; s.t=0; if(id==='cocoa'||id==='tea'){ collect(id,true); } else Sound.ding(); renderStation(id); }
+    else if(s.phase==='ready'&&id!=='cocoa'&&id!=='tea'&&s.t>=G.cfg.burnAfter){ s.phase='burnt'; G.stats.burnt++; Sound.burn(); renderStation(id); hint(`Burnt ${FOODS[s.food].name}! Tap it to clear.`); }
+  }
+  if(!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) endDay(); }
+}
+function loseGuest(g){ G.stats.lost++; Sound.angry(); g.angry=true; leave(g); fly(g,'Too slow!'); }
+function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } renderHud(); }
+
+function put(food,top=null){ const i=G.plates.findIndex(p=>!p); if(i<0) return false; G.plates[i]={id:food,top,fresh:true,n:++G.uid}; G.sel=i; renderPlates(); return true; }
+function collect(id,quiet){ const s=G.st[id]; if(put(s.food)){ G.st[id]=null; Sound.plop(); renderStation(id); return true; } if(!quiet){ Sound.nope(); } hint('All four plates are full. Serve one or bin one.'); return false; }
+function startCook(food){
+  const where=FOODS[food].station==='oven'?(!G.st.oven0?'oven0':!G.st.oven1?'oven1':null):(!G.st[FOODS[food].station]?FOODS[food].station:null);
+  if(!where){ Sound.nope(); hint({oven:'The oven is full.',pot:'The pot is busy.',griddle:'The griddle is busy.'}[FOODS[food].station]); shake('s-'+(FOODS[food].station==='oven'?'oven0':FOODS[food].station)); return; }
+  G.st[where]={food,phase:'cook',t:0}; Sound.tap(); renderStation(where);
+}
+const same=(p,o)=>p&&p.id===o.id&&p.top===o.top;
+
+const ACT={
+  bin(i){ const b=BINS[i]; if(b.cook) return startCook(b.cook);
+    const ok=p=>p&&FOODS[p.id].top===b.top; let k=G.sel;
+    if(!ok(G.plates[k])){ k=-1; G.plates.forEach((p,j)=>{ if(ok(p)&&!p.top&&(k<0||p.n>G.plates[k].n)) k=j; }); }
+    if(k<0){ Sound.nope(); const f=Object.values(FOODS).filter(f=>f.top===b.top).map(f=>f.name); return hint(`${cap(TOPPINGS[b.top])} go${/s$/.test(TOPPINGS[b.top])?'':'es'} on ${f.join(' or ')}. Put one on a plate first.`); }
+    if(G.plates[k].top){ Sound.nope(); return hint('That one already has it.'); }
+    G.plates[k].top=b.top; G.plates[k].fresh=true; G.sel=k; Sound.plop(6); renderPlates(); },
+  cook(id){ const s=G.st[id]; if(!s){ if(id==='pot') return startCook('soup'); if(id==='griddle') return startCook('toast'); return hint('Tap Cookies or Pastry to start baking.'); }
+    if(s.phase==='cook') return hint('Not ready yet...');
+    if(s.phase==='burnt'){ G.st[id]=null; Sound.tap(); return renderStation(id); }
+    collect(id); },
+  pour(id){ if(id==='cocoa'&&megaOn()){ G.mega.n++; Sound.plop(G.mega.n); renderMega(); renderStation('cocoa'); if(G.mega.n===MEGA_CUPS){ Sound.ding(); hint('Mega Tray full! Tap Vihaan or the tray.'.replace('Vihaan',megaGuest().vip?.name||'the guest')); } return; }
+    const s=G.st[id]; if(s){ if(s.phase==='ready') collect(id); return; } G.st[id]={food:id,phase:'cook',t:0}; Sound.tap(); renderStation(id); },
+  plate(i){ if(!G.plates[i]) return hint('An empty plate. Food lands here when you collect it.'); G.sel=G.sel===+i?-1:+i; Sound.tap(); renderPlates(); },
+  trash(){ if(G.sel<0||!G.plates[G.sel]){ Sound.nope(); return hint('Tap a plate first, then the bin.'); } G.plates[G.sel]=null; G.sel=-1; G.stats.trashed++; Sound.burn(); renderPlates(); shake('trash'); },
+  mega(){ if(G.mega?.n>=MEGA_CUPS) ACT.guest(G.mega.uid); else hint('Tap the cocoa machine to fill the tray.'); },
+  mode(){ G.megaMode=!G.megaMode; Sound.tap(); renderMega(); },
+  guest(uid){ const g=G.guests.find(x=>x.uid==uid); if(!g||g.state!=='waiting') return; let gave=0;
+    for(const o of g.items){ if(o.done) continue;
+      if(o.id==='megacocoa'){ if(G.mega&&G.mega.n>=MEGA_CUPS){ o.done=true; gave++; } continue; }
+      // prefer the selected plate, then any match
+      let k=same(G.plates[G.sel],o)?G.sel:G.plates.findIndex(p=>same(p,o));
+      if(k>=0){ G.plates[k]=null; if(G.sel===k) G.sel=-1; o.done=true; gave++; } }
+    if(!gave){ Sound.nope(); g.el.classList.remove('nope'); void g.el.offsetWidth; g.el.classList.add('nope');
+      const o=g.items.find(o=>!o.done); if(o.id==='megacocoa') return hint(`Still ${MEGA_CUPS-(G.mega?.n||0)} cups to go. Tap the cocoa machine!`);
+      return hint('This guest wants '+g.items.filter(o=>!o.done).map(describe).join(' and ')+'.'); }
+    renderPlates(); if(g.items.every(o=>o.done)) finish(g); else { Sound.plop(4); syncGuest(g); } },
+  sound(){ Sound.on=!Sound.on; $('[data-act=sound]').innerHTML=ICON.sound(Sound.on); Sound.tap(); },
+  pause(){ setPause(true); }, resume(){ setPause(false); },
+  start(){ startDay(); }, fresh(){ G.day=1; G.coins=0; save(); startDay(); },
+  next(){ G.day++; save(); startDay(); },
+};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const megaGuest=()=>G.guests.find(g=>g.uid===G.mega?.uid);
+const megaOn=()=>G.mega&&G.megaMode&&G.mega.n<MEGA_CUPS&&megaGuest()?.state==='waiting';
+function finish(g){
+  const mult=g.vip?VIP_PAY:1, base=g.items.reduce((s,o)=>s+FOODS[o.id].price+(o.top?TOPPING_PRICE:0),0), tip=Math.round(base*.5*g.left/g.max)*mult, pay=base*mult+tip, time=g.max-g.left;
+  G.coins+=pay; const s=G.stats; s.coins+=pay; s.tips+=tip; s.served++; s.fastest=s.fastest===null?time:Math.min(s.fastest,time);
+  if(g.vip) s.vips.find(x=>x.v===g.vip).happy=true;
+  g.happy=true; Sound.coin(); fly(g,'+'+pay); leave(g);
+}
+function setPause(p){ if(G.phase!=='play'||G.paused===p) return; G.paused=p; stage.classList.toggle('paused',p);
+  overlay.innerHTML=p?`<div class="over"><div class="sign" role="dialog" aria-label="Paused"><h2>Paused</h2><p>The cocoa is staying warm.</p><button class="go" data-act="resume">Keep serving</button></div></div>`:''; if(p) $('.go').focus(); }
+
+/* =====================================================================
+   7. DRAWING STATE TO SCREEN
+   ===================================================================== */
+function mountGuest(g){
+  const L=lay, sw=L.slotW, ph=L.D-L.hud, el=document.createElement('button'); g.el=el;
+  el.dataset.act='guest'; el.dataset.id=g.uid; el.style.cssText=`left:${g.slot*sw}px;top:${L.hud}px;width:${sw}px;height:${ph+44}px;--from:${g.slot===0?-sw*1.2:g.slot===2?sw*1.2:(-sw*2.2)}px`;
+  let body,bar,bub;
+  if(L.land){ const bh=Math.min(ph-4,212), bw=bh*200/216, bubW=Math.min(sw-bw-64,310), x=(sw-bw-46-bubW)/2;
+    body={x,y:ph-bh,w:bw,h:bh}; bar={x:x+bw+4,y:ph-bh+26,h:bh-46}; bub=`left:${x+bw+46}px;width:${bubW}px;top:10px;min-height:${ph-42}px`; }
+  else { const bh=Math.min(ph*.47,290), bw=bh*200/216, x=(sw-bw-20)/2;
+    body={x,y:ph-bh,w:bw,h:bh}; bar={x:x+bw+2,y:ph-bh+24,h:bh-48}; bub=`left:8px;width:${sw-16}px;bottom:${bh+44+14}px;min-height:120px`; }
+  el.innerHTML=`<span class="walk"><span class="clip" style="${pos(body)}"><span class="bod" style="display:block">${sprite(g.sprite)}</span></span>
+    <span class="pbar" style="left:${bar.x}px;top:${bar.y}px;height:${bar.h}px"><i></i></span><span class="bubble ${L.land?'side':'up'}" style="${bub}"></span>
+    ${g.vip?`<span class="tag" style="left:${body.x-6}px;width:${body.w+12}px;top:${ph-3}px">${ICON.star}${g.vip.name}</span>`+[[-4,.34],[.02,.8],[.93,.1]].map(([a,b],i)=>`<span class="spark" style="left:${body.x+(a<0?-6:a*body.w)}px;top:${body.y+b*body.h}px;animation-delay:${-i*.5}s">${ICON.spark}</span>`).join(''):''}</span>`;
+  stage.insertBefore(el,$('#hint')); syncGuest(g);
+}
+function syncGuest(g){
+  g.el.className=`guest ${g.state} ${g.vip?'vip':''}`; g.mood=null;
+  $('.bubble',g.el).innerHTML=(g.vip?`<span class="say">${g.vip.line}</span>`:'')+`<span class="items">${g.items.map(o=>`<span class="want ${o.done?'done':''}">${sprite('food.'+o.id+(o.top?'+'+o.top:''))}${o.id==='megacocoa'?'<span class="x10">×10</span>':''}${o.done?`<span class="tick">${ICON.tick}</span>`:o.top?`<span class="top">${sprite('top.'+o.top)}</span>`:''}</span>`).join('')}</span>`;
+  g.el.setAttribute('aria-label',`${g.vip?g.vip.name:'Guest'} wants ${g.items.filter(o=>!o.done).map(describe).join(' and ')||'nothing more'}`);
+}
+const zone=id=>{ const e=$('#s-'+id); return [parseFloat(e.style.width),parseFloat(e.style.height)]; };
+function renderStation(id){
+  const e=$('#s-'+id), s=G.st[id], [w,h]=zone(id); e.className=(id==='cocoa'||id==='tea'?'tap':'cook')+(s?.phase==='ready'?' ready':'');
+  const names={oven0:'Oven, left shelf',oven1:'Oven, right shelf',pot:'Soup pot',griddle:'Griddle',cocoa:'Cocoa machine',tea:'Tea machine'};
+  e.setAttribute('aria-label',names[id]+(s?`: ${FOODS[s.food].name} ${s.phase==='cook'?'cooking':s.phase}`:''));
+  if(id==='cocoa'||id==='tea'){ const cw=Math.min(w*.62,120), ch=cw*100/120;
+    e.innerHTML=s?`${s.phase==='cook'?`<span class="pour" style="left:${w/2-6}px;top:${h*.55}px;height:${h*.2}px;background:${id==='tea'?'#c9992f':'#5b2f1a'}"></span>`:''}<span class="food" style="left:${(w-cw)/2}px;top:${h*.9-ch}px;width:${cw}px;height:${ch}px">${sprite('food.'+id)}</span><span class="meter" style="left:16%;width:68%;top:${h*.9}px"><i></i></span>`:''; return; }
+  if(!s){ e.innerHTML=''; return; }
+  const pot=id==='pot', grid=id==='griddle', fw=Math.min(w*(grid?.72:.62),h*.95,150), fh=fw*100/120, ty=pot?h*.44-fh*.72:grid?h*.90-fh:h*.76-fh;
+  const show=!(pot&&s.phase==='cook');
+  e.innerHTML=(show?`<span class="food ${s.phase==='cook'?'raw':s.phase}" style="left:${(w-fw)/2}px;top:${ty}px;width:${fw}px;height:${fh}px">${sprite('food.'+s.food)}</span>`
+      :`<span class="smoke" style="left:${w/2-45}px;top:${h*.46-66}px;width:90px;height:75px">${svg(120,100,STEAM)}</span>`)
+    +(s.phase==='burnt'?`<span class="smoke" style="left:${w/2-34}px;top:${Math.max(0,ty-20)}px;width:68px;height:58px;filter:brightness(.4)">${svg(120,100,STEAM)}</span>`:'')
+    +(s.phase==='burnt'?`<span class="flag bad" style="left:50%;bottom:8px">Burnt</span>`:`<span class="meter ${s.phase==='ready'?'rdy':''}" style="left:14%;width:72%;bottom:10px"><i></i></span>`);
+}
+function renderPlates(){
+  G.plates.forEach((p,i)=>{ const e=$('#p-'+i), r=lay.plates[i], base=Math.min(r.h,r.w*.75), fw=lay.land?base*.95:r.w*.9, fh=fw*100/120;
+    e.className='plate'+(p&&G.sel===i?' sel':''); e.setAttribute('aria-label',p?`Plate ${i+1}: ${describe(p)}${G.sel===i?', selected':''}`:`Plate ${i+1}, empty`);
+    e.innerHTML=`<span style="position:absolute;left:0;width:100%;bottom:0;height:${r.w*.75}px">${sprite('plate')}</span>`+(p?`<span class="food ${p.fresh?'land':''}" style="left:${(r.w-fw)/2}px;bottom:${r.w*.75*.2}px;width:${fw}px;height:${fh}px">${sprite('food.'+p.id+(p.top?'+'+p.top:''))}</span>`:''); if(p) p.fresh=false; });
+}
+function renderMega(){
+  const e=$('#mega'), m=$('#mode'), g=megaGuest(), on=!!G.mega&&g?.state==='waiting'; e.hidden=m.hidden=!on; if(!on) return;
+  const r=lay.mega, d=lay.drinks, n=G.mega.n, h=Math.min(r.h,r.w*100/120), full=n>=MEGA_CUPS;
+  e.setAttribute('aria-label',`Mega Tray, ${n} of 10 cups`); e.classList.toggle('ready',full);
+  e.innerHTML=`<span class="food" style="position:absolute;left:0;top:${(r.h-h)/2-10}px;width:100%;height:${h}px">${CUSTOM_SPRITES['food.megacocoa']&&full?sprite('food.megacocoa'):svg(120,100,megaArt(n))}</span><span class="flag" style="left:50%;top:0;${full?'':'background:#9c2b26'}">${full?'Full!':n+'/10'}</span>`;
+  // toggle so other guests can still order a single cocoa
+  if(full){ m.hidden=true; return; }
+  const mw=lay.land?122:150; m.style.cssText=lay.land?pos({x:d.x,y:r.y+(r.h-104)/2,w:mw,h:104}):pos({x:lay.cx+lay.cw-mw-14,y:lay.trash.y+20,w:mw,h:108});
+  m.innerHTML=G.megaMode?'Switch to<br>1 cup':'Switch to<br>Mega'; m.setAttribute('aria-label','Switch between Mega Tray and one cup'); m.style.background=G.megaMode?'':'#fff6e3';
+}
+function renderHud(){ if(!$('#hud')) return; $('#coins').textContent=G.coins; $('#day').textContent='Day '+G.day; const s=G.stats, d=s?s.served+s.lost:0, t=G.total||0; $('#prog .fill').style.width=(t?d/t*100:0)+'%'; $('#progTxt').textContent=`${d}/${t} guests`; }
+function renderAll(){ renderHud(); Object.keys(G.st).forEach(renderStation); renderPlates(); renderMega(); stage.classList.toggle('paused',G.paused||G.phase!=='play'); }
+function renderFrame(){
+  for(const g of G.guests){ const f=clamp(g.left/g.max,0,1), bar=$('.pbar',g.el); bar.firstChild.style.height=f*100+'%';
+    const mood=g.happy?'happy':g.angry||f<.28?'sad':f>.6?'happy':'ok'; if(mood!==g.mood){ g.mood=mood; g.el.dataset.mood=mood; bar.classList.toggle('mid',f<=.6&&f>.28); bar.classList.toggle('low',f<=.28); g.el.classList.toggle('upset',mood==='sad'&&g.state==='waiting'); } }
+  for(const id in G.st){ const s=G.st[id]; if(!s||s.phase==='burnt') continue; const m=$('#s-'+id+' .meter'); if(!m) continue; const drink=id==='cocoa'||id==='tea';
+    const f=s.phase==='cook'?s.t/FOODS[s.food].cook:drink?1:1-s.t/G.cfg.burnAfter; m.firstChild.style.width=clamp(f,0,1)*100+'%'; if(s.phase==='ready'&&!drink) m.classList.toggle('hot',f<.4); }
+}
+let hintT; function hint(t,sec=2.6){ const h=$('#hint'); if(!h) return; h.firstChild.textContent=t; h.classList.add('on'); say(t); clearTimeout(hintT); hintT=setTimeout(()=>$('#hint')?.classList.remove('on'),sec*1000); }
+function say(t){ $('#live').textContent=t; }
+function shake(id){ const e=document.getElementById(id); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
+function fly(g,t){ const e=document.createElement('div'); e.className='fly'; e.textContent=t; e.style.left=(g.slot+.5)*lay.slotW+'px'; e.style.top=lay.D+30+'px'; stage.append(e); setTimeout(()=>e.remove(),1500); }
+
+/* =====================================================================
+   8. END OF DAY + TITLE
+   ===================================================================== */
+function rate(s){ const wasted=s.burnt+s.trashed; let r=Math.round(5*s.served/Math.max(1,s.served+s.lost)-wasted*.35); if(wasted>=6) r=Math.min(r,2); r=clamp(r,1,5); return {stars:r,tier:r>=4?'great':r===3?'mixed':'chaos'}; }
+function endDay(){
+  G.phase='news'; stage.classList.add('paused'); Sound.close();
+  const s=G.stats, wasted=s.burnt+s.trashed, {stars,tier}=rate(s), story=rnd(STORIES[tier].filter(x=>!x.needs||x.needs(s)));
+  const v=rnd(s.vips), quote=rnd(v.happy?v.v.quotes:v.v.sadQuotes||v.v.quotes);
+  const fill=t=>t.replace(/\{(\w+)\}/g,(_,k)=>({served:s.served,total:s.served+s.lost,coins:s.coins,wasted,lost:s.lost,day:G.day})[k]);
+  try{localStorage.setItem(SAVE,JSON.stringify({day:G.day+1,coins:G.coins}))}catch(e){}
+  overlay.innerHTML=`<div class="over"><section class="news" role="dialog" aria-label="${PAPER_NAME}, day ${G.day}"><div class="pin"></div><div class="in">
+    <div class="mast">${PAPER_NAME}</div><div class="dateline"><span>Day ${G.day}</span><span>Food & Frost</span><span>Price: 1 acorn</span></div>
+    <h2>${fill(story.h)}</h2><div class="paws" role="img" aria-label="${stars} out of 5 paws">${[1,2,3,4,5].map(i=>ICON.paw(i<=stars)).join('')}</div>
+    <article>${fill(story.b)}</article>
+    <blockquote><span class="face" data-mood="${v.happy?'happy':'sad'}">${sprite(v.v.sprite)}</span><span>${quote}</span></blockquote>
+    <div class="stats"><div><b>${s.coins}</b>Coins Earned</div><div><b>${s.served}</b>Guests Served</div><div><b>${wasted+s.lost}</b>Mistakes Made</div></div>
+    <p class="small">Tips ${s.tips} · Lost guests ${s.lost} · Burnt ${s.burnt} · Binned ${s.trashed} · Fastest order ${s.fastest===null?'none':s.fastest.toFixed(1)+'s'}</p>
+    <button class="go" data-act="next">Start Next Day</button></div></section></div>`;
+}
+function title(){
+  const s=load(), can=s&&s.day>1; if(can){ G.day=s.day; G.coins=s.coins; }
+  G.phase='title'; build();
+  overlay.innerHTML=`<div class="over"><div class="sign"><h1>The Frosty Paw Café</h1><ol><li><b>Cook:</b> tap a front bin or a drink tap.</li><li><b>Plate:</b> tap cooked food before it burns. Drinks plate themselves.</li><li><b>Top:</b> tap a topping to add it to the glowing plate.</li><li><b>Serve:</b> tap the guest. They take everything that matches.</li></ol>
+    <button class="go" data-act="start">${can?`Open for Day ${G.day}`:'Open the café'}</button>${can?'<button class="go alt" data-act="fresh">Start over from Day 1</button>':''}</div></div>`;
+}
+
+/* =====================================================================
+   9. INPUT + LOOP
+   ===================================================================== */
+const MENU=['start','fresh','resume','next','sound'];
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; Sound.wake(); const a=b.dataset.act; if(!MENU.includes(a)&&(G.phase!=='play'||G.paused)) return; ACT[a](b.dataset.id); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') setPause(!G.paused); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) setPause(true); });
+document.addEventListener('contextmenu',e=>e.preventDefault());
+let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(build,80); });
+let prev=0; function frame(t){ const dt=Math.min((t-prev)/1000,.1); prev=t; if(G.phase==='play'&&!G.paused){ tick(dt); if(G.phase==='play') renderFrame(); } requestAnimationFrame(frame); }
+title(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
