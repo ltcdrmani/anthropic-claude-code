@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chronicle & Canopy: Level 1 — The Glasshouse Awakening</title>
-<meta name="claude:search" content="A cozy, non-violent browser game set in a painted Victorian glasshouse. The player switches between two teenage partners, Nila and Leo, to find hidden objects and hidden pictures, rotate copper pipes, share water and sunlight between flower beds, watch them bloom, and brew a drink in a teahouse. Lush green botanical art with a moonlit indigo mode. A hidden-object, puzzle and cafe game with a 50-level map and two playable levels.">
+<meta name="claude:search" content="A cozy, non-violent browser game set in a painted Victorian glasshouse. The player switches between two teenage partners, Nila and Vihaan, to find hidden objects and hidden pictures, rotate copper pipes, share water and sunlight between flower beds, watch them bloom, and brew a drink in a teahouse. Lush green botanical art with a moonlit indigo mode. A hidden-object, puzzle and cafe game with a 50-level map and two playable levels.">
 <style>
 :root{
   color-scheme:dark;
@@ -113,7 +113,7 @@ footer{display:grid;grid-template-columns:auto minmax(0,290px) minmax(0,1fr);gap
 .who span{display:block;font:400 19px/1 var(--display);margin-top:-10px;position:relative;background:#143826;border:1px solid var(--gold);border-radius:20px;padding:4px 0 3px;margin-inline:12px}
 .who[aria-pressed=true]{opacity:1;transform:none}
 #nila[aria-pressed=true] .face{border-color:var(--silver);box-shadow:0 0 22px rgba(205,216,255,.65)}
-#leo[aria-pressed=true] .face{border-color:var(--gold);box-shadow:0 0 22px rgba(255,214,120,.55)}
+#vihaan[aria-pressed=true] .face{border-color:var(--gold);box-shadow:0 0 22px rgba(255,214,120,.55)}
 .who.call{opacity:1}.who.call .face{animation:call 1.6s ease-in-out infinite}
 @keyframes call{50%{box-shadow:0 0 0 7px rgba(223,230,255,.75),0 0 26px #dfe6ff}}
 #say{align-self:center;position:relative;border-radius:16px;padding:10px 15px;min-height:74px;display:grid;align-content:center;background:#f6f4e2;color:#1d3024;font-size:17px;line-height:1.28;box-shadow:0 8px 22px rgba(3,16,10,.4);transition:background 1s}
@@ -353,7 +353,7 @@ dialog h2{font-size:32px}
   <footer>
     <div id="duo" role="group" aria-label="Choose who you play as">
       <button class="who" id="nila" aria-pressed="false"></button>
-      <button class="who" id="leo" aria-pressed="true"></button>
+      <button class="who" id="vihaan" aria-pressed="true"></button>
     </div>
     <div id="say" role="status"></div>
     <div id="goal" class="glass">
@@ -367,7 +367,7 @@ dialog h2{font-size:32px}
 <dialog id="title" aria-labelledby="ht">
   <h1 id="ht">Chronicle & Canopy</h1>
   <h2>Level 1: The Glasshouse Awakening</h2>
-  <p>The old conservatory has been asleep for years. Help Nila and Leo find what it lost, bring back the water, and open the teahouse. Take all the time you like.</p>
+  <p>The old conservatory has been asleep for years. Help Nila and Vihaan find what it lost, bring back the water, and open the teahouse. Take all the time you like.</p>
   <div class="row"><button class="btn go" id="bBegin">Open the glasshouse</button><button class="btn" id="bAgain" hidden>Start over</button></div>
 </dialog>
 <dialog id="journal" aria-labelledby="hj"><header><h2 id="hj">Chronicle Journal</h2><button class="btn" data-close>Close journal</button></header>
@@ -376,7 +376,7 @@ dialog h2{font-size:32px}
   <div id="mapinfo"><div role="status"><h3 id="mt"></h3><p id="mp"></p></div><button class="btn go" id="mgo">Play</button></div></dialog>
 <dialog id="help" aria-labelledby="hh"><header><h2 id="hh">Help and settings</h2><button class="btn" data-close>Close help</button></header>
   <dl><dt>Switch partner</dt><dd>Click a portrait, press C, or press Tab</dd><dt>Look around</dt><dd>On a narrow screen, drag the glasshouse sideways</dd><dt>Pour</dt><dd>Hold the button, or hold Space</dd><dt>Pipe grid</dt><dd>Arrow keys move, Enter turns a pipe</dd><dt>Saving</dt><dd>Progress is kept in this browser as you play</dd></dl>
-  <label class="check"><input type="checkbox" id="tabSwitch"> Tab switches between Nila and Leo. Turn this off to move between controls with Tab.</label>
+  <label class="check"><input type="checkbox" id="tabSwitch"> Tab switches between Nila and Vihaan. Turn this off to move between controls with Tab.</label>
   <div class="row" style="justify-content:flex-start"><button class="btn" id="bReset">Erase saved progress</button></div></dialog>
 <div id="veil">Opening the glasshouse</div>
 <script>
@@ -456,7 +456,7 @@ const PORTRAIT = {
     back: '<path d="M30 58C26 26 42 14 60 14S94 26 90 58C92 72 88 84 82 90H38C30 82 29 70 30 58Z" fill="url(#nih)"/>',
     wear: '<path d="M44 93 60 112 76 93 84 96 62 124H58L36 96Z" fill="#e9e3f6"/><path d="M47 94C48 108 56 113 60 114M73 94C72 108 64 113 60 114" fill="none" stroke="#dfe6fb" stroke-width="1.200"/><circle cx="60" cy="116" r="6" fill="#b9c8f6" stroke="#eef2ff" stroke-width="2"/>',
     front: '<path d="M36 56C34 36 46 23 61 23 76 23 87 36 84 57 80 45 73 37 63 32 57 40 45 46 36 56Z" fill="url(#nih)"/><path d="M45 32C52 27 60 26 66 28" stroke="#8a6474" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/><path d="M84 66C94 70 96 80 90 86 98 92 96 101 89 104 94 110 90 118 84 120 78 114 78 106 82 102 76 96 77 88 82 84 77 78 78 70 84 66Z" fill="url(#nih)"/><path d="M81 74 92 80M80 90 93 95M81 107 91 110" stroke="#6a4a58" stroke-width="1.500"/><g transform="translate(82 41)"><g fill="#fffdf4">' + [0, 72, 144, 216, 288].map(a => `<ellipse rx="3.300" ry="6" cy="-6" transform="rotate(${a})"/>`).join('') + '</g><circle r="2.600" fill="#f4cf62"/></g>' }),
-  leo: () => bust({ id: 'le', bg: ['#e7c878', '#3f6b45'], skin: ['#f6cfa8', '#d99b72'], hair: ['#b56a35', '#6a3418'], eye: '#4c7a4a', lash: '#5a2c14', brow: '#7a3f1e', line: '#a9623f', blush: '#ef8a6a', cloth: '#f1ead2',
+  vihaan: () => bust({ id: 'le', bg: ['#e7c878', '#3f6b45'], skin: ['#f6cfa8', '#d99b72'], hair: ['#b56a35', '#6a3418'], eye: '#4c7a4a', lash: '#5a2c14', brow: '#7a3f1e', line: '#a9623f', blush: '#ef8a6a', cloth: '#f1ead2',
     back: curls([[34, 44, 11], [86, 44, 11], [36, 32, 12], [84, 32, 12]], 'le'),
     wear: '<path d="M10 124C12 104 28 97 42 94L58 124ZM110 124C108 104 92 97 78 94L62 124Z" fill="#46683c"/><path d="M50 92 60 104 70 92 76 97 64 108H56L44 97Z" fill="#fffbea"/><path d="M72 112C80 120 88 118 92 108" stroke="#e2b551" stroke-width="2" fill="none"/><circle cx="92" cy="110" r="5" fill="url(#gBrass)"/>',
     front: '<g fill="#b9683f" opacity=".6"><circle cx="54" cy="66" r=".9"/><circle cx="50" cy="65" r=".9"/><circle cx="66" cy="66" r=".9"/><circle cx="70" cy="65" r=".9"/><circle cx="60" cy="63" r=".8"/></g>' + curls([[42, 34, 9], [52, 27, 10], [64, 25, 11], [76, 31, 10], [47, 21, 10], [59, 16, 11], [72, 19, 10], [83, 38, 7], [38, 42, 6]], 'le') + '<path d="M45 24C47 19 50 17 54 17M62 13C66 12 70 13 72 16" stroke="#e39a5e" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M34 36C48 28 74 28 87 37" stroke="#5c3b1a" stroke-width="4.500" fill="none"/><g stroke="url(#gBrass)" stroke-width="3.500" fill="#a9ded8"><circle cx="51" cy="31" r="8"/><circle cx="70" cy="31" r="8"/></g><path d="M47 29 51 26M66 29 70 26" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' })
@@ -775,7 +775,7 @@ const fresh = () => ({ level: 1, phase: 1, sparks: 0, harmony: 0, bio: 0, items:
 let S = fresh();
 try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.level >= 1 && j.level <= PLAYABLE && j.phase >= 1 && j.phase <= 7) S = { ...S, ...j }; } catch (e) { /* private mode: play without saving */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* not available */ } };
-let L = levelFor(S.level), who = 'leo', keyboard = false, run = 0;
+let L = levelFor(S.level), who = 'vihaan', keyboard = false, run = 0;
 /* later() is cancelled whenever the phase changes, so nothing fires late. */
 const later = (f, ms) => { const r = run; setTimeout(() => { if (r === run) f(); }, calm.matches ? Math.min(ms, 900) : ms); };
 
@@ -826,7 +826,7 @@ const lens = $('lens');
 function aim(x, y) {
   ptr.x = x; ptr.y = y; lens.style.transform = `translate(${x}px,${y}px)`; lens.className = 'live';
   const wx = pan + x / sc, wy = (y - offY) / sc; let near = 0;
-  if (S.phase === 1 && who === 'leo') L.items.forEach((k, i) => { if (!S.items[i]) { const p = NOOKS[L.nooks[i]]; near = Math.max(near, 1 - Math.hypot(flipX(p.x) - wx, p.y - wy) / 230); } });
+  if (S.phase === 1 && who === 'vihaan') L.items.forEach((k, i) => { if (!S.items[i]) { const p = NOOKS[L.nooks[i]]; near = Math.max(near, 1 - Math.hypot(flipX(p.x) - wx, p.y - wy) / 230); } });
   $('compass').style.opacity = clamp(near * 1.25, 0, 1);
   if (S.phase === 2) document.querySelectorAll('.image').forEach(b => b.style.setProperty('--near', clamp(1 - Math.hypot(b.wx - wx, b.wy - wy) / 260, 0, 1).toFixed(2)));
 }
@@ -876,27 +876,27 @@ let tick = null; /* the active phase may hook into the frame loop */
    ===================================================================== */
 const shown = { sparks: { v: 0 }, harmony: { v: 0 }, bio: { v: 0 } };
 const TALK = {
-  nila: { 1: ['Leo, your compass is humming again. Is that a good hum?', 'I could sketch these ferns for a week and still miss a leaf.'], 2: ['Everything looks quieter in moonlight. Even you, Leo.', 'Look for shapes that feel drawn on purpose.'], 3: ['Pipes are only vines with opinions.', 'I can hear the rain tank breathing.'], 4: ['Moon-Fern likes shade. We have that in common.', 'Whatever we choose, something will flower.'], 5: ['Hold still, Leo. A butterfly is considering your hair.'], 6: ['Garnish is just sketching you can drink.', 'I brought silver sugar. Obviously.'], 7: ['That goes on the first page of the journal.'] },
-  leo: { 1: ['Compass up. It glows when we get close to something.', 'I made a map of the potting bench. It is mostly dots.'], 2: ['This one needs your loupe, Nila. I only see leaves.', 'I will hold the lantern. Heroically.'], 3: ['Turn, click, listen. My favourite three things.', 'I labelled the pipes once. The snails ate the labels.'], 4: ['Thirty drops, thirty beams, three hungry beds.', 'I drew a chart. It turned into a doodle of a bee.'], 5: ['I am not crying. That is mist.'], 6: ['This kettle belonged to my gran. It sings in tune.', 'No rushing the tea. House rule.'], 7: ['Best day in the glasshouse since we got the door open.'] }
+  nila: { 1: ['Vihaan, your compass is humming again. Is that a good hum?', 'I could sketch these ferns for a week and still miss a leaf.'], 2: ['Everything looks quieter in moonlight. Even you, Vihaan.', 'Look for shapes that feel drawn on purpose.'], 3: ['Pipes are only vines with opinions.', 'I can hear the rain tank breathing.'], 4: ['Moon-Fern likes shade. We have that in common.', 'Whatever we choose, something will flower.'], 5: ['Hold still, Vihaan. A butterfly is considering your hair.'], 6: ['Garnish is just sketching you can drink.', 'I brought silver sugar. Obviously.'], 7: ['That goes on the first page of the journal.'] },
+  vihaan: { 1: ['Compass up. It glows when we get close to something.', 'I made a map of the potting bench. It is mostly dots.'], 2: ['This one needs your loupe, Nila. I only see leaves.', 'I will hold the lantern. Heroically.'], 3: ['Turn, click, listen. My favourite three things.', 'I labelled the pipes once. The snails ate the labels.'], 4: ['Thirty drops, thirty beams, three hungry beds.', 'I drew a chart. It turned into a doodle of a bee.'], 5: ['I am not crying. That is mist.'], 6: ['This kettle belonged to my gran. It sings in tune.', 'No rushing the tea. House rule.'], 7: ['Best day in the glasshouse since we got the door open.'] }
 };
 let talkN = 0;
-function say(text, k = who) { const b = document.createElement('b'); b.textContent = k === 'nila' ? 'Nila: ' : 'Leo: '; const s = document.createElement('span'); s.append(b, text); $('say').replaceChildren(s); for (const x of ['nila', 'leo']) $(x).classList.remove('talk'); void $(k).offsetWidth; $(k).classList.add('talk'); }
-const TOOL = { nila: 'Moonlight Prism Loupe', leo: 'Chrono-Compass' };
+function say(text, k = who) { const b = document.createElement('b'); b.textContent = k === 'nila' ? 'Nila: ' : 'Vihaan: '; const s = document.createElement('span'); s.append(b, text); $('say').replaceChildren(s); for (const x of ['nila', 'vihaan']) $(x).classList.remove('talk'); void $(k).offsetWidth; $(k).classList.add('talk'); }
+const TOOL = { nila: 'Moonlight Prism Loupe', vihaan: 'Chrono-Compass' };
 function be(k, quiet) {
-  who = k; body.classList.toggle('twilight', k === 'nila'); for (const x of ['nila', 'leo']) $(x).setAttribute('aria-pressed', x === k);
-  $('playing').textContent = `${k === 'nila' ? 'Nila' : 'Leo'} with the ${TOOL[k]}`; $('compass').style.opacity = 0;
+  who = k; body.classList.toggle('twilight', k === 'nila'); for (const x of ['nila', 'vihaan']) $(x).setAttribute('aria-pressed', x === k);
+  $('playing').textContent = `${k === 'nila' ? 'Nila' : 'Vihaan'} with the ${TOOL[k]}`; $('compass').style.opacity = 0;
   $('nila').classList.toggle('call', S.phase === 2 && k !== 'nila'); syncSpots(); if (S.phase < 3) goal(); if (S.phase === 2 && k === 'nila') focusOn('.image:not(:disabled)');
   if (!quiet) { const a = TALK[k][S.phase]; say(a[talkN++ % a.length]); Sound.soft(k === 'nila' ? 659 : 523); }
 }
-const swap = () => be(who === 'leo' ? 'nila' : 'leo');
-for (const k of ['nila', 'leo']) { $(k).innerHTML = `<div class="face">${PORTRAIT[k]()}</div><span>${k === 'nila' ? 'Nila' : 'Leo'}</span>`; $(k).setAttribute('aria-label', `Play as ${k === 'nila' ? 'Nila' : 'Leo'}, ${TOOL[k]}`); $(k).onclick = () => be(k); }
+const swap = () => be(who === 'vihaan' ? 'nila' : 'vihaan');
+for (const k of ['nila', 'vihaan']) { $(k).innerHTML = `<div class="face">${PORTRAIT[k]()}</div><span>${k === 'nila' ? 'Nila' : 'Vihaan'}</span>`; $(k).setAttribute('aria-label', `Play as ${k === 'nila' ? 'Nila' : 'Vihaan'}, ${TOOL[k]}`); $(k).onclick = () => be(k); }
 
 /* =====================================================================
    10. PHASES. Each has a name, a goal and an enter() function.
    ===================================================================== */
 const count = a => a.filter(Boolean).length;
 const PHASES = {
-  1: { t: 'Find what the glasshouse lost', d: 'Four useful things are tucked among the plants. Leo\'s compass glows when you are close.', hint: 'Ask Leo for a hint', enter() { be('leo', true); say(L.n === 1 ? 'Four lost things, one lovely jungle. Move around, my compass will glow when we are close.' : 'New wing, new muddle. Four more things to find. Compass is warm already.'); } },
+  1: { t: 'Find what the glasshouse lost', d: 'Four useful things are tucked among the plants. Vihaan\'s compass glows when you are close.', hint: 'Ask Vihaan for a hint', enter() { be('vihaan', true); say(L.n === 1 ? 'Four lost things, one lovely jungle. Move around, my compass will glow when we are close.' : 'New wing, new muddle. Four more things to find. Compass is warm already.'); } },
   2: { t: 'See the hidden pictures', d: 'Three shapes glow in the moonlight. Find them and Nila will ink them in the journal.', hint: 'Ask Nila for a hint', enter() { be(who, true); say('There are pictures hiding in here, I can feel it. Switch to me and look through the loupe.', 'nila'); } },
   3: { t: 'Wake the old fountain', d: 'Turn the pipes to carry rain to all three beds.', hint: 'Nudge one pipe', enter: enterPipes },
   4: { t: 'Share water and light', d: 'Spread 30 drops and 30 sunlight points any way you like.', enter: enterBeds },
@@ -934,7 +934,7 @@ function fly(el, target) {
 }
 function takeItem(i, b) {
   if (S.phase !== 1 || S.items[i]) return; const k = L.items[i]; burst(b.offsetLeft + 43, b.offsetTop + 43); fly(b, $('slots').children[i]); S.items[i] = true; S.sparks += 10; if (!S.kept.includes(k)) S.kept.push(k); save(); Sound.find(); $('compass').style.opacity = 0;
-  const left = L.items.length - count(S.items); say({ nozzle: 'The Brass Nozzle! It even has all its ridges.', wire: 'Copper Wire. Never leave home without it.', seed: 'A Seed Packet, still sealed. Someone was saving these.', gear: 'A Glass Gear. Who makes a gear out of glass? I love them already.', key: 'A Brass Key. It is warm, like a pocket.', twine: 'Twine! Half of all repairs are twine.', trowel: 'A Little Trowel, for little emergencies.', amber: 'An Amber Lens. The whole room turns to honey.' }[k] + (left ? ` ${left} to go.` : ' That is all four!'), 'leo');
+  const left = L.items.length - count(S.items); say({ nozzle: 'The Brass Nozzle! It even has all its ridges.', wire: 'Copper Wire. Never leave home without it.', seed: 'A Seed Packet, still sealed. Someone was saving these.', gear: 'A Glass Gear. Who makes a gear out of glass? I love them already.', key: 'A Brass Key. It is warm, like a pocket.', twine: 'Twine! Half of all repairs are twine.', trowel: 'A Little Trowel, for little emergencies.', amber: 'An Amber Lens. The whole room turns to honey.' }[k] + (left ? ` ${left} to go.` : ' That is all four!'), 'vihaan');
   syncSpots(); later(goal, 900); if (!left) later(() => setPhase(2), 2600); else focusOn('.item:not(:disabled)');
 }
 function takeImage(i, b) {
@@ -943,7 +943,7 @@ function takeImage(i, b) {
   if (!left) later(() => setPhase(3), 3200); else focusOn('.image:not(:disabled)');
 }
 $('bHint').onclick = () => {
-  if (S.phase === 1) { const i = L.items.findIndex((_, j) => !S.items[j]); if (i < 0) return; const p = NOOKS[L.nooks[i]], b = document.querySelectorAll('.item')[i]; say([`My compass says ${p.clue}. My stomach says lunch.`, `Try ${p.clue}. If I were a ${ITEMS[L.items[i]].name.toLowerCase()}, I would nap there.`][talkN++ % 2], 'leo'); ping(b, flipX(p.x)); }
+  if (S.phase === 1) { const i = L.items.findIndex((_, j) => !S.items[j]); if (i < 0) return; const p = NOOKS[L.nooks[i]], b = document.querySelectorAll('.item')[i]; say([`My compass says ${p.clue}. My stomach says lunch.`, `Try ${p.clue}. If I were a ${ITEMS[L.items[i]].name.toLowerCase()}, I would nap there.`][talkN++ % 2], 'vihaan'); ping(b, flipX(p.x)); }
   else if (S.phase === 2) { if (who !== 'nila') return be('nila'); const i = L.images.findIndex((_, j) => !S.images[j]); if (i < 0) return; const b = document.querySelectorAll('.image')[i]; say(['Let your eyes go soft and look into the hanging ivy.', 'Wood remembers things. Try the front of the potting bench.', 'Someone breathed on that high window and drew in the mist.'][i], 'nila'); b.style.setProperty('--near', 1); ping(b, b.wx); }
   else if (S.phase === 3) nudge();
 };
@@ -970,7 +970,7 @@ function enterPipes() {
   pipes = makePipes(L.n); const keys = ['mint', 'fern', 'clover'];
   $('grid').innerHTML = pipes.sol.map((m, i) => `<button class="tile" data-i="${i}">${svg(drawPipe(m))}${i === pipes.sealed ? `<div class="seal">${emblem(L.images[1])}</div>` : ''}</button>`).join('');
   document.querySelectorAll('.outlet').forEach(e => e.remove()); let b = 0; for (let c = 0; c < 4; c++) { const o = document.createElement('div'); o.className = 'outlet'; const k = pipes.cols.indexOf(c); if (k >= 0) { o.dataset.c = c; o.innerHTML = `<i></i>${BEDS[keys[b++]].name}`; } $('rig').append(o); }
-  $('tanknote').textContent = 'Rain comes in at the top left.'; $('pipes').classList.remove('away'); show('pipes'); paintPipes(true); say('This is a job for both of us. I turn, you squint at it wisely.', 'leo');
+  $('tanknote').textContent = 'Rain comes in at the top left.'; $('pipes').classList.remove('away'); show('pipes'); paintPipes(true); say('This is a job for both of us. I turn, you squint at it wisely.', 'vihaan');
   const nm = EMBLEMS[L.images[1]].name.toLowerCase();
   later(() => { say(`One tile is sealed with a ${nm}. I have seen that shape before. It is in my journal!`, 'nila'); Sound.sketch(); }, 3200);
   later(() => { const t = document.querySelector('.seal'); t.classList.add('open'); pipes.locked = false; setRot(pipes.sealed, 0); paintPipes(); const [x, y] = toWorld(t); burst(x, y, MOON, 24); say('There. The seal knew its own sketch, and the pipe turned itself.', 'nila'); setTimeout(() => t.remove(), 1200); }, 6200);
@@ -980,11 +980,11 @@ function paintPipes(first) {
   const wet = wetSet(), words = m => STEP.map(([b], i) => m & b ? ['up', 'right', 'down', 'left'][i] : 0).filter(Boolean).join(', '); let ok = 0;
   document.querySelectorAll('.tile').forEach((t, i) => { t.firstChild.style.transform = `rotate(${pipes.turn[i] * 90}deg)`; t.classList.toggle('wet', wet.has(i)); t.setAttribute('aria-label', `Row ${(i / 4 | 0) + 1}, column ${i % 4 + 1}. ` + (i === pipes.sealed && pipes.locked ? 'Sealed tile, Nila will open it' : `Pipe opens ${words(maskAt(i))}${wet.has(i) ? ', water flowing' : ''}`)); });
   document.querySelectorAll('.outlet[data-c]').forEach(o => { const i = 12 + +o.dataset.c, w = wet.has(i) && !!(maskAt(i) & 4); o.classList.toggle('wet', w); ok += w; });
-  if (ok === 3 && !pipes.done && !first) { pipes.done = true; flow = 1; Sound.water(1); Sound.fanfare(); S.sparks += 40; S.harmony += 10; S.phase = 4; save(); S.phase = 3; for (let i = 0; i < 5; i++) later(() => { burst(1000 + (i - 2) * 90, 560, AQUA, 26); Sound.pour(Math.random()); }, i * 260); $('tanknote').textContent = 'All three beds have water.'; say(['Listen to that! The fountain remembers how to sing.', 'It is running! Quick, everyone look pleased.'][L.n % 2], L.n % 2 ? 'leo' : 'nila'); later(() => $('pipes').classList.add('away'), 1700); later(() => setPhase(4), 5200); }
+  if (ok === 3 && !pipes.done && !first) { pipes.done = true; flow = 1; Sound.water(1); Sound.fanfare(); S.sparks += 40; S.harmony += 10; S.phase = 4; save(); S.phase = 3; for (let i = 0; i < 5; i++) later(() => { burst(1000 + (i - 2) * 90, 560, AQUA, 26); Sound.pour(Math.random()); }, i * 260); $('tanknote').textContent = 'All three beds have water.'; say(['Listen to that! The fountain remembers how to sing.', 'It is running! Quick, everyone look pleased.'][L.n % 2], L.n % 2 ? 'vihaan' : 'nila'); later(() => $('pipes').classList.add('away'), 1700); later(() => setPhase(4), 5200); }
 }
 $('grid').addEventListener('click', e => { const t = e.target.closest('.tile'); if (!t || pipes.done) return; const i = +t.dataset.i; if (i === pipes.sealed && pipes.locked) { say('That one is sealed. Give me a moment with my sketch.', 'nila'); return; } pipes.rot[i] = (pipes.rot[i] + 1) % 4; pipes.turn[i]++; Sound.turn(); paintPipes(); });
 $('grid').addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key], t = e.target.closest('.tile'); if (!d || !t) return; e.preventDefault(); const i = +t.dataset.i, j = i + d; if (j >= 0 && j < 16 && (Math.abs(d) === 4 || (i / 4 | 0) === (j / 4 | 0))) document.querySelectorAll('.tile')[j].focus(); });
-function nudge() { if (!pipes || pipes.done) return; const i = pipes.sol.findIndex((m, j) => pipes.path[j] && maskAt(j) !== m && !(j === pipes.sealed && pipes.locked)); if (i < 0) { say('Everything else is right. The sealed tile is the last one.', 'nila'); return; } setRot(i, 0); Sound.soft(988); say(`Row ${(i / 4 | 0) + 1}, column ${i % 4 + 1}. A small tap, and it sits just right.`, 'leo'); paintPipes(); }
+function nudge() { if (!pipes || pipes.done) return; const i = pipes.sol.findIndex((m, j) => pipes.path[j] && maskAt(j) !== m && !(j === pipes.sealed && pipes.locked)); if (i < 0) { say('Everything else is right. The sealed tile is the last one.', 'nila'); return; } setRot(i, 0); Sound.soft(988); say(`Row ${(i / 4 | 0) + 1}, column ${i % 4 + 1}. A small tap, and it sits just right.`, 'vihaan'); paintPipes(); }
 
 /* ---- phases 4 and 5: planting and the day cycle ---- */
 const POOL = 30; let alloc;
@@ -993,9 +993,9 @@ const growth = ([w, s]) => .62 + .38 * Math.min(1, (w + s) / 18);
 const flock = () => 3 + Math.round((alloc.clover[0] + alloc.clover[1]) / 60 * 9);
 const drawBeds = (g, t) => Object.keys(BEDS).forEach(k => { const cv = $('cv-' + k), c = cv.getContext('2d'); c.setTransform(cv.width / TW, 0, 0, cv.height / TH, 0, 0); paintBed(c, k, g(k), t); });
 function enterBeds() {
-  be('leo', true); alloc = S.alloc ? JSON.parse(JSON.stringify(S.alloc)) : { mint: [10, 10], fern: [10, 10], clover: [10, 10] }; $('beds').classList.remove('growing'); $('hBeds').textContent = 'Share the water and the light'; $('bedsub').hidden = false; $('pools').hidden = false; $('bDay').hidden = false; $('bDay').disabled = false; $('bDay').textContent = 'Start Day Cycle';
+  be('vihaan', true); alloc = S.alloc ? JSON.parse(JSON.stringify(S.alloc)) : { mint: [10, 10], fern: [10, 10], clover: [10, 10] }; $('beds').classList.remove('growing'); $('hBeds').textContent = 'Share the water and the light'; $('bedsub').hidden = false; $('pools').hidden = false; $('bDay').hidden = false; $('bDay').disabled = false; $('bDay').textContent = 'Start Day Cycle';
   $('bedgrid').innerHTML = Object.entries(BEDS).map(([k, b]) => `<article class="bed"><canvas id="cv-${k}" width="720" height="600"></canvas><div><h3>${b.name}</h3><p>${b.about}</p><label>Water<input type="range" id="w-${k}" min="0" max="${POOL}" data-k="${k}" data-j="0" style="--a:#7fd0d6"><output></output></label><label>Sunlight<input type="range" id="s-${k}" min="0" max="${POOL}" data-k="${k}" data-j="1" style="--a:#ffd766"><output></output></label><div class="yield"></div></div></article>`).join('');
-  syncBeds(); show('beds'); say('Mint wants sun, fern wants shade, clover wants everyone to get along. Share it out however feels nice.', 'leo');
+  syncBeds(); show('beds'); say('Mint wants sun, fern wants shade, clover wants everyone to get along. Share it out however feels nice.', 'vihaan');
 }
 const left = j => POOL - Object.values(alloc).reduce((a, v) => a + v[j], 0);
 function syncBeds() {
@@ -1004,7 +1004,7 @@ function syncBeds() {
   document.querySelectorAll('.bed').forEach((el, i) => { const k = Object.keys(BEDS)[i], y = yields(k, alloc[k]); el.querySelector('.yield').textContent = Object.entries(y).map(([a, v]) => `+${v} ${{ harmony: 'Harmony', sparks: 'Sparks', bio: 'Biodiversity' }[a]}`).join(', '); });
   $('bednote').textContent = left(0) + left(1) ? 'Anything left over goes back in the rain barrel.' : 'All shared out.'; drawBeds(k => .14 + growth(alloc[k]) * .2 + (alloc[k][0] + alloc[k][1]) / 60 * .22, 1);
 }
-$('bedgrid').addEventListener('input', e => { const { k, j } = e.target.dataset, max = alloc[k][j] + left(j), want = +e.target.value; alloc[k][j] = Math.min(want, max); if (want > max) say('That is all we have. Borrow a little from another bed?', 'leo'); syncBeds(); });
+$('bedgrid').addEventListener('input', e => { const { k, j } = e.target.dataset, max = alloc[k][j] + left(j), want = +e.target.value; alloc[k][j] = Math.min(want, max); if (want > max) say('That is all we have. Borrow a little from another bed?', 'vihaan'); syncBeds(); });
 $('bDay').onclick = () => {
   if (S.phase === 5) return finishDay(); S.alloc = alloc; S.phase = 5; S.base = { sparks: S.sparks, harmony: S.harmony, bio: S.bio }; goal(); $('beds').classList.add('growing'); $('hBeds').textContent = 'Morning'; $('bedsub').hidden = true; $('pools').hidden = true; $('bDay').disabled = true; $('bDay').textContent = 'The day is passing'; $('bloom').classList.add('on'); Sound.fanfare(); say('Oh. Oh, look at them go.', 'nila');
   const gain = { sparks: 0, harmony: 0, bio: 0 }, base = S.base; for (const k in BEDS) for (const [a, v] of Object.entries(yields(k, alloc[k]))) gain[a] += v; S.flies = flock(); S.gain = gain; save();
@@ -1013,7 +1013,7 @@ $('bDay').onclick = () => {
     $('hBeds').textContent = names.filter(n => n[0] <= p).pop()[1]; body.classList.toggle('sunset', p > .5 && p < .74); body.classList.toggle('dusk', p > .7 && p < .92); mist = Math.min(1, p * 2); swarm = 2 + (S.flies - 2) * e;
     if (p > chime) { chime += .125; Sound.soft([523, 587, 659, 784, 880, 1047, 1175, 1319][chime * 8 - 1 | 0]); }
     $('bednote').textContent = `Harmony +${Math.round(gain.harmony * e)}, Biodiversity +${Math.round(gain.bio * e)}, Sparks +${Math.round(gain.sparks * e)}`; for (const a in gain) { S[a] = base[a] + Math.round(gain[a] * e); }
-    if (p >= 1) { S.phase = 6; save(); S.phase = 5; $('bDay').disabled = false; $('bDay').textContent = 'Harvest and open the teahouse'; say(`One whole day, and ${S.flies} butterflies moved in. I am naming every one of them.`, 'leo'); if (keyboard) $('bDay').focus(); tick = (d, t) => { if (t - drawn > .06) { drawn = t; drawBeds(k => growth(alloc[k]), t); } }; } };
+    if (p >= 1) { S.phase = 6; save(); S.phase = 5; $('bDay').disabled = false; $('bDay').textContent = 'Harvest and open the teahouse'; say(`One whole day, and ${S.flies} butterflies moved in. I am naming every one of them.`, 'vihaan'); if (keyboard) $('bDay').focus(); tick = (d, t) => { if (t - drawn > .06) { drawn = t; drawBeds(k => growth(alloc[k]), t); } }; } };
 };
 const finishDay = () => setPhase(6);
 
@@ -1049,7 +1049,7 @@ function heatStep() {
   $('step').onchange = null; $('step').innerHTML = `<p>Slide the dial until the kettle settles in the golden band. It cannot burn, so take your time.</p><svg viewBox="0 0 260 142" id="gauge" aria-hidden="true"><path d="M24 128A106 106 0 0 1 236 128" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="18" stroke-linecap="round"/><path id="band" fill="none" stroke="#ffd766" stroke-width="18"/><g id="needle"><path d="M126 128 130 38 134 128Z" fill="#fff6d6"/></g><circle cx="130" cy="128" r="13" fill="url(#gBrass)"/></svg><input type="range" id="dial" min="0" max="100" value="8" aria-label="Kettle heat" style="--a:#ffb35c"><p id="heatword" role="status">Barely a shimmer</p>`;
   const at = v => { const a = Math.PI + v / 100 * Math.PI; return `${130 + Math.cos(a) * 106} ${128 + Math.sin(a) * 106}`; }; $('band').setAttribute('d', `M${at(56)}A106 106 0 0 1 ${at(76)}`); if (keyboard) $('dial').focus();
   let hold = 0, word = ''; tick = dt => { const v = +$('dial').value; $('dial').style.setProperty('--v', v + '%'); cup.heat += (v - cup.heat) * Math.min(1, dt * 2.4); const h = cup.heat, inside = h > 56 && h < 76; $('needle').setAttribute('transform', `rotate(${h * 1.8 - 90} 130 128)`); $('flame').setAttribute('transform', `translate(0 ${350 - 350 * (.4 + h / 62)}) scale(1 ${.4 + h / 62})`); $('steam').setAttribute('opacity', clamp((h - 25) / 70, 0, .75)); Sound.whistle(inside ? .6 : clamp((h - 40) / 80, 0, .5)); hold = inside ? hold + dt : 0;
-    const w = inside ? 'Just right. Hear it humming?' : h < 25 ? 'Barely a shimmer' : h < 57 ? 'Warming up, a little more' : 'Lively! Ease it down a touch'; if (w !== word) $('heatword').textContent = word = w; if (hold > 1.3) { tick = null; $('dial').disabled = true; Sound.fanfare(); S.sparks += 5; say('Listen, it is singing in tune. That is the one.', 'leo'); later(() => { Sound.whistle(0); pourStep(); }, 1500); } };
+    const w = inside ? 'Just right. Hear it humming?' : h < 25 ? 'Barely a shimmer' : h < 57 ? 'Warming up, a little more' : 'Lively! Ease it down a touch'; if (w !== word) $('heatword').textContent = word = w; if (hold > 1.3) { tick = null; $('dial').disabled = true; Sound.fanfare(); S.sparks += 5; say('Listen, it is singing in tune. That is the one.', 'vihaan'); later(() => { Sound.whistle(0); pourStep(); }, 1500); } };
 }
 function pourStep() {
   $('step').innerHTML = `<p>Hold to pour until the tea meets the golden ring. You can stop and start.</p><button class="btn go" id="hold">Hold to pour</button><button class="link" id="autopour">Pour it for me</button><p id="pourword" role="status"></p>`; $('steam').setAttribute('opacity', .35); let on = false, bl = 0, done = false; const h = $('hold'); if (keyboard) h.focus();
@@ -1065,7 +1065,7 @@ function stampStep() {
 function serve() {
   const v = L.visitor, d = drinkName(), note = L.n === 1 ? `Thirty years of night trains, and no cup has tasted like this. The ${NOTES[cup.note].name} did it, or perhaps the ${EMBLEMS[cup.art].name.toLowerCase()}. Thank you both.` : `I came in out of the wind to fix a clock and stayed for the ${NOTES[cup.note].name}. My hands are warm to the fingertips. Thank you both.`;
   S.sparks += 30; S.harmony += 5; S.notes = S.notes.filter(n => n.level !== L.n).concat({ level: L.n, from: v.name, text: note, hint: L.hint, drink: d }); if (!S.won.includes(L.n)) S.won.push(L.n); S.best = Math.min(PLAYABLE, Math.max(S.best, L.n + 1)); S.phase = 7; save(); S.phase = 6; Sound.fanfare(); burst(1000, 380, GOLD, 50);
-  $('step').innerHTML = `<div class="visitor">${v.face()}<div><h3>${v.name}</h3><p>${v.job}, holding your ${d}</p></div></div><blockquote class="note" style="margin:0">${note}</blockquote><p>+30 Sparks. A hint is folded inside: "${L.hint}"</p><button class="btn go" id="bNext">Finish the day</button>`; say('They finished every drop. Did you see?', 'leo'); $('bNext').onclick = () => setPhase(7); if (keyboard) $('bNext').focus();
+  $('step').innerHTML = `<div class="visitor">${v.face()}<div><h3>${v.name}</h3><p>${v.job}, holding your ${d}</p></div></div><blockquote class="note" style="margin:0">${note}</blockquote><p>+30 Sparks. A hint is folded inside: "${L.hint}"</p><button class="btn go" id="bNext">Finish the day</button>`; say('They finished every drop. Did you see?', 'vihaan'); $('bNext').onclick = () => setPhase(7); if (keyboard) $('bNext').focus();
 }
 
 /* ---- level complete ---- */
@@ -1127,8 +1127,8 @@ function goLevel(n) {
   setTimeout(() => paintThen(() => { L = levelFor(n); Object.assign(S, { level: n, phase: 1, items: [], images: [], alloc: null }); save(); pan = 0; build(); setPhase(1); $('veil').classList.add('off'); }), calm.matches ? 0 : 1200);
 }
 paintThen(() => {
-  build(); goal(); be('leo', true); fit(); requestAnimationFrame(frame); $('veil').classList.add('off');
-  if (S.started) { $('bBegin').textContent = `Continue Level ${S.level}`; $('bAgain').hidden = false; } say('The door is open. After you!', 'leo'); $('title').showModal();
+  build(); goal(); be('vihaan', true); fit(); requestAnimationFrame(frame); $('veil').classList.add('off');
+  if (S.started) { $('bBegin').textContent = `Continue Level ${S.level}`; $('bAgain').hidden = false; } say('The door is open. After you!', 'vihaan'); $('title').showModal();
   const begin = e => { keyboard = e.detail === 0; Sound.start(); S.started = true; $('title').close(); };
   $('bBegin').onclick = e => { begin(e); if (S.phase === 5) { Object.assign(S, S.base); S.phase = 4; } /* a day cycle cut short starts again */ setPhase(S.phase); };
   $('bAgain').onclick = e => { begin(e); wipe(); goLevel(1); };
