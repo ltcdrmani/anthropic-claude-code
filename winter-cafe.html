@@ -328,6 +328,11 @@ const VIP_FAMILY = [
   { id:'suji', name:'Suji', role:'Mom', sprite:'guest.suji',
     secret:{ lines:{ chai:'Kanna, oru masala chai! Sugar kammi, okay?', pongal:'Pongal-ah! Ghee konjam kammi podu, kanna!', halwa:'Gajar halwa! Carrot irukku, so healthy dhaan!', saag:'Aiyo, full green! Saag kudu, super kanna!' },
       quotes:['“{Dish} semma! Naan kooda ivlo nalla panna maatten. Don’t print that,” says Suji.','“{Dish}-ku full marks. Recipe kudunga!” demands Suji.'] },
+    // some visits she skips the secret menu (skip = how often) and grumbles about everything else instead
+    grumble:{ skip:.6,
+      lines:['Cookie, pastry, frosting... idhu menu-ah, sugar list-ah?','Ivlo butter-ah?! Doctor bill neenga kudupeengala?','Pastry-kku frosting, frosting-kku sugar. Aiyo!','Ellam oil, ellam sugar! Vegetables leave-la irukka?'],
+      served:['Hmm, okay. But evlo unhealthy, pa!','Seri, saapidaren. Naalaikku walking poganum!','Taste irukku. Health enga?'],
+      quotes:['“I counted the vegetables. Zero. I counted again,” says Suji.','“Frosting is not a food group, kanna,” says Suji, taking notes for the owner.','“Ivlo sugar! Even the snowman will get cavities,” warns Suji.'] },
     // Tanglish: Tamil mixed with English. A list of lines means one is picked each visit.
     line:['Kanna, saaptiya? Edhavadhu healthy-ah kudu!','Frosting venaam pa. Edhavadhu healthy-ah irukka?'],
     healthy:{ extras:['mint','lemon','berries'], tipTimes:2, bonus:6,
@@ -1156,9 +1161,10 @@ function makeQueue(){
     const at=k===0?1+Math.floor(Math.random()*2):Math.floor(c.guests*(.3+.32*k));
     q[Math.min(at,q.length-1)]=vipGuest(v,visits(v,G.day)-1);
   }
-  // secret menu: the day's first VIP always orders from it, later ones about half the time
-  const secrets=secretMenu(); if(secrets.length) q.filter(g=>g.vip).forEach((g,k)=>{ if(k&&Math.random()<.5) return;
-    orderSecret(g,secrets[(G.day+k)%secrets.length]); });
+  // secret menu: the day's first VIP always orders from it, later ones about half the time. Suji may skip it to grumble
+  const secrets=secretMenu(); let k=0; q.filter(g=>g.vip).forEach(g=>{ const m=g.vip.grumble;
+    if(secrets.length&&!(m&&Math.random()<m.skip)&&(k++===0||Math.random()<.5)) return orderSecret(g,secrets[(G.day+k-1)%secrets.length]);
+    if(m){ g.grumble=true; g.quotes=[...g.quotes,...m.quotes]; if(secrets.length||Math.random()<.5) g.line=rnd(m.lines); } });
   // characters take the place of ordinary guests, spread through the day
   const folk=q.filter((g,i)=>!g.vip&&i>0); charactersOn(G.day).forEach((id,k,all)=>{ const g=folk[Math.floor(folk.length*(k+.3+Math.random()*.4)/all.length)]; if(g&&!g.who){ g.who=CHARACTERS[id]; g.cid=id; g.sprite=g.who.sprite; g.line=''; } });
   // every recipe you own gets ordered at least once a day
@@ -1322,7 +1328,7 @@ function finish(g){
   if(v){ const rec=st.vips.find(x=>x.v===v); rec.happy=true; if(onCall) rec.quotes=v.call.quotes; if(g.treat) rec.quotes=v.healthy.quotes; }
   g.happy=true; Sound.serve(G.rush>0); flyCoins((g.slot+.5)*lay.slotW,lay.D+20,[[base,'+'+base],[tip,'+'+tip+' tip']]);
   addStreak();
-  const words=g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:v?.thanks||null;
+  const words=g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:g.grumble?v.grumble.served:v?.thanks||null;
   if(words){ g.line=rnd(words); g.state='thanks'; g.t=0; syncGuest(g); renderHud(); } else leave(g);
 }
 function pauseMenu(){ overlay.innerHTML=`<div class="over"><div class="sign" role="dialog" aria-label="Paused"><h2>Paused</h2><p>The cocoa is staying warm.</p>${toggleHtml()}<button class="go" data-act="resume">Keep serving</button><button class="go alt" data-act="redo">Restart day ${G.day}</button><button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); }
