@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Lamp Lender</title>
+<meta name="claude:search" content="A short choice-based story game, or interactive fiction, about a letter-mender who visits a night market on a frozen river to win back a love who has forgotten her. The player reads illustrated scenes, makes choices and pays with five memories shown as lamps. It has eight endings. Dark wine-red winter scenes with pale blue flames; a fairy-tale romance visual novel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;1,400&family=Almendra:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--night:#3a0b1f;--deep:#250612;--ice:#f6d9dc;--flame:#bff3f2;--ink:#fdeeee;--soft:#e3b4bd}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ink);font:18px/1.6 Alegreya,Georgia,serif}
+#app{display:grid;grid-template-rows:38% minmax(0,1fr);height:100%}
+#art{position:relative;overflow:hidden;background:var(--deep)}
+#art svg{position:absolute;inset:0;width:100%;height:100%}
+main{overflow-y:auto;padding:18px max(16px,4vw) 32px}
+.in{max-width:620px;margin:auto}
+h1,h2{font-family:Almendra,Georgia,serif;line-height:1.08;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(38px,7vw,52px)}h2{font-size:32px}
+h2:focus,h1:focus{outline:0}
+p{margin:0 0 13px}
+#hud{display:flex;gap:4px;list-style:none;margin:0 0 16px;padding:0}
+#hud li{flex:1;text-align:center;font-size:13px;line-height:1.2;color:var(--ink)}
+#hud svg{display:block;width:26px;height:34px;margin:0 auto 3px}
+#hud .out{color:var(--soft);text-decoration:line-through}
+#bells{font-size:15px;color:var(--soft);margin:0 0 18px;text-align:center}
+#choices{display:grid;gap:9px;margin-top:20px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px}
+#choices button{text-align:left;padding:10px 16px;border:0;border-radius:4px 16px 4px 16px;background:var(--ice);color:var(--night);font-weight:600;line-height:1.35}
+#choices button:hover:not(:disabled){background:var(--flame)}
+#choices button:disabled{background:#541a31;color:var(--soft);cursor:not-allowed;font-weight:400}
+#choices small{display:block;font-size:14px;font-weight:400}
+button:focus-visible{outline:3px solid var(--flame);outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:20px}
+nav button{background:none;border:0;padding:0;font-size:16px;color:var(--soft);text-decoration:underline;text-underline-offset:4px}
+nav button:hover{color:var(--flame)}
+[hidden]{display:none!important}
+#ends{padding:0;list-style:none}#ends li{padding:7px 0;border-bottom:1px solid #64253f}
+#ends .no{color:var(--soft)}
+.snow circle{animation:fall 11s linear infinite}
+@keyframes fall{from{transform:translateY(-480px)}to{transform:translateY(480px)}}
+@media(min-width:900px){#app{grid-template-rows:none;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}main{padding-top:36px}}
+@media(prefers-reduced-motion:reduce){.snow circle{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="art"></div>
+<main id="scroll"><div class="in">
+<ul id="hud" aria-label="Your memories"></ul>
+<p id="bells"></p>
+<div id="story"></div>
+<div id="choices"></div>
+<nav><button id="back">Undo last choice</button><button id="again">Start over</button><button id="list">Endings found</button></nav>
+</div></main>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i);
+
+/* ---------- Memories: each lamp is money, and also something you can use ---------- */
+const MEM={
+ kitchen:['Kitchen','Your mother’s kitchen','caraway bread, and her laugh'],
+ skate:['Skating','Learning to skate','your father letting go of your hands'],
+ song:['The song','The song Tam hums','the one with no last line'],
+ fever:['Fever','The night of the fever','somebody holding your hand'],
+ mend:['Mending','The first letter you mended','how torn edges find each other']};
+const KEYS=Object.keys(MEM);
+const fresh=()=>({at:'title',mem:[...KEYS],bells:3,trust:0,know:0,whole:0,told:0,last:''});
+const has=(s,k)=>s.mem.includes(k);
+
+const ENDS={
+ even:['The even trade','You paid for his memory with your own.'],
+ small:['The small print','You redeemed the lamp before reading the terms.'],
+ borrowed:['A borrowed winter','You knew the price, and chose the days anyway.'],
+ lampl:['The lamplighter','Every debt forgiven, and one ladder shared.'],
+ name:['A man with a shadow','You went where nobody knew either of you.'],
+ lender:['The new lender','Somebody had to mind the lamps.'],
+ plain:['A plain morning','You let it go, and said hello.'],
+ unlit:['The unlit lamp','You spent everything you were.']};
+
+/* ---------- Story. to = next scene, bell = costs a bell, pay = costs a memory of your choice ---------- */
+const N={
+title:{art:'river',t:'The Lamp Lender',x:()=>`<p>The man you love walked past you this morning as if you were a stranger. By dawn you can have him back, if you’re willing to pay.</p><p>You carry five memories, and each one is a lamp. The Night Market accepts them as money. Spend one and it is gone, along with whatever it taught you.</p>`,
+ c:()=>[{l:'Begin',to:'shop'}]},
+
+shop:{art:'shop',t:'A customer',x:()=>`<p>Harrowmere, midwinter. The river has frozen hard enough to hold a church, and you are in your shop on Quill Street, gluing somebody’s apology back together.</p><p>You are Linnet Marsh. You mend letters: torn ones, burnt ones, ones that were cried on.</p><p>The bell rings and Tam Hale comes in with snow on his lamplighter’s coat. Tam, who has walked you home for two winters. Tam, who hums in doorways. You are already smiling.</p><p>“Good morning,” he says, very politely. “Is this where one brings letters? I’m sorry, I don’t believe we’ve met.”</p><p>He isn’t joking. You know his joking face. He lays a torn page on the counter, and the handwriting on it is yours.</p>`,
+ c:()=>[{l:'“Tam. It’s me.”',to:'tell'},{l:'Say nothing, and mend the letter',to:'mendit'}]},
+tell:{art:'shop',tam:1,t:'It’s me',x:()=>`<p>He looks at you carefully, the way he’d look at a lamp that ought to be lit.</p><p>“I’m sorry,” he says again, and the awful thing is that he means it. “You seem very kind. I think I’d remember.”</p><p>He leaves so quickly that he forgets the letter. When you pick it up, a stub of blue card falls from the fold.</p>`,
+ c:()=>[{l:'Read the card',to:'ticket'}]},
+mendit:{art:'shop',tam:1,t:'Your own handwriting',x:()=>`<p>You fit the pieces edge to edge. <i>Dear Tam, you left your gloves here again. I think you do it on purpose. I hope you do.</i></p><p>“Whoever she is,” he says, reading upside down, “she sounds fond of him.”</p><p>“She is,” you say.</p><p>He goes out into the snow, frowning a little, like a man who has walked into a room and lost the reason. Something was tucked behind the last scrap: a stub of blue card.</p>`,
+ c:()=>[{l:'Read the card',to:'ticket'}]},
+ticket:{art:'shop',t:'Pledge no. 4,016',x:()=>`<p><i>Received of T. Hale: one memory, entire, of L. Marsh. Held against a debt. Redeemable at the Night Market until dawn of the longest night. S. Vane, Lender.</i></p><p>Everyone in Harrowmere knows about the Night Market, in the way everyone knows about drowning. It opens under the Long Bridge when the river freezes. It sells what can’t be sold. You shouldn’t eat there, or sing, or say “anything” when someone asks what you’d give.</p><p>Tonight is the longest night.</p><p>So he sold you. You’d like to know what for.</p>`,
+ c:()=>[{l:'Put on your boots and go down to the river',to:'gate'}]},
+
+gate:{art:'gate',t:'The toll-heron',x:()=>`<p>Under the Long Bridge there is a door made of nothing but two lanterns, and between them stands a heron in a plum waistcoat with a ledger under one wing.</p><p>“One memory,” says the heron. “Any will do. We’re not snobs.”</p><p>Behind it the market glitters over the ice. The ledger, you notice, is losing its pages.</p>`,
+ c:()=>[{l:'Pay the toll',pay:1,to:'market'},{l:'Offer to mend the ledger instead',need:'mend',why:'You’ve forgotten how torn edges fit',bell:1,to:'ledger'}]},
+ledger:{art:'gate',t:'Fair work',x:()=>`<p>You kneel on the ice with your paste-pot while the heron holds the light. It takes a full bell. The heron doesn’t apologise for that, but it does watch your hands.</p><p>“You’re here for Vane,” it says at last. “Everyone with that face is here for Vane. Two things, then, for the stitching. He can’t tell a lie about a pledge if you ask him straight. And he didn’t choose the job.”</p><p>It lifts one wing, like a curtain.</p>`,
+ c:()=>[{l:'Go in',to:'market'}]},
+market:{art:'market',t:'The Night Market',x:s=>`<p>Stalls stand in rows on the ice, and the ice is lit from below. A woman sells bottled Sundays. A boy is haggling over the end of an argument. Someone is trying on a different childhood in front of a mirror, turning to see the back.</p>${s.last?`<p>You reach for ${MEM[s.last][2]}, to steady yourself, and there is only a smooth place where it was. It doesn’t hurt. That’s the worst part.</p>`:''}<p>At the far end lies a black barge, frozen fast, with a lamp in every window. That will be the lender’s.</p>`,
+ c:()=>[{l:'Go straight to the barge',to:'barge'},{l:'Ask the stallholders about Vane first',bell:1,to:'gossip'},{l:'Buy a bottled Sunday',sub:'Costs one memory. Adds one bell',pay:1,to:'sunday'}]},
+sunday:{art:'market',t:'A bottled Sunday',set:s=>{s.bells++},x:()=>`<p>The bottle is warm. You pull the cork and an hour of slow yellow afternoon goes over you: a cat, a windowsill, nothing at all to do.</p><p>When it’s finished, the bridge clock strikes a bell it has already struck.</p><p>“There,” says the woman, corking what you paid her. “An hour nobody was using.”</p>`,
+ c:()=>[{l:'Go to the barge',to:'barge'}]},
+gossip:{art:'market',t:'What the stallholders say',set:s=>{s.trust++},x:()=>`<p>“Never raises his voice,” says the woman with the Sundays. “Never goes ashore, either. Look at his feet.”</p><p>“He was a customer once,” says the boy. “Pledged his own name to the last lender, to buy somebody out of trouble. She never came to redeem it. So the old lender retired, and Vane got the chair.”</p><p>“How long ago?”</p><p>They look at each other. “What’s the longest thing you can think of?” says the woman, not unkindly.</p><p>You find that you’re less afraid of him now, which may be a mistake.</p>`,
+ c:()=>[{l:'Go to the barge',to:'barge'}]},
+
+barge:{art:'barge',t:'S. Vane, Lender',x:()=>`<p>Inside there are thousands of lamps, shelf over shelf, each with a paper tag. A man sits among them mending a wick. He has black hair with one white streak, a coat lined with pawn tickets, and an expression of courteous boredom.</p><p>The lamplight falls straight through the place where his shadow should be.</p><p>“Miss Marsh,” he says. “You’re shorter than he remembers.”</p><p>He nods at a lamp by his elbow. It is burning brighter than all the rest. In the flame, very small, you are laughing at something.</p><p>“Four thousand and sixteen. It’s a nuisance, frankly. It keeps me awake.”</p>`,
+ c:()=>[{l:'“What would it cost to redeem it?”',to:'offer'},{l:'“You haven’t got a shadow.”',to:'shadow'}]},
+shadow:{art:'barge',t:'A direct question',set:s=>{s.trust++},x:()=>`<p>The boredom slips. For a moment he looks like someone who has been handed a cup of tea after a very long walk.</p><p>“No,” he says. “It went with my name. People usually wait until they’re leaving to mention it. Generally they shout it.”</p><p>“Does it bother you?”</p><p>“It’s made me excellent at hide and seek.” He sets down the wick. “You’re the first to ask that, you know. Whether it bothers me.”</p>`,
+ c:()=>[{l:'“Tell me what the lamp costs.”',to:'offer'}]},
+offer:{art:'barge',t:'Terms',x:()=>`<p>“There are two ways,” says Vane. “The quick one is an even trade. His memory of you for yours of him. He walks into your shop tomorrow, lovesick, and you ask if he has a letter to mend.”</p><p>“That’s horrible.”</p><p>“It’s popular.” He turns the lamp a little, so the light is off your face. “Or you could run an errand. There’s a clock tower drowned in the river, just past the bridge. My name is inside it, in a box, in pieces. I can’t go in. You can. Bring it back before dawn, and the lamp is yours to do with as you like.”</p>`,
+ c:()=>[{l:'Make the even trade',sub:'This ends the story',to:'even'},{l:'Accept the errand',to:'route'},{l:'Pay to look inside the lamp',pay:1,to:'peek'},{l:'“First, let me tell you about something I’d never sell.”',need:'kitchen',why:'You had a story about a kitchen, once',to:'tale'}]},
+peek:{art:'barge',t:'Inside the flame',set:s=>{s.know=1},x:()=>`<p>Vane tilts the lamp and you lean in. You see yourself through Tam’s eyes, grey with river fever, and hear the doctor say “by morning”. You see Tam sign for a cure without reading a word.</p><p>“The cure is held against the lamp,” says Vane quietly. “Send one home, and the other comes back to me.”</p><p>He didn’t sell you. He bought you.</p>`,
+ c:()=>[{l:'Accept the errand all the same',to:'route'}]},
+tale:{art:'barge',t:'Caraway',set:s=>{s.trust++;s.told=1},x:()=>`<p>You tell him about your mother’s kitchen. The caraway bread. The way she laughed with her whole face and then checked whether the loaf had fallen. You don’t offer it. You only tell it.</p><p>Vane listens with his chin on his hand. When you finish, none of the lamps have moved, and he seems puzzled by that.</p><p>“You gave me that,” he says slowly, “and you’ve still got it.”</p><p>“That’s how it usually works.”</p><p>“Is it,” says the lender. “I’d forgotten.”</p>`,
+ c:()=>[{l:'Accept the errand',to:'route'}]},
+
+route:{art:'river',t:'Three ways to the clock',x:()=>`<p>From the barge’s rail you can see it: a clock face tilted out of the ice like a second moon, half a mile upriver.</p><p>The straight way is over black ice, too thin for walking but not for someone quick. The long way is the lamplighters’ stair along the bank, where a man with a ladder is working late. You know the shape of that man anywhere.</p><p>And the heron, of course, has a sledge.</p>`,
+ c:()=>[{l:'Skate the black ice',need:'skate',why:'Your feet no longer know how',to:'skate'},{l:'Take the stair, and speak to Tam',to:'stair'},{l:'Hire the sledge',pay:1,to:'sledge'}]},
+skate:{art:'skate',t:'Black ice',set:s=>{s.trust++},x:()=>`<p>You borrow skates from a hook by the door. So, after a moment, does Vane.</p><p>“I can go as far as the tower steps,” he says. “I’m allowed to watch my investments.”</p><p>The ice sings under you, a long low note. You lean into the dark the way your father taught you, and Vane keeps level, coat flying, a hundred tickets fluttering like moths. He is dreadful at turning. He laughs when he nearly falls, and looks startled by the sound.</p><p>When the ice cracks you catch his sleeve, and he catches your hand, and neither of you mentions it for the rest of the way.</p>`,
+ c:()=>[{l:'Climb into the clock',to:'clock'}]},
+stair:{art:'stair',t:'The man with the ladder',x:()=>`<p>“You’re the letter lady,” says Tam, from halfway up a lamp-post. “You oughtn’t be out. It’s perishing.” He is already climbing down to give you his gloves. He doesn’t know you, and he’s giving you his gloves.</p><p>“Did you ever lose something,” you ask, “and not know what it was?”</p><p>He thinks about it honestly. “There’s a tune I’ve half got. I wake up with it. It’s like a stair that isn’t there.”</p>`,
+ c:()=>[{l:'Hum the song',need:'song',why:'You know there was a song. That’s all you know',to:'hum'},{l:'Thank him, and hurry on to the clock',to:'clock'}]},
+hum:{art:'stair',t:'The song with no last line',set:s=>{s.know=1},x:()=>`<p>You hum it up to where it always stops. Tam sits down on the bottom rung as if someone had cut his strings.</p><p>“I wrote myself a note,” he says. “I found it in my boot. It says, <i>You sold it on purpose. She was dying of the fever and now she isn’t. Don’t go asking for it back.</i>” He looks up. “I thought it was about a sister. I haven’t got a sister.”</p><p>The river is very quiet.</p><p>“Did it work?” he asks. “Is she well?”</p><p>“Yes,” you tell him, when you can. “She’s well.”</p>`,
+ c:()=>[{l:'Go on to the clock',to:'clock'}]},
+sledge:{art:'river',t:'The heron drives',x:()=>`<p>The heron drives fast and complains throughout.</p><p>“Name in a box,” it says. “He’ll have told you that much. Here’s what he won’t have. If somebody mends it and says it to him, and he trusts them enough to answer to it, the chair’s empty and the debts are off. All of them. Every lamp goes home.”</p><p>“And if somebody keeps the name?”</p><p>“Then the chair is theirs,” says the heron. “Mind the step.”</p>`,
+ c:()=>[{l:'Climb into the clock',to:'clock'}]},
+
+clock:{art:'clock',t:'The drowned clock',x:s=>`<p>Inside, the stairs go down into green ice, and the walls are ledgers, thousands of them, frozen open. The great hands creak overhead. On the last dry step sits a brass box, no bigger than a loaf.</p><p>It has no keyhole. It has a small engraved line instead: <i>Pay, or wait.</i></p>${s.know?'<p>You keep hearing Tam ask if she’s well.</p>':'<p>One of the frozen pages has your name on it.</p>'}`,
+ c:s=>[...(s.know?[]:[{l:'Chip the ice from the page with your name on it',bell:1,to:'page'},{l:'Think back to the fever',need:'fever',why:'You were ill once, someone said',to:'feverm'}]),{l:'Pay the box',pay:1,to:'pieces'},{l:'Wait it out',bell:1,to:'pieces'},...(s.bells<1&&s.mem.length<2?[{l:'Break the hinge with a frozen ledger',to:'pieces'}]:[])]},
+page:{art:'clock',t:'The small print',set:s=>{s.know=1},x:()=>`<p><i>To T. Hale, one cure for river fever, administered to L. Marsh. Secured against his memory of her. Should the pledge be redeemed, the cure is returned.</i></p><p>You read it again, in case it was torn somewhere and you’d joined it wrongly.</p><p>He didn’t sell you. He bought you.</p>`,
+ c:()=>[{l:'Turn back to the box',to:'clock'}]},
+feverm:{art:'clock',t:'Somebody holding your hand',set:s=>{s.know=1},x:()=>`<p>You never look at that memory for long. You look now. The ceiling swimming. The doctor saying “by morning” to someone in the doorway. And a hand around yours, warm, smelling of lamp oil, and Tam’s voice, hardly a voice at all: <i>Then I’ll pay it. I don’t care what it is. Will she know?</i></p><p>And another voice, courteous, tired: <i>No. But neither will you.</i></p><p>By morning you were well. You’d thought it was luck. If he takes the memory back, the cure goes back too. That’s how pledges work.</p>`,
+ c:()=>[{l:'Turn back to the box',to:'clock'}]},
+pieces:{art:'clock',t:'A name in pieces',x:()=>`<p>The lid lifts. Inside are eleven scraps of old paper, soft as cloth, each with a stroke or two of ink.</p><p>It’s a signature. Somebody signed it in a great hurry, and somebody else tore it up slowly.</p><p>Overhead the clock clears its throat. There isn’t much night left.</p>`,
+ c:()=>[{l:'Mend the name, here and now',need:'mend',why:'Your hands have forgotten their trade',bell:1,to:'whole'},{l:'Take the pieces as they are',to:'ret'}]},
+whole:{art:'clock',t:'Eleven scraps',set:s=>{s.whole=1},x:()=>`<p>Torn edges want to find each other. It’s the first thing you ever learned about paper, and you’ve suspected it of people, too.</p><p>You breathe on the paste to keep it soft. Ten joins. The last one closes, and the ink runs together like water, and there it is, an ordinary name. You’d expected something grander.</p><p><i>Anselm Rook.</i></p>`,
+ c:()=>[{l:'Go back to him',to:'ret'}]},
+
+ret:{art:'steps',t:'The tower steps',x:s=>`<p>Vane is waiting at the foot of the steps with lamp 4,016 in his hands, held inside his coat, out of the wind. The sky behind him has gone the colour of the inside of a shell.</p><p>${s.trust>=2?'“You were a long time,” he says. And then, as though it had got out by accident: “I was worried.”':'“You have it,” he says. He doesn’t quite manage to sound bored.'}</p>${s.know?'<p>“You cured me,” you say. “He paid, and you cured me.”</p><p>“It was the only one I had,” says Vane. “I’d been saving it. I don’t recall for whom.”</p>':''}<p>He holds out the lamp. The small bright you inside it is still laughing.</p>`,
+ c:s=>[...(s.know?[]:[{l:'“Is there anything I should know about this pledge?”',to:'ask'}]),{l:'Give him the name, and take the lamp to Tam',to:s.know?'borrowed':'small'},
+ {l:'Call him Anselm Rook',no:!s.whole?'The name is still in pieces':s.trust<2?'He doesn’t trust you enough to answer to it':'',to:'freed',hide:!s.whole},
+ {l:'Say the name aloud',no:'It’s still in pieces',hide:!!s.whole},
+ {l:'Keep the name for yourself',to:'lender'},{l:'Leave the lamp with him, and walk home',to:'plain'}]},
+ask:{art:'steps',t:'Asked straight',set:s=>{s.know=1},x:()=>`<p>He closes his eyes briefly.</p><p>“Yes,” he says. “You had river fever. He bought your cure with this. If the lamp goes home, the cure comes back to me, and you’ll have until the thaw, perhaps. I should have liked it better if you hadn’t asked.”</p><p>“Would you have let me take it?”</p><p>“I’d have hoped you’d ask,” says Vane.</p>`,
+ c:()=>[{l:'Decide',to:'ret'}]},
+freed:{art:'freed',t:'Anselm Rook',x:s=>`<p>You say it the way you’d read out an address, checking it’s right.</p><p>He answers. It’s only “Yes?”, startled, like a boy called on in class. But a long blue shadow pours out from his heels across the ice, and he stares at it as if it might bolt.</p><p>Down the river the lamps are going up. Thousands of them, out of the barge windows, over the bridge and the roofs, each one going home. The debts are off. The cures are kept.</p>${s.mem.length<5?'<p>Something warm settles behind your ribs. What you spent tonight has come back to you, a little singed.</p>':''}<p>Lamp 4,016 drifts toward the lamplighters’ stair, in no hurry. Anselm watches you watch it.</p><p>“Go on,” he says. “Or don’t. I find I’ve no idea what happens next. It’s marvellous.”</p>`,
+ set:s=>{s.mem=[...KEYS]},c:()=>[{l:'Follow the lamp to Tam',to:'lampl'},{l:'Offer Anselm your arm',to:'name'}]},
+
+even:{end:1,art:'dawn',x:()=>`<p>It’s quite painless. Vane tips one flame into another, and you’re walking home over the bridge with cold feet, wondering what possessed you to go out.</p><p>In the morning a young man comes into the shop. He has lamp oil on his cuffs and he’s been running. He looks at you as though you were the last boat.</p><p>“Linnet,” he says.</p><p>“Good morning,” you say politely. “Do you have a letter to mend?”</p>`},
+small:{end:1,art:'dawn',x:()=>`<p>Tam knows you before you reach the top of the stair. He drops the ladder. He says your name four times, and then he stops, because he has remembered the rest of it.</p><p>“Linnet, what did you do?” he says. “What did you do? I paid for that.”</p><p>You’re about to ask him what he means. But it’s so warm, suddenly, for midwinter, and the lamps have all grown rings.</p><p>He holds your hand, as he did the last time.</p>`},
+borrowed:{end:1,art:'dawn',x:()=>`<p>“You read the terms,” says Tam, when he can speak.</p><p>“I read everything,” you say. “It’s my trade.”</p><p>The fever will be back by the thaw. So you shut the shop. You burn bread together. You make him finish the song, and the last line turns out to be terrible, and you laugh until you have to sit on the stairs.</p><p>It’s a long winter that year. People in Harrowmere still talk about it. The river stayed frozen well into April, as if somebody out there were holding it shut.</p>`},
+lampl:{end:1,art:'pair',x:()=>`<p>He’s standing at the foot of his ladder with the light just going into his chest.</p><p>“You left your gloves,” you say. “On purpose, I think.”</p><p>“Every time,” says Tam Hale. And then he’s across the ice, and he’s warm, and he smells of lamp oil, and he’s humming, and he doesn’t stop where he always stops.</p><p>In spring a letter comes from the coast, with no return address and dreadful handwriting. <i>Learning to turn,</i> it says. <i>A. Rook.</i> You pin it up over the paste-pot.</p>`},
+name:{end:1,art:'pair2',x:()=>`<p>You watch the lamp until it reaches the stair. You see Tam lift his head, and put his hand to his chest, and look out over the river. He raises his cap to you. After a while you raise your hand.</p><p>He gave you your life. He never said you had to spend it on him.</p><p>“I’m told there’s bread,” says Anselm Rook, taking your arm as if it might be charged for. “With caraway.”</p><p>${'“There’s a kitchen,” you say. “I’ll show you.”'} And two shadows go up the bank ahead of you, long and blue, already arguing about the way.</p>`},
+lender:{end:1,art:'barge2',x:()=>`<p>You close your hand on the name. He sees you do it, and he doesn’t stop you. He only looks, for the first time in longer than you can think of, as if he might sit down.</p><p>The barge is warm. The chair fits. When you look for your shadow, you find you don’t much mind.</p><p>You keep better hours than he did, and kinder terms. And on the highest shelf, where it bothers no one, a lamp is always burning. Some nights you take it down to watch a girl laugh. You try to remember what was so funny.</p>`},
+plain:{end:1,art:'dawn',x:s=>`<p>“He’d know you,” says Vane. “You’d only have to carry it.”</p><p>${s.know?'“He knew what he was buying,” you say. “I won’t return it.”':'“He had a reason,” you say. “I know him. He’d have had a reason.”'}</p><p>You sleep for an hour. You open the shop. At nine the bell rings, and there’s snow on his coat.</p><p>“I left a letter,” says Tam Hale. “And I think I’ve come out without my gloves.” He frowns at his hands, then at you. “I’m sorry. This is odd. Would you like to have some breakfast?”</p>`},
+unlit:{end:1,art:'dark',x:()=>`<p>The last lamp goes out with a small sound, like a kiss on a forehead.</p><p>You’re standing somewhere cold. There are lights, and they’re very pretty. A tall bird in a waistcoat is looking at you with what might be pity.</p><p>“Did you come for something, miss?” it says.</p><p>You think about it for a long time. “I don’t believe so,” you say.</p>`}
+};
+
+/* ---------- Pictures ---------- */
+const flame=(x,y,r=1)=>`<g transform="translate(${x} ${y}) scale(${r})"><circle r="30" fill="#bff3f2" opacity=".13"/><circle r="17" fill="#bff3f2" opacity=".2"/><path d="M0-12C9-2 7 9 0 9S-9-2 0-12Z" fill="#bff3f2"/><path d="M0-4C4 1 3 7 0 7S-4 1 0-4Z" fill="#fff"/></g>`;
+const lantern=(x,y,r=1)=>flame(x,y,r)+`<g transform="translate(${x} ${y}) scale(${r})" fill="none" stroke="#1a030c" stroke-width="3"><path d="M-11-14h22l4 27h-30ZM-6-14a6 7 0 0 1 12 0"/></g>`;
+const shadow=(w,c='#7d2f4c')=>`<path d="M-14 0Q${w} 12 ${w+45} 34Q${w-25} 32 14 2Z" fill="${c}" opacity=".6"/>`;
+const at=(x,y,s,b)=>`<g transform="translate(${x} ${y}) scale(${s})">${b}</g>`;
+const face=(y,hair)=>`<path d="M-5 ${y+10}h10v14h-10Z" fill="#d99a92"/><ellipse cy="${y}" rx="13" ry="15" fill="#f3c4b6"/><path d="M3 ${y-14}q12 4 10 17q-2 10-11 12q7-14 1-29Z" fill="#d99a92"/>${hair}`;
+const linnet=(x,y,s=1)=>at(x,y,s,shadow(60)+`<path d="M-12-6h9v8h-14ZM4-6h9l5 8H4Z" fill="#1a030c"/><path d="M-15-92Q0-100 15-92Q22-50 38-6Q0 6-38-6Q-22-50-15-92Z" fill="#f2e3cf"/><path d="M4-96q10 1 11 4Q22-50 38-6Q24-1 10 0Q18-50 4-96Z" fill="#c9a5a0"/><path d="M-15-88Q-30-66-24-42l9-3q-1-18 6-30ZM15-88Q30-66 24-42l-9-3q1-18-6-30Z" fill="#e2cab9"/><path d="M-16-96Q0-84 16-96l1 11Q0-74-17-85ZM6-84l10 30-10 2-6-30Z" fill="#d0243f"/>`+face(-112,`<path d="M-15-108Q-19-131 0-132Q19-131 15-108Q10-120 0-121Q-10-120-15-108Z" fill="#4b1b16"/><path d="M-13-112q-9 18-3 42q3 5 6-1q-4-20 2-38Z" fill="#4b1b16"/><circle cx="-13" cy="-70" r="4" fill="#d0243f"/>`));
+const vane=(x,y,s=1,sh=0)=>at(x,y,s,(sh?shadow(80,'#5f8fb0'):'')+`<path d="M-12-30h10v32h-14ZM3-30h10l3 32H3Z" fill="#12020a"/><path d="M-20-114Q0-124 20-114Q24-60 34-10L8-16 0-60-8-16-34-10Q-24-60-20-114Z" fill="#1d0712"/><path d="M8-118l12 4Q24-60 34-10L18-13Q20-70 8-118Z" fill="#0f0208"/><path d="M-8-118L0-60 8-118Z" fill="#8fb6c4"/><g fill="#8fd3dc"><path d="M-26-26l7 2-2 9-7-2ZM-22-44l7 1-1 9-7-1ZM19-26l7-2 2 9-7 2ZM16-44l7-1 1 9-7 1Z"/></g><path d="M-20-110Q-34-84-26-58l9-3q-2-20 6-34ZM20-110Q34-84 26-58l-9-3q2-20-6-34Z" fill="#2c0d1c"/>`+face(-134,`<path d="M-15-130Q-22-152-2-156Q20-155 15-128Q11-142 2-145Q-8-142-15-130Z" fill="#0f0208"/><path d="M-4-155q8 0 9 10l-4 1q-1-7-5-11Z" fill="#fff"/>`));
+const tam=(x,y,s=1)=>at(x,y,s,shadow(60)+`<path d="M-13-34h11v36h-15ZM3-34h11l3 36H3Z" fill="#2a0a16"/><path d="M-20-104Q0-113 20-104L25-26Q0-20-25-26Z" fill="#3f7f93"/><path d="M6-108l14 4L25-26l-14 3Q16-70 6-108Z" fill="#275a6e"/><path d="M-20-100Q-32-74-25-50l9-2V-86ZM20-100Q32-74 25-50l-9-2V-86Z" fill="#33708a"/><path d="M-15-108Q0-98 15-108v9Q0-90-15-99Z" fill="#f2e3cf"/>`+face(-124,`<path d="M-15-126Q-17-140 0-141Q17-140 15-126Z" fill="#b5532c"/><path d="M-17-130Q-14-150 2-149Q17-148 16-131L24-127Q0-134-17-130Z" fill="#2a0a16"/>`));
+const heron=(x,y,s=1)=>at(x,y,s,shadow(50)+`<path d="M-6-60L-9 0h-9M8-60L6 0h-9" stroke="#e58a72" stroke-width="4" fill="none"/><path d="M-26-112Q0-134 24-108Q34-70 4-52Q-34-56-26-112Z" fill="#c7dbe2"/><path d="M-20-106Q0-116 14-104L16-68Q0-54-18-70Z" fill="#7a1f45"/><g fill="#f2e3cf"><circle cx="-2" cy="-94" r="2.5"/><circle cx="-2" cy="-82" r="2.5"/></g><path d="M8-104Q38-78 14-50Q2-70 8-104Z" fill="#94b4c1"/><path d="M-20-104Q-38-130-14-150Q2-164-10-178" stroke="#c7dbe2" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M-20-186Q-4-194 2-180Q0-168-16-170L-58-168Z" fill="#c7dbe2"/><path d="M-18-179L-64-168-18-171Z" fill="#e58a72"/><path d="M-10-188Q12-190 26-174Q8-180-4-178Z" fill="#1d0712"/><circle cx="-11" cy="-179" r="2.6" fill="#1a030c"/>`);
+const snow=`<g class="snow" fill="#fff" opacity=".75">${Array.from({length:26},(_,i)=>`<circle cx="${(i*137)%800}" cy="${(i*83)%480}" r="${1.4+i%3}" style="animation-delay:-${(i*1.7)%11}s"/>`).join('')}</g>`;
+const roofs=(y,c,w,k)=>`<path d="M0 ${y}${Array.from({length:Math.ceil(800/w)},(_,i)=>{const h=38+((i*k)%5)*13;return`V${y-h}l${w*.42}-${24+(i*k)%3*14} ${w*.42} ${24+(i*k)%3*14}V${y-16}h${w*.16}`}).join('')}V480H0Z" fill="${c}"/>`;
+const sky=(a,b,moon='#f9dfe0')=>`<defs><linearGradient id="k" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="ic" x2="0" y2="1"><stop stop-color="#dc93a4"/><stop offset="1" stop-color="#9c4562"/></linearGradient></defs><path d="M0 0h800v480H0Z" fill="url(#k)"/>${moon?`<circle cx="225" cy="88" r="44" fill="${moon}"/><path d="M225 44a44 44 0 0 1 0 88a62 62 0 0 0 0-88Z" fill="#c77f90" opacity=".5"/>`:''}`;
+const ice=`<path d="M0 306Q200 294 400 304T800 300V480H0Z" fill="url(#ic)"/><path d="M40 350l150-9 70 14M470 330l120 8 90-10M150 432l190-12 60 16M560 420l160-9" stroke="#fbe3e6" stroke-width="2.5" fill="none" opacity=".55"/>`;
+const bridge=`<path d="M0 190Q400 150 800 190V310H742Q735 222 655 222T568 308H508Q500 212 400 212T292 308H232Q225 222 145 222T58 310H0Z" fill="#4d1229"/><path d="M0 190Q400 150 800 190V202Q400 162 0 202Z" fill="#a24661"/><path d="M58 310Q65 222 145 222q-66 8-70 88ZM292 308Q300 212 400 212q-84 10-88 96ZM568 308Q575 222 655 222q-66 8-70 86Z" fill="#2c0716"/>`;
+const night=(a='#2d0718',b='#a5445f')=>sky(a,b)+roofs(290,'#7c2a46',88,3)+roofs(302,'#5c1732',118,2);
+const stall=(x,y,s,c)=>at(x,y,s,`<path d="M-52-80h6V0h-6ZM46-80h6V0h-6Z" fill="#250612"/><path d="M-58-38H58V0H-58Z" fill="#5c1732"/><path d="M-58-38H58v8H-58Z" fill="#8c3451"/><path d="M-66-82L-44-116H44L66-82Q55-70 44-82 33-70 22-82 11-70 0-82-11-70-22-82-33-70-44-82-55-70-66-82Z" fill="${c}"/><path d="M44-116L66-82Q55-70 44-82 33-70 22-82L16-116Z" fill="#250612" opacity=".28"/>`+[-32,-8,18,38].map((v,i)=>`<path d="M${v-7}-38v-${12+i%2*7}q7-9 14 0v${12+i%2*7}Z" fill="${i%2?'#8fd3dc':'#f2e3cf'}"/>`).join('')+flame(0,-62,.7));
+const post=(x,y,s=1)=>at(x,y,s,`<path d="M-5 0L-3-190h6L5 0ZM-13 0h26v-9h-26Z" fill="#1d0712"/>`+lantern(0,-206,1.3));
+const barge=(x,y,s)=>at(x,y,s,`<path d="M-170-46H176Q168 0 120 6H-120Q-160 0-170-46Z" fill="#1d0712"/><path d="M-110-46V-106H104V-46Z" fill="#34101f"/><path d="M-122-106H116V-116H-122Z" fill="#8c3451"/>`+[-84,-42,0,42,80].map(v=>`<path d="M${v-13}-58v-24q13-16 26 0v24Z" fill="#7fc3cc"/>`+flame(v,-68,.55)).join(''));
+const lampwall=(bright)=>`<path d="M0 0h800v480H0Z" fill="#34101f"/>${[0,1,2,3].map(r=>`<path d="M0 ${92+r*82}h800v10H0Z" fill="#7c2a46"/>`+Array.from({length:11},(_,i)=>{const x=34+i*74+(r%2)*18,y=70+r*82;return `<path d="M${x-12} ${y+22}l-3-34q15-17 30 0l-3 34Z" fill="#5c8f9b"/>`+((i*7+r*3)%4||bright?flame(x,y,.62):'')}).join('')).join('')}<path d="M0 392h800v88H0Z" fill="#200510"/>`;
+const tower=(x,y,s,h='')=>at(x,y,s,`<path d="M-70 20L-52-190H60L82 20Z" fill="#4d1229"/><path d="M20-190h40L82 20H36Z" fill="#2c0716"/><path d="M-66-190L4-262 74-190Z" fill="#8c3451"/><circle cx="0" cy="-122" r="46" fill="#fbe3e6"/><circle cx="0" cy="-122" r="46" fill="none" stroke="#1d0712" stroke-width="7"/><path d="M0-122V-154M0-122L22-112" stroke="#1d0712" stroke-width="6" stroke-linecap="round"/>${h}`);
+const DAWN=()=>sky('#a3405e','#fbd3c6','')+`<circle cx="560" cy="262" r="62" fill="#fff2e6"/>`+roofs(290,'#c66f80',88,3)+roofs(304,'#8a2f4c',118,2);
+const ART={
+ river:()=>night()+bridge+ice+barge(570,350,.7)+linnet(255,440,1.15)+lantern(306,395,.9)+snow,
+ shop:s=>`<path d="M0 0h800v480H0Z" fill="#5c1732"/><path d="M250 40h300v250H250Z" fill="#2d0718"/><svg x="250" y="40" width="300" height="250" viewBox="200 60 420 350" preserveAspectRatio="xMidYMid slice">${night()+ice}</svg><path d="M250 40h300v250H250ZM400 40v250M250 160h300" fill="none" stroke="#250612" stroke-width="12"/>`+[60,620].map(x=>[90,170,250].map((y,r)=>`<path d="M${x-30} ${y}h170v9h-170Z" fill="#250612"/>`+[0,1,2,3,4,5].map(i=>`<path d="M${x-22+i*26} ${y}v-${30+(i*r+i)%3*9}h20v${30+(i*r+i)%3*9}Z" fill="${['#f2e3cf','#d0243f','#8fd3dc'][(i+r)%3]}"/>`).join('')).join('')).join('')+linnet(s?300:400,420,1.5)+(s?tam(520,420,1.5):'')+`<path d="M0 372h800v108H0Z" fill="#250612"/><path d="M0 372h800v14H0Z" fill="#a24661"/><path d="M330 398l74-10 12 40-78 8ZM424 392l58 6-8 38-54-6Z" fill="#f2e3cf"/><path d="M344 406l48-6M348 416l50-6M436 404l36 4M434 414l34 4" stroke="#7c2a46" stroke-width="2.5"/><path d="M560 372h46l-6 44h-34Z" fill="#8fd3dc"/>`+lantern(210,350,1.4),
+ gate:()=>night()+bridge+ice+stall(400,322,.5,'#d0243f')+post(300,410,1.05)+post(520,410,1.05)+heron(420,420,1.35)+linnet(230,452,1.3)+snow,
+ market:()=>night()+bridge+ice+barge(410,316,.5)+stall(120,350,1.15,'#d0243f')+stall(690,350,1.15,'#3f7f93')+stall(255,322,.72,'#f2e3cf')+stall(560,322,.72,'#d0243f')+linnet(400,452,1.3)+snow,
+ barge:()=>lampwall()+vane(500,440,1.75)+linnet(270,446,1.6)+lantern(398,385,2),
+ barge2:()=>lampwall(1)+`<path d="M330 440V230Q400 180 470 230V440Z" fill="#7c2a46"/>`+linnet(400,440,1.7)+lantern(490,390,1.8),
+ skate:()=>night('#1d0410','#7c2a46')+ice+`<path d="M130 452Q330 392 560 440M200 474Q400 420 640 462" stroke="#fff" stroke-width="4" fill="none"/>`+tower(650,320,.6)+`<g transform="rotate(9 320 430)">${linnet(320,430,1.35)}</g><g transform="rotate(-8 450 430)">${vane(450,430,1.35)}</g>`+snow,
+ stair:()=>night()+ice+`<path d="M800 480V250H640V290H570V332H500V374H430V480Z" fill="#4d1229"/><path d="M640 250H800v9H640ZM570 290h70v9h-70ZM500 332h70v9h-70ZM430 374h70v9h-70Z" fill="#f6d9dc"/>`+post(470,376,1.3)+`<path d="M520 374L484 160M546 374L510 156M516 344h27M509 304h26M503 264h26M496 224h26" stroke="#f2e3cf" stroke-width="5"/>`+tam(590,336,1.25)+linnet(330,448,1.35)+snow,
+ clock:()=>`<path d="M0 0h800v480H0Z" fill="#2f6373"/><path d="M0 0h230l-60 480H0ZM800 0H570l60 480h170Z" fill="#1d4250"/>`+[60,130,650,725].map((x,i)=>[70,170,270].map(y=>`<path d="M${x-26} ${y}q13-9 26 0 13-9 26 0v48q-13-9-26 0-13-9-26 0Z" fill="#cfe9ea" opacity="${i%2?.75:.95}"/>`).join('')).join('')+`<circle cx="400" cy="120" r="104" fill="#d9f4f3"/><circle cx="400" cy="120" r="104" fill="none" stroke="#12020a" stroke-width="12"/>${Array.from({length:12},(_,i)=>`<path d="M400 30v18" transform="rotate(${i*30} 400 120)" stroke="#12020a" stroke-width="7"/>`).join('')}<path d="M400 120L352 74M400 120L330 150" stroke="#12020a" stroke-width="9" stroke-linecap="round"/><path d="M150 480v-60h500v60Z" fill="#12323e"/><path d="M150 420h500v11H150Z" fill="#9fdde0"/>`+linnet(330,422,1.4)+`<path d="M450 420v-44h84v44Z" fill="#c8733f"/><path d="M446 376q46-30 92 0Z" fill="#e8a26a"/><path d="M506 376h28v44h-28Z" fill="#8a4524"/>`+flame(492,350,.9),
+ steps:()=>sky('#6e1f3d','#eeaaa8')+roofs(290,'#a24661',88,3)+roofs(302,'#7c2a46',118,2)+ice+tower(150,360,1.2)+linnet(310,440,1.4)+vane(500,440,1.4)+lantern(434,384,1.6)+snow,
+ freed:()=>sky('#6e1f3d','#eeaaa8')+roofs(302,'#7c2a46',118,2)+bridge+ice+barge(620,350,.6)+Array.from({length:22},(_,i)=>lantern(30+(i*167)%760,30+(i*61)%250,.4+i%4*.17)).join('')+linnet(290,445,1.4)+vane(440,445,1.4,1),
+ dawn:()=>DAWN()+bridge+ice+linnet(330,440,1.4),
+ pair:()=>DAWN()+ice+post(560,400,1.2)+linnet(370,440,1.5)+tam(440,440,1.5),
+ pair2:()=>DAWN()+ice+linnet(350,440,1.5)+vane(425,440,1.5,1),
+ dark:()=>sky('#12020a','#3a0b1f','')+`<path d="M0 306h800v174H0Z" fill="#250612"/>`+heron(520,430,1.4)+linnet(320,440,1.4)+snow
+};
+
+/* ---------- Engine ---------- */
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=()=>{try{localStorage.setItem('lamplender.run',JSON.stringify({s,hist}));localStorage.setItem('lamplender.ends',JSON.stringify(found))}catch{}};
+const good=o=>o&&N[o.at]&&Array.isArray(o.mem)&&o.mem.every(k=>MEM[k])&&['bells','trust','know','whole'].every(k=>Number.isFinite(o[k]));
+let s=fresh(),hist=[],found=[],drawn='';
+
+const go=(c,paid)=>{
+ hist.push(JSON.stringify(s));
+ if(c.bell)s.bells--;
+ s.last=paid||'';
+ if(paid)s.mem=s.mem.filter(k=>k!==paid);
+ s.at=s.mem.length?c.to:'unlit';
+ N[s.at].set?.(s);
+ if(N[s.at].end&&!found.includes(s.at))found.push(s.at);
+ save();draw(true)};
+
+const btn=(label,sub,off,fn)=>{const b=document.createElement('button');b.textContent=label;
+ if(sub){const m=document.createElement('small');m.textContent=sub;b.append(m)}
+ b.disabled=off;b.onclick=fn;$('choices').append(b);return b};
+
+const pick=c=>{$('choices').replaceChildren();
+ s.mem.forEach(k=>btn('Give up: '+MEM[k][1],s.mem.length<2?'This is your last lamp':MEM[k][2],false,()=>go(c,k)));
+ btn('Keep them for now','',false,()=>{choices();$('choices').querySelector('button:enabled')?.focus()});
+ $('choices').querySelector('button').focus()};
+
+const choices=()=>{$('choices').replaceChildren();const n=N[s.at];
+ if(n.end){btn('Play again','',false,restart);return}
+ n.c(s).filter(c=>!c.hide).forEach(c=>{
+  const no=c.no||(c.need&&!has(s,c.need)?c.why:'')||(c.bell&&s.bells<1?'No bells left before dawn':'');
+  btn(c.l,no||c.sub||[c.pay&&'Costs one memory',c.bell&&'Takes one bell',c.need&&'Uses: '+MEM[c.need][1]].filter(Boolean).join('. '),!!no,()=>c.pay?pick(c):go(c))})};
+
+const draw=focus=>{const n=N[s.at],a=n.art+(n.tam||'');
+ if(a!==drawn){$('art').innerHTML=`<svg viewBox="0 0 800 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${ART[n.art](n.tam)}</svg>`;drawn=a}
+ const H=s.at==='title'?'h1':'h2';
+ $('story').innerHTML=`<${H} tabindex="-1">${n.end?ENDS[s.at][0]:n.t}</${H}>${n.x(s)}${n.end?`<p><b>Ending ${found.length} of ${KEYSE.length} found.</b></p>`:''}`;
+ $('hud').innerHTML=KEYS.map(k=>`<li class="${has(s,k)?'':'out'}"><svg viewBox="-17 -22 34 44" aria-hidden="true"><path d="M-11-14h22l4 30h-30ZM-6-14a6 6 0 0 1 12 0" fill="${has(s,k)?'#1f5060':'none'}" stroke="#e3b4bd" stroke-width="2"/>${has(s,k)?'<path d="M0-9C8 0 6 11 0 11S-8 0 0-9Z" fill="#bff3f2"/>':''}</svg>${MEM[k][0]}</li>`).join('');
+ $('bells').textContent=s.bells?`${s.bells} ${s.bells>1?'bells':'bell'} until dawn`:'Dawn is close: no bells left';
+ $('hud').hidden=!!n.end;$('bells').hidden=!!n.end||s.at==='title';
+ $('back').hidden=!hist.length;$('again').hidden=s.at==='title';
+ choices();
+ if(focus){$('scroll').scrollTop=0;$('story').firstChild.focus({preventScroll:true})}};
+
+const KEYSE=Object.keys(ENDS);
+const restart=()=>{s=fresh();hist=[];save();draw(true)};
+$('back').onclick=()=>{if(hist.length){s=JSON.parse(hist.pop());save();draw(true)}};
+$('again').onclick=restart;
+$('list').onclick=()=>{
+ $('story').innerHTML=`<h2 tabindex="-1">Endings found: ${found.length} of ${KEYSE.length}</h2><ul id="ends">${KEYSE.map(k=>found.includes(k)?`<li><b>${ENDS[k][0]}</b><br>${ENDS[k][1]}</li>`:'<li class="no">Not found yet</li>').join('')}</ul>`;
+ $('choices').replaceChildren();btn('Return to the story','',false,()=>draw(true));
+ $('scroll').scrollTop=0;$('story').firstChild.focus({preventScroll:true})};
+
+const start=d=>{
+ const r=d?.s?d:load('lamplender.run',null);
+ const e=load('lamplender.ends',[]);
+ found=[...new Set([...(Array.isArray(e)?e:[]),...(Array.isArray(d?.found)?d.found:[])])].filter(k=>ENDS[k]);
+ try{if(good(r?.s)){s=r.s;hist=(Array.isArray(r.hist)?r.hist:[]).filter(h=>good(JSON.parse(h)))}}catch{s=fresh();hist=[]}
+ draw(false)};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({s,hist,found}));
+hot?.ready?hot.ready(start):start(hot?.data);
+window.lampLender={N,ENDS,MEM,fresh,has};
+}
+</script>
+</body>
+</html>
