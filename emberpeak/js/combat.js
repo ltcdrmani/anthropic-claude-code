@@ -73,7 +73,7 @@ export const TITAN = { bullet: 5, beam: 1.6, ticks: 6, cd: 18, reach: 95 };
 export const GUN = { rate: 1, mult: 1.5, hot: 4, cool: 2.6, blast: 1700 };   // rounds a second, share of power, seconds to overheat, seconds to cool, blast radius
 export function shoot(a, d, now, rnd = Math.random, mult = GUN.mult) {
   const r = { dmg: 0, guarded: false, revived: false, ko: false }; if (!alive(a) || !alive(d)) return r;
-  if (a.god) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }
+  if (a.god || mult === Infinity) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }
   let dmg = a.power * mult * (.8 + rnd() * .4); if (now < d.guardUntil) { r.guarded = true; dmg *= .2; }
   if (d.shield > 0) { const s = Math.min(d.shield, dmg); d.shield -= s; dmg -= s; }
   r.dmg = dmg; d.hp = Math.max(0, d.hp - dmg); settle(d, r); return r;

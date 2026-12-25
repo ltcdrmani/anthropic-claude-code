@@ -68,6 +68,10 @@ test('titan cannon: huge but no instant win against an equal, unless Divine', ()
   const a = fighter({ type: 'fire', level: 13 }), d = fighter({ type: 'tide', level: 13 }), full = d.hp; shoot(a, d, 0, mid, TITAN.bullet); for (let i = 0; i < TITAN.ticks; i++) shoot(a, d, 1, mid, TITAN.beam);
   assert.ok(d.hp > 0 && d.hp < full * .5); const e = fighter({ type: 'cosmic', level: 60 }); assert.ok(shoot(fighter({ type: 'divine', level: 1 }), e, 0, mid, TITAN.bullet).ko);
 });
+test('sky plasma kills anything outright, through guard, shield and rebirth', () => {
+  const a = fighter({ type: 'fire', level: 1 }), d = fighter({ type: 'phoenix', level: 90 }); use(d, 'guard', 0); d.shield = 1e6;
+  const r = shoot(a, d, .5, mid, Infinity); assert.ok(r.ko && !r.revived && d.hp === 0);
+});
 test('phoenix rises exactly once', () => {
   const a = fighter({ type: 'fire', level: 90 }), d = fighter({ type: 'phoenix', level: 1 });
   assert.ok(hit(a, d, 'special', 0).revived); assert.ok(alive(d)); assert.ok(hit(a, d, 'special', 0).ko);

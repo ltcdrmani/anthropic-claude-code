@@ -97,10 +97,10 @@ export class FX {
     this.emit(from, 30, { c: 0xffffff, c2: 0x40a8ff, speed: 16, dir: v, spread: .4, size: 1.6, life: .3 }); this.light(from, 0x80d0ff, 160, .3); this.shake = Math.max(this.shake, .5);
   }
   /** Plasma on a colossal scale: 10 times the width and height of the Divine Plasma Beam and 20 times the length, so 2,000 times its volume. */
-  titanBeam(from, dir, dur = 2.6, w = 5.5, len = 300) {
-    const o = new THREE.Group(), layer = (a, b, k, s, blending) => { const m = new THREE.Mesh(unit.horn, glowMat(F.plasma, a, b, { blending, side: THREE.FrontSide })); m.renderOrder = 5 - s * .01; m.userData = { k, s }; o.add(m); return m; }; layer(0xc8f6ff, 0x0a78ff, 1, 1, THREE.NormalBlending); layer(0x30a0ff, 0x1030ff, .55, 1.7, THREE.NormalBlending); layer(0x60c0ff, 0x2040ff, .3, 2.5, THREE.AdditiveBlending); const at = V(); let ring = 0;
+  titanBeam(from, dir, dur = 2.6, w = 5.5, len = 300, [c1, c2, c3, c4, c5, c6] = [0xc8f6ff, 0x0a78ff, 0x30a0ff, 0x1030ff, 0x60c0ff, 0x2040ff]) {
+    const o = new THREE.Group(), layer = (a, b, k, s, blending) => { const m = new THREE.Mesh(unit.horn, glowMat(F.plasma, a, b, { blending, side: THREE.FrontSide })); m.renderOrder = 5 - s * .01; m.userData = { k, s }; o.add(m); return m; }; layer(c1, c2, 1, 1, THREE.NormalBlending); layer(c3, c4, .55, 1.7, THREE.NormalBlending); layer(c5, c6, .3, 2.5, THREE.AdditiveBlending); const at = V(); let ring = 0;
     this.add(o, dur, (f, dt) => { const p = from(), d = dir(), up = Math.min(1, f * 7), e = up * Math.min(1, (1 - f) * 5); o.position.copy(p); o.lookAt(at.copy(p).add(d)); for (const m of o.children) { const j = 1 + Math.sin(f * 60 * m.userData.s) * .03; m.scale.set(w * m.userData.s * e * j, w * m.userData.s * e * j, len * Math.max(.02, up)); m.material.uniforms.k.value = m.userData.k * e; }
-      if (!dt) return; for (let i = 0; i < 6; i++) { at.copy(p).addScaledVector(d, len * up * Math.random() ** 1.6); this.emit(at, 2, { c: 0xe0fbff, c2: 0x3078ff, speed: 26, size: 1.5, life: .6, r: w * .6 }); } at.copy(p).addScaledVector(d, 22); this.light(at, 0x70c8ff, 190, .3); this.shake = Math.max(this.shake, .35); });
+      if (!dt) return; for (let i = 0; i < 6; i++) { at.copy(p).addScaledVector(d, len * up * Math.random() ** 1.6); this.emit(at, 2, { c: c1, c2, speed: 26, size: 1.5, life: .6, r: w * .6 }); } at.copy(p).addScaledVector(d, 22); this.light(at, c3, 190, .3); this.shake = Math.max(this.shake, .35); });
   }
   /** A valley-sized blast. The shell bursts on its target and the great cloud climbs from ground zero just behind it, so the fight stays in view. */
   nuke(p, v = V(0, 0, 1), s = 50) {
