@@ -32,6 +32,7 @@ Then open `/game/`.
 - `js/weapons.js`: damage, magazine size, reload time
 - `js/actors.js`: enemy types and behaviour
 - `js/world.js`: buildings, scenery and lighting presets
+- `js/look.js`: weathering, fog, clouds and mountains
 
 ## Credits
 

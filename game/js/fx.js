@@ -69,6 +69,6 @@ export class FX {
     this.emitters = this.emitters.filter(e => e.life > 0);
     if (this.dust && Math.random() < this.dust * dt * 60) { const f = this.fogC, a = Math.random() * 6.3, d = 4 + Math.random() * 26; this.smoke.emit(cam.x + Math.cos(a) * d - 6, .4 + Math.random() * 5, cam.z + Math.sin(a) * d, this.dust * 9 + 1, R(.3), R(.6), 3.5, 3, 9, f.r, f.g, f.b, .1 + .16 * this.dust, { drag: 0, fade: .4 }); }
     this.smoke.update(dt); this.fire.update(dt); for (const l of this.lights) l.intensity *= Math.exp(-dt * 17); this.shake *= Math.exp(-dt * 4.5);
-    for (const t of this.tr) { if (!t.m.visible) continue; t.s += dt * 190; const len = Math.min(5, t.L * .5), e = Math.min(t.L, t.s); if (t.s - len > t.L) { t.m.visible = false; continue; } const b = Math.max(0, t.s - len); t.m.position.copy(t.a).addScaledVector(t.d, b); t.m.scale.set(.018, .018, Math.max(.05, e - b)); }
+    for (const t of this.tr) { if (!t.m.visible) continue; t.s += dt * 190; const len = Math.min(3.2, t.L * .5), e = Math.min(t.L, t.s); if (t.s - len > t.L) { t.m.visible = false; continue; } const b = Math.max(0, t.s - len); t.m.position.copy(t.a).addScaledVector(t.d, b); const near = Math.min(1, t.m.position.distanceTo(cam) / 12), w = .004 + .01 * near; t.m.material.opacity = .25 + .75 * near; t.m.scale.set(w, w, Math.max(.05, e - b)); }
   }
 }

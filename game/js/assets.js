@@ -4,6 +4,9 @@ import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from '../vendor/jsm/loaders/HDRLoader.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
 
+import { installFog, weather, WALL, PLASTER, METAL, METAL_R } from './look.js';
+installFog();
+
 export const A = { tex: {}, mat: {}, uniforms: {}, sky: {}, soldier: null, stone: null };
 const base = new URL('../assets/', import.meta.url).href;
 const texLoader = new THREE.TextureLoader();
@@ -56,6 +59,14 @@ export async function loadAssets(progress) {
     char: std({ map: T.rock, color: 0x2a2624, roughness: 1 }),
   });
 
+  A.mat.wood.color.setScalar(1.75);
+  weather(A.mat.mud, PLASTER, '', { tBrick: { value: T.brick } }); weather(A.mat.concrete, WALL); weather(A.mat.brick, WALL); weather(A.mat.paint, METAL, METAL_R); weather(A.mat.steel, METAL, METAL_R);
+  weather(A.mat.wood, 'diffuseColor.rgb *= .7 + .6 * fbm(q * 1.4 + p.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))), .3);'); weather(A.mat.cloth, 'diffuseColor.rgb *= .62 + .75 * fbm(q * 1.1); dirt = smoothstep(.5, .75, fbm(q * 2.6 + 8.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34, .26, .18), dirt * .4);');
+
+  A.tex.twigs = canvasTex(512, 384, (g, w, h) => {
+    const br = (x, y, a, l, t) => { if (t < .6 || l < 5) return; const nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l; g.strokeStyle = `hsl(${28 + Math.random() * 14},${20 + Math.random() * 14}%,${34 + Math.random() * 24}%)`; g.lineWidth = t; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); if (t < 2.6 && Math.random() < .75) { g.fillStyle = `hsl(${46 + Math.random() * 26},${22 + Math.random() * 16}%,${38 + Math.random() * 20}%)`; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(nx + (Math.random() - .5) * 16, ny + (Math.random() - .5) * 16, 4.5, 2, Math.random() * 3, 0, 7); g.fill(); } } const n = 2 + (Math.random() < .5); for (let i = 0; i < n; i++) br(nx, ny, a + (Math.random() - .5) * 1.25, l * (.68 + Math.random() * .2), t * .7); };
+    for (let i = 0; i < 9; i++) br(w / 2 + (Math.random() - .5) * 40, h, -Math.PI / 2 + (i - 4) * .27, 62 + Math.random() * 22, 6);
+  });
   A.tex.blades = canvasTex(256, 256, (g, w, h) => {
     for (let i = 0; i < 95; i++) {
       const x = w * (.12 + .76 * Math.random()), lean = (Math.random() - .5) * 120, t = h * (.05 + Math.random() * .6);
@@ -87,9 +98,10 @@ export async function loadAssets(progress) {
   });
   const grassMat = new THREE.MeshStandardMaterial({ map: A.tex.blades, alphaTest: .35, side: THREE.DoubleSide, roughness: 1 });
   const frondMat = new THREE.MeshStandardMaterial({ map: A.tex.frond, alphaTest: .4, side: THREE.DoubleSide, roughness: .8 });
+  const shrubMat = new THREE.MeshStandardMaterial({ map: A.tex.twigs, alphaTest: .3, side: THREE.DoubleSide, roughness: 1 });
   // light both sides of a blade the same way
   grassMat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
-  A.mat.grass = grassMat; A.mat.frond = frondMat;
+  shrubMat.onBeforeCompile = grassMat.onBeforeCompile; A.mat.shrub = shrubMat; A.mat.grass = grassMat; A.mat.frond = frondMat;
 }
 
 export async function loadSky(renderer, name) {

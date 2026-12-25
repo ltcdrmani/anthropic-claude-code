@@ -1,4 +1,5 @@
 // Boot, render pipeline, quality control, menus and the frame loop.
+import { DETAIL } from './look.js';
 import * as THREE from 'three';
 import { EffectComposer } from '../vendor/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/jsm/postprocessing/RenderPass.js';
@@ -25,9 +26,9 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .08
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, px: { value: new THREE.Vector2() }, hurt: { value: 0 }, night: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform float t,hurt,night;uniform vec2 px;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){vec2 d=u-.5;float r=dot(d,d);vec2 ca=d*r*.006;vec3 c=vec3(texture2D(tDiffuse,u+ca).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-ca).b);
-vec3 b=(texture2D(tDiffuse,u+vec2(px.x,0.)).rgb+texture2D(tDiffuse,u-vec2(px.x,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,px.y)).rgb+texture2D(tDiffuse,u-vec2(0.,px.y)).rgb)*.25;c+=clamp(c-b,-.08,.08)*.45;
-float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.9-hurt*.5);c=mix(c*vec3(.93,1.,1.06),c*vec3(1.05,1.,.93),smoothstep(.15,.75,l));c=mix(c,c*c*(3.-2.*c),.3);
-c*=1.-r*1.05;c+=(h(u*vec2(1920.,1080.)+fract(t)*91.)-.5)*(.035+night*.02);gl_FragColor=vec4(clamp(c,0.,1.),1.);}` });
+vec3 b=(texture2D(tDiffuse,u+vec2(px.x,0.)).rgb+texture2D(tDiffuse,u-vec2(px.x,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,px.y)).rgb+texture2D(tDiffuse,u-vec2(0.,px.y)).rgb)*.25;c+=clamp(c-b,-.08,.08)*.6;
+float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.96-hurt*.5-night*.28);c=mix(c*vec3(.97,1.,1.03),c*vec3(1.025,1.,.97),smoothstep(.15,.75,l));c=mix(c,c*c*(3.-2.*c),.3);
+c*=1.-r*.62;c+=(h(u*vec2(1920.,1080.)+fract(t)*91.)-.5)*(.016+night*.012);gl_FragColor=vec4(clamp(c,0.,1.),1.);}` });
 let scale = 1, composer, gtao, bloom, Q = 2, W = 1, H = 1; const QN = ['Low', 'Medium', 'High'];
 const game = new Game(renderer, scene, camera, {}); // ui is filled in below
 function pipeline(q) {
@@ -35,7 +36,7 @@ function pipeline(q) {
   const rt = new THREE.WebGLRenderTarget(W * pr, H * pr, { type: THREE.HalfFloatType, samples: q ? 4 : 0 }); composer = new EffectComposer(renderer, rt); composer.setPixelRatio(pr); composer.setSize(W, H); composer.addPass(new RenderPass(scene, camera)); gtao = null;
   if (q === 2) { gtao = new GTAOPass(scene, camera, W * pr * .5, H * pr * .5); gtao.updateGtaoMaterial({ radius: .7, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 10 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 10 }); hideForAO(gtao); composer.addPass(gtao); }
   if (q) { bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .32, .55, .95); composer.addPass(bloom); } composer.addPass(new OutputPass()); composer.addPass(grade); grade.uniforms.px.value.set(1 / (W * pr), 1 / (H * pr)); camera.aspect = W / H; camera.updateProjectionMatrix();
-  game.shadow = [1024, 2048, 3072][q]; game.hq = [.45, .8, 1.15][q]; if (game.world?.sun) game.world.shadowSize(game.shadow); for (const s of [game.fx?.smoke, game.fx?.fire]) if (s) s.m.uniforms.uH.value = H * pr;
+  DETAIL.value = [2, 4, 5][q]; game.shadow = [1024, 2048, 3072][q]; game.hq = [.45, .8, 1.15][q]; if (game.world?.sun) game.world.shadowSize(game.shadow); for (const s of [game.fx?.smoke, game.fx?.fire]) if (s) s.m.uniforms.uH.value = H * pr;
 }
 // Ambient occlusion must ignore see-through things (smoke, glows, light cones).
 function hideForAO(p) {
@@ -72,7 +73,7 @@ function frame(now) {
   else { acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { game.step(STEP); acc -= STEP; } if (n >= 5) acc = 0; if (!$('hud').hidden) hud.update(game, dt, camera, W, H); }
   draw(t); if (auto && game.state === 'play' && ++seen > 90) { slow = slow * .97 + dt * .03; if (seen > 200 && slow > .024) { seen = 0; slow = 0; if (Q) { pipeline(Q - 1); } else if (scale > .6) { scale -= .15; pipeline(0); } } }
 }
-function draw(t) { if (game.state === 'pause' && skip++ % 20) return; grade.uniforms.t.value = t; grade.uniforms.hurt.value = game.player ? Math.max(0, .5 - game.player.hurtT) : 0; composer.render(); }
+function draw(t) { if (game.state === 'pause' && skip++ % 20) return; grade.uniforms.t.value = t; if (game.world?.sky) game.world.sky.material.uniforms.t.value = t; grade.uniforms.hurt.value = game.player ? Math.max(0, .5 - game.player.hurtT) : 0; composer.render(); }
 
 (async () => {
   try { await loadAssets(p => { $('load').querySelector('i').style.transform = `scaleX(${p})`; }); } catch (e) { console.error(e); $('loadTxt').textContent = 'Some game files could not be loaded. Check your connection and reload the page.'; return; }
