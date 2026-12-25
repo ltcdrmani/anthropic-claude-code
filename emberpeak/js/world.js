@@ -119,7 +119,7 @@ export class World {
  float str=fb(vec2(w.x*.13+w.y*.09,vW.y*.55)); vec3 rock=mix(vec3(.14,.14,.135),vec3(.34,.30,.26),str*1.3)*(.55+.75*fb(vec2(w.x+w.y,vW.y*2.2)*.5)); rock=mix(rock,vec3(.08,.17,.07),smoothstep(.45,.7,fb(vec2(w.x-w.y,vW.y)*.22))*.65);
  vec3 c=mix(soil,moss,smoothstep(.0,.5,grassy+f*.3)); c=mix(rock,c,smoothstep(.70,.86,sl+(f-.45)*.16)); c=mix(sand,c,smoothstep(.35,1.7,vW.y+(f-.45)*1.2)); 
  float wet=1.-smoothstep(.0,.7,vW.y); c*=1.-wet*.45; caus=0.; if(vW.y<0.){ vec2 q=w*.55; float a=ns(q+uTime*.5),b=ns(q*1.3-uTime*.4); caus=pow(1.-abs(a-b),9.)*smoothstep(-7.,-.3,vW.y); c=mix(c,vec3(.02,.09,.1),smoothstep(0.,-6.,vW.y)*.85); }
- c*=.8+ff*.4; gn=f*.6+ff*.25; diffuseColor.rgb=c;`)
+ c*=.8+ff*.4; c*=1.-.2*smoothstep(.15,.8,grassy)*step(0.,vW.y); gn=f*.6+ff*.25; diffuseColor.rgb=c;`)
         .replace('#include <normal_fragment_maps>', `{ vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); float k=.55/(1.+length(vViewPosition)*.05); float hx=dFdx(gn)*k,hy=dFdy(gn)*k; vec3 a=cross(dy,normal),b=cross(normal,dx); float det=dot(dx,a); normal=normalize(abs(det)*normal-sign(det)*(hx*a+hy*b)); }`)
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vec3(.12,.5,.45)*caus*.35; { float v=1.-abs(ns(vW.xz*.16+3.)-.5)*46.; float e=smoothstep(.0,1.,v)*smoothstep(.5,.8,ns(vW.xz*.03+7.))*smoothstep(.35,.8,ns(vW.xz*2.2))*step(.6,vW.y)*smoothstep(.8,.95,normalize(vWN).y); totalEmissiveRadiance+=vec3(.05,.55,.42)*e*(.35+.2*sin(uTime*1.3+vW.x*.3)); }`); };
     // beyond the mountains, a sea of mist hides where the land stops
@@ -146,16 +146,26 @@ export class World {
   // A carpet of grass that follows the camera; each tuft reads its height from the terrain texture.
   grass() {
     const g = new THREE.InstancedBufferGeometry(), v = [], ix = [], R = this.q.grassR;
-    for (let b = 0; b < 5; b++) { const a = b * 1.26 + rnd(), r = .08 + rnd() * .24, x = Math.cos(a) * r, z = Math.sin(a) * r, w = .035 + rnd() * .02, f = a + rnd(), h = .55 + rnd() * .5, o = v.length / 3; for (let k = 0; k < 3; k++) { const t = k / 2, l = t * t * .3; v.push(x + Math.cos(f) * w * (1 - t) - Math.sin(f) * l, t * h, z + Math.sin(f) * w * (1 - t) + Math.cos(f) * l, x - Math.cos(f) * w * (1 - t) - Math.sin(f) * l, t * h, z - Math.sin(f) * w * (1 - t) + Math.cos(f) * l); } ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
+    for (let b = 0; b < 8; b++) { const a = b * 2.4 + rnd(), r = .06 + rnd() * .52, x = Math.cos(a) * r, z = Math.sin(a) * r, w = .036 + rnd() * .022, f = a + rnd(), h = .42 + rnd() * .62, o = v.length / 3; for (let k = 0; k < 3; k++) { const t = k / 2, l = t * t * .3; v.push(x + Math.cos(f) * w * (1 - t) - Math.sin(f) * l, t * h, z + Math.sin(f) * w * (1 - t) + Math.cos(f) * l, x - Math.cos(f) * w * (1 - t) - Math.sin(f) * l, t * h, z - Math.sin(f) * w * (1 - t) + Math.cos(f) * l); } ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); const n = this.q.grass, off = new Float32Array(n * 4); for (let i = 0; i < n; i++) off.set([rnd() * R * 2, rnd() * R * 2, rnd() * 6.28, rnd()], i * 4);
     g.setAttribute('aO', new THREE.InstancedBufferAttribute(off, 4)); g.instanceCount = n;
-    const m = this.grassMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uTime: time, uC: { value: new THREE.Vector3() }, uP: { value: new THREE.Vector4(0, 0, 0, 1) }, uH: { value: this.hTex }, uSun: this.uSun, uHole: hole, uGrow: grow },
-      vertexShader: `${VAC} attribute vec4 aO; uniform float uTime; uniform vec3 uC; uniform vec4 uP; uniform sampler2D uH; varying float vT,vR,vD,vS; ${NOISE}
+    const m = this.grassMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, lights: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), uTime: time, uC: { value: new THREE.Vector3() }, uP: { value: new THREE.Vector4(0, 0, 0, 1) }, uH: { value: this.hTex }, uSun: this.uSun, uHole: hole, uGrow: grow },
+      vertexShader: `#include <common>
+#include <shadowmap_pars_vertex>
+${VAC} attribute vec4 aO; uniform float uTime; uniform vec3 uC; uniform vec4 uP; uniform sampler2D uH; varying float vT,vR,vD,vS; varying vec3 vP; ${NOISE}
  void main(){ float R=${R.toFixed(1)}; vec2 b=mod(aO.xy-uC.xz,2.*R)-R+uC.xz; vec4 h=texture2D(uH,b/${SIZE.toFixed(1)}+.5); float d=length(b-uC.xz); float s=h.g*(1.-smoothstep(R*.62,R,d))*(.55+aO.w*.75); s*=step(.12,h.g)*.82; 
-  float c=cos(aO.z),q=sin(aO.z); vec3 p=position; p.xz=mat2(c,-q,q,c)*p.xz; p*=vec3(s*1.25,s*(.65+.6*ns(b*.2)),s*1.25); vT=position.y; float wind=ns(b*.09+uTime*vec2(.7,.4))-.4; p.xz+=vec2(.55,.35)*wind*vT*vT*s; vec2 away=b-uP.xz; float dd=length(away); p.xz+=away/(dd+.1)*smoothstep(uP.w,0.,dd)*vT*.8; p.y*=1.-.65*smoothstep(uP.w,0.,dd);
-  vec4 w=vec4(b.x+p.x,h.r+p.y-.04,b.y+p.z,1.); w.xyz=vac(w.xyz,vec3(b.x,h.r,b.y)); vR=aO.w; vS=ns(b*.05+4.); vec4 mv=viewMatrix*w; vD=length(mv.xyz); gl_Position=projectionMatrix*mv; }`,
-      fragmentShader: `varying float vT,vR,vD,vS; uniform float uTime; ${FOGF} void main(){ vec3 a=mix(vec3(.025,.085,.03),vec3(.045,.11,.035),vR), b=mix(vec3(.21,.40,.08),vec3(.07,.36,.17),smoothstep(.35,.7,vS)); vec3 c=mix(a,b,clamp(vT,0.,1.))*(.75+vR*.5); if(vR>.93) c+=vec3(.1,.9,.7)*smoothstep(.6,1.,vT)*(.6+.4*sin(uTime*2.+vR*400.)); gl_FragColor=vec4(fogIt(c*1.55,vD),1.); }` });
-    const mesh = this.grassMesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; this.scene.add(mesh);
+  float c=cos(aO.z),q=sin(aO.z); vec3 p=position; p.xz=mat2(c,-q,q,c)*p.xz; p*=vec3(s*(1.25+d*.012),s*(.5+.85*ns(b*.2)),s*(1.25+d*.012)); vT=position.y; float wind=ns(b*.09+uTime*vec2(.7,.4))-.4; p.xz+=vec2(.55,.35)*wind*vT*vT*s; vec2 away=b-uP.xz; float dd=length(away); p.xz+=away/(dd+.1)*smoothstep(uP.w,0.,dd)*vT*.8; p.y*=1.-.65*smoothstep(uP.w,0.,dd);
+  vec4 w=vec4(b.x+p.x,h.r+p.y-.04,b.y+p.z,1.); w.xyz=vac(w.xyz,vec3(b.x,h.r,b.y)); vR=aO.w; vS=ns(b*.05+4.); vec4 mv=viewMatrix*w; vD=length(mv.xyz); vP=w.xyz; gl_Position=projectionMatrix*mv; vec3 transformedNormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); vec4 worldPosition=w;
+#include <shadowmap_vertex>
+ }`,
+      fragmentShader: `#include <common>
+#include <packing>
+#include <lights_pars_begin>
+#include <shadowmap_pars_fragment>
+#include <shadowmask_pars_fragment>
+ varying float vT,vR,vD,vS; varying vec3 vP; uniform float uTime; uniform vec3 uSun; ${FOGF} void main(){ float k=clamp(vT,0.,1.); vec3 a=mix(vec3(.05,.125,.045),vec3(.075,.155,.05),vR), b=mix(vec3(.29,.41,.11),vec3(.13,.37,.16),smoothstep(.3,.7,vS)); b=mix(b,vec3(.44,.40,.17),smoothstep(.62,.95,fract(vR*7.3))*smoothstep(.45,.75,1.-vS)*.75); vec3 c=mix(a,b,k*k*.55+k*.45)*(.72+vR*.55);
+  float lit=getShadowMask(); vec3 e=normalize(vP-cameraPosition); c*=mix(vec3(.64,.75,.84),vec3(1.2,1.12,.95),lit); c+=vec3(.42,.46,.10)*pow(max(dot(e,uSun),0.),3.)*k*k*lit*.55; if(vR>.93) c+=vec3(.1,.9,.7)*smoothstep(.6,1.,vT)*(.6+.4*sin(uTime*2.+vR*400.)); gl_FragColor=vec4(fogIt(c*1.55,vD),1.); }` });
+    const mesh = this.grassMesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; this.scene.add(mesh);
   }
 
   /** Instances of one geometry, split into map tiles so tiles out of view cost nothing. */
@@ -193,11 +203,11 @@ export class World {
   }
 
   flora() {
-    const q = this.q.flora, dry = lo => (x, y, z) => y > lo && y < 50 && steep(x, z) < .6, near = (x, y, z) => y > .25 && y < 3.2 && steep(x, z) < .6, m = this.plantMat({ sway: .03, back: .6 });
-    const add = (n, test, make, size, tint) => { const b = new Build(); make(b); const L = this.spots(Math.round(n * q * AREA), test); L.forEach(t => { t.s = size[0] + rnd() * (size[1] - size[0]); if (tint) t.c = tint[Math.floor(rnd() * tint.length)]; }); this.scatter(b.geo(), m, L, { far: 185, tile: 105 }); };
+    const q = this.q.flora, dry = lo => (x, y, z) => y > lo && y < 50 && steep(x, z) < .6, near = (x, y, z) => y > .25 && y < 3.2 && steep(x, z) < .6, m = this.plantMat({ sway: .03, back: .6, rough: .58, grain: '.22+.42*fb(vRest.xz*7.+vRest.y*4.)+.22*ns(vec2(atan(vRest.z,vRest.x)*26.,vRest.y*3.))' });
+    const add = (n, test, make, size, tint) => { const b = new Build(); make(b); const L = this.spots(Math.round(n * q * AREA), test); L.forEach(t => { t.s = size[0] + rnd() * (size[1] - size[0]); if (tint) t.c = tint[Math.floor(rnd() * tint.length)]; }); this.scatter(b.geo(), m, L, { far: 185, tile: 105, shadow: !!this.q.bloom }); };
     const wild = lo => { const d = dry(lo); return (x, y, z, r) => d(x, y, z) && fbm(x * .04 + 3, z * .04 + 8, 2) > (r < 40 ? .46 : .36); };
     seed = 808;
-    add(900, wild(1.2), b => { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + rnd() * .3, l = 1.5 + rnd() * .6; b.blade(arc([0, 0, 0], [Math.cos(a) * .7, 1, Math.sin(a) * .7], l, [0, -1.5, 0], 9), .3, [.03, .16, .07], [.10, .42, .22], .0, .5, 9); } }, [.8, 1.9]);                                   // fringe ferns
+    add(900, wild(1.2), b => { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + rnd() * .3, l = 1.5 + rnd() * .6; b.blade(arc([0, 0, 0], [Math.cos(a) * .7, 1, Math.sin(a) * .7], l, [0, -1.5, 0], 9), .3, [.02, .10, .04], [.09, .32, .11], .0, .06, 9); } }, [.8, 1.9]);                                   // fringe ferns
     add(420, wild(1.2), b => { for (const [x, z, h, r] of [[0, 0, 1.5, .62], [.55, .3, .9, .4], [-.35, .5, .62, .3]]) { b.tube(arc([x, -.1, z], [.12, 1, .05], h, [0, .2, 0], 5), u => .09 * r * 1.9 * (1 - u * .35), 7, [.55, .75, .7], .15); b.cap(x + .12 * h, h - .05, z + .05 * h, r); } }, [.7, 2.3], [0xffffff, 0x9fffe0, 0xd0b0ff, 0x90d8ff]);           // lantern caps
     add(520, wild(1.2), b => { for (let i = 0; i < 5; i++) { const a = i * 1.3, h = 1.1 + (i % 3) * .45, P = arc([Math.cos(a) * .1, 0, Math.sin(a) * .1], [Math.cos(a) * .35, 1, Math.sin(a) * .35], h, [Math.cos(a) * .6, -.5, Math.sin(a) * .6], 7); b.tube(P, u => .028 * (1 - u * .5), 4, [.06, .25, .12], 0); b.bell(P[6], .2); } }, [.8, 1.8], [0xffffff, 0xffb0e8, 0x90f0ff, 0xc0a0ff]);        // bell lilies
     add(240, wild(1.4), b => b.spiral(), [.8, 2.2], [0xffffff, 0xff9ad8, 0xffc890]);                                  // helix fans

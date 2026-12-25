@@ -56,6 +56,7 @@ export function hit(a, d, key, now, { rnd = Math.random, part = 1, soft = 1, fir
   const r = { dmg: 0, guarded: false, crit: false, missed: false, healed: 0, reflected: 0, status: null, revived: false, ko: false };
   const mv = movesOf(a.type).find(m => m.key === key), fx = key === 'special' ? TYPE[a.type].special.fx : 'none';
   if (!alive(a) || !alive(d)) return r;
+  if (now < d.dodgeUntil) { r.missed = r.dodged = true; return r; }
   if (a.jammed) { r.missed = true; return r; }
   if (!STORE && d.weak === Infinity) return broken(d, r);
   if (!STORE && a.god) return infinite(d, r, now);         // infinite on every move, Guard included
@@ -101,7 +102,7 @@ export const TITAN = { bullet: STORE ? 1.1 : 5, beam: STORE ? .2 : 1.6, ticks: 6
 export const GUN = { rate: 1, mult: STORE ? .5 : 1.5, hot: 4, cool: 2.6, blast: 1700 };   // rounds a second, share of power, seconds to overheat, seconds to cool, blast radius
 export function shoot(a, d, now, rnd = Math.random, mult = GUN.mult, pierce = false) {
   const r = { dmg: 0, guarded: false, revived: false, ko: false }; if (!alive(a) || !alive(d)) return r;
-  if (a.jammed) { r.immune = r.missed = true; return r; } if (!STORE && (a.god || mult === Infinity || d.weak === Infinity)) return infinite(d, r, now); if (now < d.wardUntil && !pierce) { r.immune = true; return r; }
+  if (now < d.dodgeUntil) { r.immune = r.missed = r.dodged = true; return r; } if (a.jammed) { r.immune = r.missed = true; return r; } if (!STORE && (a.god || mult === Infinity || d.weak === Infinity)) return infinite(d, r, now); if (now < d.wardUntil && !pierce) { r.immune = true; return r; }
   let dmg = a.power * mult * (d.weak || 1) * (.8 + rnd() * .4); if (now < d.guardUntil) { r.guarded = true; dmg *= .2; }
   if (d.shield > 0) { const s = Math.min(d.shield, dmg); d.shield -= s; dmg -= s; }
   r.dmg = dmg; lose(d, dmg); settle(d, r); return r;

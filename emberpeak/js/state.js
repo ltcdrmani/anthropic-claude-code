@@ -1,6 +1,6 @@
 // The save file: collection, levels, diamonds (stored as `crystals`). Stored in this browser, and in the player's
 // claude.ai account when the page runs there.
-import { TYPE, TYPES, stageOf, statsOf, STORE } from './data.js';
+import { TYPE, TYPES, STAGES, EVO, stageOf, statsOf, STORE } from './data.js';
 
 const KEY = STORE ? 'dragonmaster.save.v1' : 'emberpeak.save.v1';   // the first name of the game; changing it would lose saves
 export const GIFT = STORE ? 150 : 1_000_000;
@@ -16,7 +16,7 @@ export function clean(raw) {
   s.wins = Math.floor(num(raw.wins, 0)); s.at = num(raw.at, 0);
   for (const d of Array.isArray(raw.dragons) ? raw.dragons : [])
     if (d && Object.hasOwn(TYPE, d.type)) s.dragons.push({ id: num(d.id, 0), type: d.type, name: cleanName(d.name, d.type),
-      level: Math.max(1, Math.floor(num(d.level, 1))), wins: Math.floor(num(d.wins, 0)) });
+      level: Math.max(1, Math.floor(num(d.level, 1))), wins: Math.floor(num(d.wins, 0)), ...(num(d.evo, 0) >= 1 ? { evo: Math.min(EVO.length, Math.floor(d.evo)) } : {}) });
   s.nextId = Math.max(num(raw.nextId, 1), 1, ...s.dragons.map(d => d.id + 1));
   s.active = s.dragons.some(d => d.id === raw.active) ? raw.active : s.dragons[0]?.id ?? null;
   s.pending = Object.hasOwn(TYPE, raw.pending ?? '') ? raw.pending : null;
@@ -40,6 +40,13 @@ export function hatch(s, name) {
   if (!s.pending) return null;
   const d = { id: s.nextId++, type: s.pending, name: cleanName(name, s.pending), level: 1, wins: 0 };
   s.dragons.push(d); s.active = d.id; s.pending = null; return d;
+}
+
+/** The Evolve button: the next growth stage at once, then the forms past Ancient. Free here; diamonds in the store edition. */
+export const evolveCost = d => STORE ? stageOf(d) < 2 ? [120, 250][stageOf(d)] : EVO[d.evo || 0]?.cost ?? 0 : 0;
+export function evolve(s) {
+  const d = active(s), cost = evolveCost(d), n = stageOf(d); if (s.crystals < cost || (n === 2 && (d.evo || 0) >= EVO.length)) return null;
+  s.crystals -= cost; if (n < 2) d.level = STAGES[n + 1].from; else d.evo = (d.evo || 0) + 1; return n < 2 ? STAGES[n + 1].name : EVO[d.evo - 1].name;
 }
 
 /** The owner's collection: one of every dragon not owned yet, at the active dragon's level. Returns how many joined. */

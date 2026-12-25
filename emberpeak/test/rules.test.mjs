@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { FORMS } from '../js/forms.js';
 import { TYPES, TYPE, statsOf, stageOf, movesOf, formOf, BOSSES } from '../js/data.js';
 import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, slay, GUN, TITAN } from '../js/combat.js';
-import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest, ownAll } from '../js/state.js';
+import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest, ownAll, evolve } from '../js/state.js';
 
 const mid = () => .5;
 const count = t => TYPES.filter(x => x.tier === t).length;
@@ -138,4 +138,15 @@ test('fights are winnable, not free, and rivals really hurt', () => {
     const [w, t] = rate({ type, level }, .5); console.log(type, level, 'win', w.toFixed(2), 'seconds', t.toFixed(1));
     assert.ok(w > .5, `${type} ${level} ${w}`); assert.ok(t > 5);
   }
+});
+
+test('dodging avoids every hit for a moment', () => {
+  const a = fighter({ type: 'fire', level: 9 }), d = fighter({ type: 'tide', level: 9 }); d.dodgeUntil = 5;
+  for (const key of ['claw', 'breath', 'special']) assert.ok(hit(a, d, key, 4.9).dodged); assert.ok(shoot(a, d, 4.9).dodged); assert.equal(d.hp, d.max);
+  assert.ok(hit(a, d, 'claw', 5.1).dmg > 0);
+});
+test('evolving climbs the stages, then four forms, each stronger, and is saved', () => {
+  const s = fresh(); s.pending = 'fire'; const d = hatch(s, 'Ember'), names = []; let was = statsOf(d).power;
+  for (let n; (n = evolve(s));) { names.push(n); assert.ok(statsOf(d).power > was); was = statsOf(d).power; }
+  assert.deepEqual(names, ['Guardian', 'Ancient', 'Mythic', 'Titan', 'Celestial', 'Eternal']); assert.equal(clean(JSON.parse(JSON.stringify(s))).dragons[0].evo, 4);
 });

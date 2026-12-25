@@ -1,6 +1,6 @@
 // Dragon bodies: skeleton, sculpted skin, horns, wings, eyes, shaders and animation.
 import * as THREE from '../vendor/three.js';
-import { TYPE, STORE } from './data.js';
+import { TYPE, EVO, STORE } from './data.js';
 import { Skin, part, sculpt, tube, arc, reachOut } from './sculpt.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
@@ -417,6 +417,16 @@ export class Dragon {
     if (type === 'darkgod' || type === 'stormgod' || type === 'wargod') this.addHalo(hs, TYPE[type].look.halo); if (type === 'divine') { this.addHalo(hs); if (!STORE) this.addRailgun(hs, g.hd.end); }
     this.height = (p.J.head[1] + .4 * hs) * p.scale; this.radius = 1.55 * p.scale * (type === 'divine' ? 1.05 : 1); this.reach = p.J.head[2] * p.scale;
     this.phase = Math.random() * 9; this.gait = 0; this.speed = 0; this.turn = 0; this.sprd = 0; this.jawT = 0; this.jaw = 0; this.act = null; this.dead = 0; this.guard = 0; this.flash = 0; this.charge = 0; this.lookY = 0; this.lookP = 0; this.battle = 0; this.air = 0; this.wing = 0; this.effort = 0; this.blink = 2;
+  }
+  /** A form past Ancient: new colours in scales, wings and horns, glowing crystals along the back, and from the third form a ring of light. */
+  evolve(n) {
+    const E = EVO[n - 1]; if (!E) return; const [s, h, w] = this.mats.map(m => m.userData.u), to = (u, c, k) => u.value.lerp(col(c), k), hs = this.plan.hs;
+    to(s.uBase, E.base, .72); to(s.uDark, E.dark, .7); to(s.uBelly, E.a, .45); to(s.uGlow, E.a, .85); s.uRim.value = col(E.a); s.uAmt.value = Math.max(s.uAmt.value, .5 + n * .2); to(h.uBase, E.a, .6); to(h.uGlow, E.a, .85); to(h.uTip, E.a, .7); h.uAmt.value = Math.max(h.uAmt.value, .6); to(w.uA, E.b, .7); to(w.uB, E.a, .65); to(w.uD, E.dark, .6); to(w.uGlow, E.a, .85); w.uAmt.value = Math.max(w.uAmt.value, .5 + n * .15);
+    const gem = new THREE.MeshStandardMaterial({ color: E.b, emissive: E.a, emissiveIntensity: .55, roughness: .08, metalness: .1, flatShading: true }); this.mats.push(gem);
+    const shard = (bone, x, y, z, l, rx, rz) => { const m = new THREE.Mesh(new THREE.ConeGeometry(l * .17, l, 5).translate(0, l * .4, 0), gem); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; this.b[bone].add(m); }, { H, W, J } = this.plan, k = .7 + n * .16;
+    for (const m of [1, -1]) { for (let i = 0; i < 1 + n; i++) shard('chest', m * (.34 + i * .06) * W, H + .42 * W - J.chest[1], .3 - i * .3, (.62 - i * .07) * k, -.35 - i * .08, -m * (.45 + i * .1)); shard('hips', m * .3 * W, H + .4 * W - J.hips[1], -.1, .5 * k, -.6, -m * .5); }
+    for (let i = 1; i <= 5; i++) shard('t' + i, 0, .16 * (1.2 - i * .12), 0, (.42 - i * .045) * k, -.75, 0); if (n > 1) for (let i = 0; i < 5; i++) { const a = (i - 2) * .42; shard('head', Math.sin(a) * .2 * hs, .3 * hs, -.05 * hs, (.42 - Math.abs(i - 2) * .07) * hs * k, -.55, -a); }
+    if (n > 2 && !this.halo) this.addHalo(hs, E.a);
   }
   /** Swap to a lighter body for dragons far away, or back with null. The skeleton stays, so nothing jumps. */
   lod(detail, shadow) {

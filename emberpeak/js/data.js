@@ -106,6 +106,14 @@ export const STAGES = [
   { name: 'Guardian', from: 5, mult: 1.18 },
   { name: 'Ancient', from: 12, mult: 1.4 },
 ];
+/** Past Ancient, the Evolve button leads through these: `a` and `b` are its lights, `base` its scales, `mult` its strength over an Ancient. */
+export const EVO = [
+  { name: 'Mythic', a: 0xffc850, b: 0xe06a10, base: 0xa86a1c, dark: 0x3a1c08, mult: STORE ? 1.08 : 1.6, cost: 400 },
+  { name: 'Titan', a: 0xff4a30, b: 0x7a0c10, base: 0x3c3e48, dark: 0x101014, mult: STORE ? 1.16 : 2.6, cost: 1200 },
+  { name: 'Celestial', a: 0x68d4ff, b: 0x5a2ee0, base: 0x22347c, dark: 0x0a0e30, mult: STORE ? 1.25 : 4.2, cost: 3000 },
+  { name: 'Eternal', a: 0xfff0d8, b: 0xff86dc, base: 0xe6e0f0, dark: 0x8a7ab0, mult: STORE ? 1.35 : 7, cost: 7000 },
+];
+export const evoOf = d => stageOf(d) === 2 ? EVO[(d.evo || 0) - 1] : undefined;
 export const TIER_MULT = { elemental: 1, legendary: 1.4, form: 1.4, dark: STORE ? 1 : 7, god: STORE ? 1.8 : Infinity };
 if (STORE) { TYPE.darkgod.might = { hp: 1.9, power: .7 }; TYPE.stormgod.might = { hp: 2, power: .7 }; TYPE.wargod.might = { hp: 2.4, power: .75 }; }
 
@@ -121,7 +129,7 @@ export const stageOf = d => isGod(d) || (isBoss(d) && !(STORE && d.kin)) ? 2 : d
 export function statsOf(d) {
   if (isGod(d)) return { hp: Infinity, power: Infinity };
   const own = TYPE[STORE && d.kin || d.type];   // in the store edition a morph changes looks and moves, not strength
-  const m = TIER_MULT[own.tier] * STAGES[stageOf(d)].mult * (1 + .12 * (d.level - 1)) * (d.boost || 1);   // `boost`: strength from growing, never saved
+  const m = TIER_MULT[own.tier] * STAGES[stageOf(d)].mult * (1 + .12 * (d.level - 1)) * (d.boost || 1) * (evoOf(d)?.mult ?? 1);   // `boost`: strength from growing, never saved
   const k = own.might; return { hp: Math.round(310 * m * (k?.hp ?? 1)), power: Math.round(14 * m * (k?.power ?? 1) * 10) / 10 };
 }
 
