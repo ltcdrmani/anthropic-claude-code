@@ -9,7 +9,7 @@ There is no build step. Serve this folder with any static server and open `index
 | `js/combat.js` | Battle rules, with no graphics |
 | `js/state.js` | Collection, levels, diamonds, chest rewards and saving |
 | `js/sculpt.js`, `js/dragon.js` | Dragon modelling, scale shaders and animation |
-| `js/world.js` | Terrain, sky, water, forest, floating mountains, wildlife |
+| `js/world.js` | Terrain, the railgun's pull, sky, water, forest, floating mountains, wildlife |
 | `js/chests.js` | Treasure chests |
 | `js/fx.js`, `js/audio.js` | Attack effects; synthesised music and sound |
 | `js/main.js`, `js/ui.js` | Game loop, controls, camera, panels |

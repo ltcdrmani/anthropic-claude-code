@@ -79,7 +79,7 @@ export const TYPES = [
 
   T('divine', 'Divine', 'god', 'Divine', 0, 'The strongest egg there is. Hatches fully grown, with infinite health and infinite damage.',
     { base: 0xfff0d6, dark: 0xd09a38, belly: 0xffe2a0, glow: 0xffd870, glowAmt: .75, mem: 0xf0dca8, tip: 0xffc850, horn: 0xffb020, eye: 0x70e0ff, pattern: 4, horns: 'divine', crest: 'gold', tail: 'spade', build: 'god', metal: .22, rough: .3, rim: 0xfff0b0, hornMetal: 1 },
-    'Divine Fireball', { name: 'Plasma Beam', kind: 'plasma', fx: 'none', desc: 'A stream of plasma from the mouth. Infinite damage.' }),
+    'Divine Fireball', { name: 'Plasma Beam', kind: 'plasma', fx: 'none', desc: 'A stream of plasma from the mouth. Infinite damage. Its jaws also hold the Orbital Railgun, which swallows everything except you.' }),
 ];
 export const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
 
@@ -99,7 +99,7 @@ export function statsOf(d) {
   return { hp: Math.round(310 * m), power: Math.round(14 * m * 10) / 10 };
 }
 
-/** The four buttons. `range` is the reach beyond the two bodies; `cd` is seconds between uses. */
+/** The four buttons, plus the Divine dragon's railgun. `range` is the reach beyond the two bodies; `cd` is seconds between uses. */
 export function movesOf(type) {
   const t = TYPE[type], god = t.tier === 'god';
   return [
@@ -107,6 +107,7 @@ export function movesOf(type) {
     { key: 'breath', name: t.breath, mult: 1.55, cd: 2.6, range: 17 },
     { key: 'guard', name: 'Guard', mult: god ? 1 : 0, cd: 3, range: 30 },
     { key: 'special', name: t.special.name, mult: 2.9 * (t.special.pow || 1), cd: 7, range: 22 },
+    ...(god ? [{ key: 'rail', name: 'Orbital Railgun', mult: 9, cd: 24, range: 400 }] : []),
   ];
 }
 

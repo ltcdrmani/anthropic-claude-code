@@ -52,37 +52,45 @@ function skinMaterial(L) {
     s.fragmentShader = `uniform sampler2D uTex; uniform vec3 uBase,uDark,uBelly,uGlow,uRim,uTint; uniform float uAmt,uFlash,uCharge,uTime; uniform float uPat;
 varying vec3 vR; varying vec3 vRN; varying vec4 vSk; vec3 gW; float gH; float gGlow; float gPlate;
 vec4 tri(vec3 p){ return texture2D(uTex,p.zy)*gW.x+texture2D(uTex,p.zx)*gW.y+texture2D(uTex,p.yx)*gW.z; }
+vec4 triG(vec3 p,vec3 x,vec3 y){ return textureGrad(uTex,p.zy,x.zy,y.zy)*gW.x+textureGrad(uTex,p.zx,x.zx,y.zx)*gW.y+textureGrad(uTex,p.yx,x.yx,y.yx)*gW.z; }
+float folds(vec3 p){ return sin(p.z*8.5+p.y*2.4)*smoothstep(-1.5,-.9,p.z)*smoothstep(.75,.2,p.z); }   // ribs under the hide
 vec3 bumpN(vec3 N,vec3 P,float hx,float hy,float h,float dir){ vec3 dx=dFdx(P),dy=dFdy(P); vec3 a=cross(dy,N),b=cross(N,dx); float det=dot(dx,a)*dir; vec3 g=sign(det)*((hx-h)*a+(hy-h)*b); return normalize(abs(det)*N-g); }
 ` + s.fragmentShader
       .replace('#include <color_fragment>', `
  gW=pow(abs(normalize(vRN)),vec3(5.)); gW/=gW.x+gW.y+gW.z;
- float fr=vSk.z>.5?1.5:.92; vec4 sc=tri(vR*fr); gH=sc.r;
- float nz=tri(vR*.11+.3).b, n2=tri(vR*.27).b;
- float up=vRN.y, belly=smoothstep(.2,.75,vSk.x);
- vec3 c=mix(uBase,uDark,smoothstep(.1,.95,up)*.62+(nz-.5)*.7);
+ float nz=tri(vR*.11+.3).b, n2=tri(vR*.27).b, n3=tri(vR*.9+.6).b, grit=tri(vR*4.3).b;
+ float up=vRN.y, belly=smoothstep(.2,.75,vSk.x), head=step(.5,vSk.z);
+ // broad plates along the back, mid-sized scales on the flanks, fine ones on the face, limbs and by the belly
+ float zone=up+(n3-.5)*.5-vSk.w*.55; float fr=head>.5?(up>.35?1.35:2.1):zone>.52?.62:zone>-.28?1.05:1.75;
+ vec3 gx=dFdx(vR),gy=dFdy(vR); vec4 sc=triG(vR*fr,gx*fr,gy*fr); gH=sc.r;
+ vec3 base=mix(vec3(dot(uBase,vec3(.3,.59,.11))),uBase,.84), dark=mix(vec3(dot(uDark,vec3(.3,.59,.11))),uDark,.8);
+ vec3 c=mix(base,dark,clamp(smoothstep(.0,.95,up)*.66+(nz-.5)*.9+(n3-.5)*.35,0.,1.));
+ c=mix(c,c*vec3(1.12,.98,.80),smoothstep(.45,.75,n3)*.5); c=mix(c,dark*.6,vSk.w*smoothstep(1.25,.1,vR.y)*.55);
  float mask=0.;
  if(uPat>.5&&uPat<1.5){ float st=sin(vR.z*5.2+sin(vR.y*2.3)*1.3+(nz-.5)*9.); mask=smoothstep(.25,.6,st)*(1.-belly)*smoothstep(-.5,.4,up+.35); c=mix(c,uDark*.7,mask*.85); }
  else if(uPat>1.5&&uPat<2.5){ float sp=smoothstep(.55,.64,n2); float ring=sp*(1.-smoothstep(.66,.74,n2)); c=mix(c,uDark*.8,ring*.8*(1.-belly)); mask=smoothstep(.64,.76,n2)*(1.-belly); c=mix(c,uBase*1.35,mask*.6); }
  else if(uPat>2.5&&uPat<3.5){ float r=1.-abs(nz-.5)*13.; mask=smoothstep(.0,1.,r)+smoothstep(.62,.9,n2)*.4; c=mix(c,uDark,.35); }
  else if(uPat>3.5){ float dip=clamp(vSk.w*(1.-smoothstep(.1,1.5,vR.y))+smoothstep(2.8,5.6,-vR.z),0.,1.); c=mix(c,uDark,dip*.85); mask=dip*.5+.12; }
  c=mix(c,uBelly,belly*.92);
- c*=.7+sc.g*.55;
- gPlate=belly>.05?smoothstep(0.,.18,fract(vSk.y*7.))*smoothstep(1.,.9,fract(vSk.y*7.)):1.;
+ c*=mix(.68+sc.g*.62,.9+.2*n3,belly); c*=.82+.36*grit;
+ float pl=vSk.y*7.+(n3-.5)*.5; gPlate=belly>.05?smoothstep(0.,.3,fract(pl))*smoothstep(1.,.86,fract(pl)):1.; gPlate*=.86+.14*grit;
  c*=mix(1.,.45+.55*gPlate,belly); gH=mix(gH,gPlate*.8+gH*.12,belly);
- c*=mix(.34,1.08,smoothstep(.02,.55,gH));
+ float cav=smoothstep(.02,.5,gH); c=mix(c*vec3(.30,.25,.22),c,cav); c+=c*smoothstep(.72,.92,gH)*(.35+.3*grit)*(1.-belly);   // grime between scales, wear on their keels
+ c*=mix(.62,1.,smoothstep(-.9,.15,up)); if(uPat<3.5) c=mix(c,dark*.45,head*smoothstep(.5,.75,n3)*.35);
  float mouth=step(1.5,vSk.x); c=mix(c,vec3(.34,.05,.06)*(.6+.6*n2),mouth); gH=mix(gH,.5,mouth);
  gGlow=(1.-smoothstep(.0,.3,gH))*mask*(1.-mouth)*(1.-belly*.7);
  float dots=smoothstep(.8,.95,sc.g)*smoothstep(.35,.6,gH)*smoothstep(.5,.62,n2)*(1.-belly)*smoothstep(.75,.1,abs(up-.25));
  gGlow+=dots*.55;
  diffuseColor.rgb=c;`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor+(.5-gH)*.35-.0,.08,1.); roughnessFactor=mix(roughnessFactor,.25,step(1.5,vSk.x));`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor+.10+(.5-gH)*.45+(.5-sc.g)*.22+(grit-.5)*.35,.16,1.); roughnessFactor=mix(roughnessFactor,.25,step(1.5,vSk.x));`)
       .replace('#include <normal_fragment_maps>', `
- { vec3 px=dFdx(vR),py=dFdy(vR); float k=1./(1.+length(vViewPosition)*.03);
-   float hx=mix(tri((vR+px)*fr).r,gPlate*.8,belly), hy=mix(tri((vR+py)*fr).r,gPlate*.8,belly), h0=mix(sc.r,gPlate*.8,belly);
-   float amp=(vSk.z>.5?.022:.038)*k*(1.-step(1.5,vSk.x)); normal=bumpN(normal,-vViewPosition,hx*amp,hy*amp,h0*amp,faceDirection); }`)
+ { float k=1./(1.+length(vViewPosition)*.02); vec3 X=gx*fr,Y=gy*fr;
+   float hx=mix(triG(vR*fr+X,X,Y).r,gPlate*.8+dFdx(gPlate)*.8,belly), hy=mix(triG(vR*fr+Y,X,Y).r,gPlate*.8+dFdy(gPlate)*.8,belly), h0=mix(sc.r,gPlate*.8,belly);
+   float amp=.040/max(fr,.7)*k*(1.-step(1.5,vSk.x)); float rib=.9*(1.-vSk.w)*(1.-head)*(1.-belly)*smoothstep(.75,.2,abs(up)); float f0=folds(vR);
+   hx+=rib*(folds(vR+gx)-f0)*fr; hy+=rib*(folds(vR+gy)-f0)*fr; hx+=dFdx(grit)*.5; hy+=dFdy(grit)*.5; normal=bumpN(normal,-vViewPosition,hx*amp,hy*amp,h0*amp,faceDirection); }`)
       .replace('#include <emissivemap_fragment>', `
  float pulse=.75+.25*sin(uTime*1.7+vR.z*1.3); float fres=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.5);
- totalEmissiveRadiance+=uGlow*gGlow*(uAmt*pulse*1.5+uCharge*3.)+uRim*fres*(.10+uAmt*.12)+uTint+vec3(1.)*uFlash*.7;
+ totalEmissiveRadiance+=uGlow*gGlow*(uAmt*pulse*1.5+uCharge*3.)+uRim*fres*(.03+uAmt*.08)+uTint+vec3(1.)*uFlash*.7;
  totalEmissiveRadiance+=uGlow*uCharge*.5*smoothstep(1.6,2.6,vR.z)*(1.-gH*.6);`);
   };
   m.customProgramCacheKey = () => 'skin'; return m;
@@ -96,10 +104,11 @@ function hornMaterial(L) {
     Object.assign(s.uniforms, u);
     s.vertexShader = VERT + s.vertexShader.replace('#include <begin_vertex>', PUT);
     // aSk.y runs base→tip; aSk.x picks horn (0), tooth/claw (1), coloured frill or leaf (2)
-    s.fragmentShader = `uniform vec3 uBase,uGlow,uTip; uniform float uGem,uAmt,uFlash; uniform sampler2D uTex; varying vec3 vR; varying vec3 vRN; varying vec4 vSk;\n` + s.fragmentShader
-      .replace('#include <color_fragment>', `float g=texture2D(uTex,vec2(vSk.y*.7,vR.x*.6+vR.y*.4)).b; float ring=.5+.5*sin(vSk.y*70.);
- vec3 c=uBase*(.55+.5*g+.25*ring*(1.-vSk.y)); c=mix(c,c*1.9+.04,smoothstep(.55,1.,vSk.y));
- if(vSk.x>.5&&vSk.x<1.5) c=mix(vec3(.72,.66,.52),vec3(.95,.92,.84),vSk.y);
+    s.fragmentShader = `uniform vec3 uBase,uGlow,uTip; uniform float uGem,uAmt,uFlash; uniform sampler2D uTex; varying vec3 vR; varying vec3 vRN; varying vec4 vSk; float gR;\n` + s.fragmentShader
+      .replace('#include <normal_fragment_maps>', `if(vSk.x<.5){ vec3 P=-vViewPosition,dx=dFdx(P),dy=dFdy(P); vec3 a=cross(dy,normal),b=cross(normal,dx); float det=dot(dx,a)*faceDirection; vec3 q=sign(det)*(dFdx(gR)*a+dFdy(gR)*b)*.022; normal=normalize(abs(det)*normal-q); }`)
+      .replace('#include <color_fragment>', `float g=texture2D(uTex,vec2(vSk.y*.7,vR.x*.6+vR.y*.4)).b; float ang=atan(vRN.x,vRN.z); gR=(.5+.5*sin(vSk.y*64.+(g-.5)*7.))*(1.-vSk.y)+.18*texture2D(uTex,vec2(ang*.3183,vSk.y*.5)).b; float ring=gR;
+ vec3 c=uBase*(.42+.55*g+.4*ring*(1.-vSk.y*.6)); c*=mix(vec3(.62,.55,.48),vec3(1.),smoothstep(0.,.3,vSk.y)); c=mix(c,c*1.9+.04,smoothstep(.55,1.,vSk.y));
+ if(vSk.x>.5&&vSk.x<1.5) c=mix(vec3(.40,.29,.15),vec3(.80,.74,.60),smoothstep(0.,.6,vSk.y))*(.75+.4*g);
  if(vSk.x>1.5) c=mix(uBase,uTip,smoothstep(.1,.9,vSk.y))*(.7+.5*g);
  diffuseColor.rgb=c;`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=(vSk.x>.5&&vSk.x<1.5)?vec3(0.):mix(uGlow,uTip,.5)*(uGem*.35+(vSk.x>1.5?.35:.0))*(.2+vSk.y)*(.4+uAmt); totalEmissiveRadiance+=vec3(uFlash*.5);`);
@@ -108,19 +117,23 @@ function hornMaterial(L) {
 }
 
 function wingMaterial(L) {
-  const m = new THREE.MeshStandardMaterial({ roughness: .55, metalness: .0, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ roughness: .68, metalness: .0, side: THREE.DoubleSide });
   const u = m.userData.u = { uA: { value: col(L.mem) }, uB: { value: col(L.tip) }, uD: { value: col(L.dark) }, uGlow: { value: col(L.glow) }, uAmt: { value: L.glowAmt }, uTime: time, uSun: sunDir, uFlash: { value: 0 }, uTex: { value: scales() } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = VERT + s.vertexShader.replace('#include <begin_vertex>', PUT);
     // aSk = (across the panel, along the finger, panel number, -)
-    s.fragmentShader = `uniform vec3 uA,uB,uD,uGlow,uSun; uniform float uAmt,uTime,uFlash; uniform sampler2D uTex; varying vec3 vR; varying vec3 vRN; varying vec4 vSk; float gV;\n` + s.fragmentShader
+    s.fragmentShader = `uniform vec3 uA,uB,uD,uGlow,uSun; uniform float uAmt,uTime,uFlash; uniform sampler2D uTex; varying vec3 vR; varying vec3 vRN; varying vec4 vSk; float gV,gC;\n` + s.fragmentShader
       .replace('#include <color_fragment>', `float n=texture2D(uTex,vSk.xy*vec2(.5,.35)+vSk.z*.37).b, n3=texture2D(uTex,vSk.xy*vec2(1.6,.9)+vSk.z*.21).b;
  float a=abs(vSk.x-.5)*2.; float br=abs(sin((vSk.x*6.+vSk.y*3.5*(vSk.x>.5?-1.:1.))*3.14159+(n-.5)*5.)); float v2=abs(sin((vSk.y*9.-abs(vSk.x-.5)*7.+(n3-.5)*4.)*3.14159*.5));
  gV=max((1.-smoothstep(.0,.13,br))*.8,(1.-smoothstep(.0,.09,v2))*.5)*smoothstep(1.,.75,vSk.y);
- vec3 c=mix(uA,uB,smoothstep(.45,1.05,vSk.y+(n-.5)*.5)); c=mix(c,uD,smoothstep(.75,1.,a)*.55+(1.-smoothstep(0.,.25,vSk.y))*.6); c*=.72+n3*.6; c=mix(c,uD,gV*.55); diffuseColor.rgb=c;`)
+ vec3 c=mix(uA,uB,smoothstep(.45,1.05,vSk.y+(n-.5)*.5)); c=mix(c,uD,smoothstep(.75,1.,a)*.55+(1.-smoothstep(0.,.25,vSk.y))*.6); float n4=texture2D(uTex,vSk.xy*vec2(5.,2.2)+vSk.z*.13).b, hide=texture2D(uTex,vSk.xy*vec2(3.2,2.6)).r;
+ float cr=sin(vSk.x*44.+(n-.5)*26.+vSk.y*5.)*(.35+.65*vSk.y); gC=cr*.5*smoothstep(1.02,.6,a)+n4*.8+hide*.18;            // creases fanning out between the fingers
+ float edge=vSk.z>4.5?1.:1.-(.012+.085*smoothstep(.52,.78,texture2D(uTex,vec2(vSk.x*1.7+vSk.z*.31,vSk.z*.17)).b)+.03*n4); if(vSk.z<4.5&&vSk.z>.5&&vSk.y>edge&&a<.93) discard;   // worn, nicked trailing edge
+ vec3 lum=vec3(dot(c,vec3(.3,.59,.11))); c=mix(lum,c,.84)*(.55+n3*.5+n4*.45)*(.9+.12*cr); c=mix(c,uD*.7,gV*.6); c=mix(c,uD*.55,smoothstep(edge-.09,edge,vSk.y)*.6); c=mix(c,c*vec3(.6,.55,.5),smoothstep(.62,.75,n)*.45); diffuseColor.rgb=c;`)
+      .replace('#include <normal_fragment_maps>', `{ vec3 P=-vViewPosition,dx=dFdx(P),dy=dFdy(P); vec3 A=cross(dy,normal),B=cross(normal,dx); float det=dot(dx,A); vec3 q=sign(det)*(dFdx(gC)*A+dFdy(gC)*B)*.035/(1.+length(P)*.02); normal=normalize(abs(det)*normal-q); }`)
       .replace('#include <emissivemap_fragment>', `vec3 sv=normalize((viewMatrix*vec4(uSun,0.)).xyz); float through=clamp(-dot(normal,sv),0.,1.);
- totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.66)*(through*1.15+.05)*(1.-gV*.4);
+ totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.66)*(through*.95*(.6+.8*n3)+.03)*(1.-gV*.75);
  totalEmissiveRadiance+=uGlow*(gV*.5+smoothstep(.93,1.,vSk.y)*.5)*uAmt*(.7+.3*sin(uTime*1.4+vSk.y*5.))+vec3(uFlash*.5);`);
   };
   m.customProgramCacheKey = () => 'wing'; return m;
@@ -131,10 +144,10 @@ function eyeTexture(h) {
   if (eyeTex[h]) return eyeTex[h];
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.scale(2, 2); const k = col(h), hex = '#' + k.getHexString(), r = rng(h + 5);
   g.fillStyle = '#120a08'; g.fillRect(0, 0, 256, 256);
-  const gr = g.createRadialGradient(128, 128, 8, 128, 128, 104); gr.addColorStop(0, '#fff6d8'); gr.addColorStop(.25, hex); gr.addColorStop(.8, '#' + k.clone().multiplyScalar(.4).getHexString()); gr.addColorStop(1, '#080404');
+  const gr = g.createRadialGradient(128, 128, 8, 128, 128, 104); gr.addColorStop(0, '#' + k.clone().lerp(new THREE.Color(1, .9, .6), .45).getHexString()); gr.addColorStop(.3, hex); gr.addColorStop(.6, '#' + k.clone().multiplyScalar(.62).getHexString()); gr.addColorStop(.86, '#' + k.clone().multiplyScalar(.2).getHexString()); gr.addColorStop(1, '#080404');
   g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 106, 0, 7); g.fill();
-  for (let i = 0; i < 150; i++) { const a = r() * 6.283; g.strokeStyle = r() < .5 ? 'rgba(0,0,0,.28)' : 'rgba(255,255,230,.2)'; g.lineWidth = 1 + r() * 1.5; g.beginPath(); g.moveTo(128 + Math.cos(a) * 26, 128 + Math.sin(a) * 26); g.lineTo(128 + Math.cos(a + .08) * (60 + r() * 42), 128 + Math.sin(a + .08) * (60 + r() * 42)); g.stroke(); }
-  g.fillStyle = '#030202'; g.beginPath(); g.ellipse(128, 128, 15, 84, 0, 0, 7); g.fill();
+  for (let i = 0; i < 420; i++) { const a = r() * 6.283; g.strokeStyle = r() < .5 ? 'rgba(0,0,0,.28)' : 'rgba(255,255,230,.2)'; g.lineWidth = 1 + r() * 1.5; g.beginPath(); g.moveTo(128 + Math.cos(a) * 26, 128 + Math.sin(a) * 26); g.lineTo(128 + Math.cos(a + .08) * (60 + r() * 42), 128 + Math.sin(a + .08) * (60 + r() * 42)); g.stroke(); }
+  g.fillStyle = '#030202'; g.beginPath(); g.ellipse(128, 128, 11, 86, 0, 0, 7); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return eyeTex[h] = t;
 }
 
@@ -206,6 +219,13 @@ function bodyParts(p) {
     add(j('fl'), j('ff'), .175 * R, .105 * R, b('fl'), o('fu', 'ff', .1));
     add(off(j('fl'), 0, -.12, .06), mix3(j('fl'), j('ff'), .55), .15 * R, .1 * R, b('fl'), o(0, 0, .12));
     add(j('fl'), off(j('fl'), .02, .06, -.16), .11 * R, .05, b('fl'), o(0, 0, .1));                       // elbow
+    // muscle groups that show under the hide
+    add(off(j('fu'), .1, .06, .06), off(mix3(j('fu'), j('fl'), .55), .07, 0, .05), .235 * R, .11 * R, b('fu'), { ...o(0, 0, .07), prev: BI.chest });
+    add(off(j('fu'), .03, -.06, -.17), off(mix3(j('fu'), j('fl'), .85), 0, 0, -.09), .22 * R, .09 * R, b('fu'), { ...o(0, 0, .07), prev: BI.chest });
+    add(off(j('fu'), -.14, .52 * W, -.24), off(j('fu'), .02, .08, .02), .13 * W, .2 * W, BI.chest, { k: .12 });
+    add(off(j('fl'), .06, -.02, .04), off(mix3(j('fl'), j('ff'), .5), .03, 0, .03), .135 * R, .06 * R, b('fl'), o(0, 0, .05));
+    add(off(j('hu'), .13, .02, .2), off(mix3(j('hu'), j('hl'), .85), .03, 0, .08), .3 * R, .125 * R, b('hu'), { ...o(0, 0, .09), prev: BI.hips });
+    add(off(j('hu'), .1, .02, -.26), off(mix3(j('hu'), j('hl'), .8), .02, 0, -.12), .28 * R, .11 * R, b('hu'), { ...o(0, 0, .08), prev: BI.hips });
     // hind leg: haunch, thigh, shin, foot
     add(off(j('hu'), 0, .1, -.06), off(j('hu'), .1, -.38, .16), .4 * R, .32 * R, b('hu'), { ...o(0, 0, .26), prev: BI.hips });
     add(j('hu'), j('hl'), .34 * R, .185 * R, b('hu'), { ...o(0, 'hl', .18), prev: BI.hips });
@@ -237,8 +257,8 @@ function headParts(p) {
   h([0, .13, .3], [0, .055, end - .06], .07, .05, { k: .08 });                              // nose bridge
   h([0, -.02, end - .02], [0, -.035, end + .03], .118, .1, { sx: 1.2, k: .06 });
   for (const m of [1, -1]) {
-    h([m * .15, .215, .13], [m * .165, .19, .5], .062, .036, { k: .05 });                   // brow
-    h([m * .165, .19, .5], [m * .09, .1, .72 * sn + .1], .036, .02, { k: .05 });
+    h([m * .15, .235, .08], [m * .205, .2, .47], .07, .05, { k: .04 }); h([m * .2, .0, .3], [m * .16, .0, .62 * sn + .1], .05, .022, { k: .045 }); h([m * .2, -.02, -.08], [m * .2, -.1, .16], .13, .09, { k: .05 });                   // brow
+    h([m * .195, .19, .48], [m * .085, .1, .74 * sn + .1], .042, .022, { k: .035 });
     h([m * .17, -.03, .02], [m * .17, -.06, .3], .125, .08, { k: .1 });                     // cheek
     h([m * .065, .055, end - .02], [m * .06, .05, end + .02], .052, .045, { k: .04 });      // nostril mound
     h([m * .1, .07, end + .02], [m * .085, .06, end + .08], .024, .022, { cut: true, k: .02 });
@@ -276,7 +296,7 @@ function geometry(type, stage, detail) {
   const one = b => () => [[BI[b], 1]], hl = p.s.horn, gem = L.crest === 'crystal';
   const cone = (pos, dir, len, r, bend, bone, o = {}) => tube(horn, arc(pos, dir, len, bend, o.n || 6), f => Math.max(.002, r * Math.pow(1 - f, o.pow ?? .75)), o.sides || 6, one(bone), { sk: [o.kind ?? 0, 0, 0, 0], flat: o.flat, ridge: o.ridge });
   for (let i = 0; i < 9; i++) for (const m of [1, -1]) {
-    const f = i / 8, z = lerp(.34, hd.end + .01, f), x = lerp(.185, .085, f) * m, big = i === 7 ? 1.9 : i % 3 === 0 ? 1.25 : .8;
+    const f = i / 8, z = lerp(.34, hd.end + .01, f), x = lerp(.185, .085, f) * m, big = i === 7 ? 1.9 : [1.2, .5, .85, 1.45, .6, .95, .55, 0, .8][i];
     cone(A(x, -.055, z), [m * .1, -1, .05], .085 * hs * big, .02 * hs * (i === 7 ? 1.4 : 1), [0, 0, -.35], 'head', { kind: 1, n: 4, sides: 5 });
     if (i < 8) cone(A(x * .93, -.1, z + .035), [m * .12, 1, .05], .07 * hs * (i === 6 ? 1.7 : .8), .017 * hs, [0, 0, -.3], 'jaw', { kind: 1, n: 4, sides: 5 });
   }
@@ -388,11 +408,11 @@ export class Dragon {
     const inv = NAMES.map(n => new THREE.Matrix4().makeTranslation(-p.J[n][0], -p.J[n][1], -p.J[n][2])); this.skeleton = new THREE.Skeleton(this.bones, inv);
     this.mats = [skinMaterial(L), hornMaterial(L), wingMaterial(L)];
     this.meshes = [g.skin, g.horn, g.wing].map((q, i) => { const m = new THREE.SkinnedMesh(q, this.mats[i]); m.bind(this.skeleton, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = i === 0; this.body.add(m); return m; });
-    const hs = p.hs, er = .083 * hs * p.s.eye, em = this.eyeMat = new THREE.MeshStandardMaterial({ map: eyeTexture(L.eye), emissiveMap: eyeTexture(L.eye), emissive: 0xffffff, emissiveIntensity: .55, roughness: .04, metalness: 0 });
+    const hs = p.hs, er = .073 * hs * p.s.eye, em = this.eyeMat = new THREE.MeshStandardMaterial({ map: eyeTexture(L.eye), emissiveMap: eyeTexture(L.eye), emissive: 0xffffff, emissiveIntensity: .3, roughness: .03, metalness: 0 });
     const lm = new THREE.MeshStandardMaterial({ color: col(L.base).lerp(col(L.dark), .55), roughness: .6 }); this.mats.push(em, lm); this.lids = [];
-    for (const m of [1, -1]) { const e = new THREE.Group(); e.position.set(m * .186 * hs, .108 * hs, .385 * hs); e.scale.setScalar(er); e.rotation.y = m * 1.12; const ball = new THREE.Mesh(eyeGeo, em), lid = new THREE.Mesh(lidGeo, lm); ball.rotation.y = -m * .12; e.add(ball, lid); this.lids.push([lid, m]); this.b.head.add(e); }
+    for (const m of [1, -1]) { const e = new THREE.Group(); e.position.set(m * .181 * hs, .108 * hs, .385 * hs); e.scale.setScalar(er); e.rotation.y = m * 1.12; const ball = new THREE.Mesh(eyeGeo, em), lid = new THREE.Mesh(lidGeo, lm); ball.rotation.y = -m * .12; e.add(ball, lid); this.lids.push([lid, m]); this.b.head.add(e); }
     this.mouth = new THREE.Object3D(); this.mouth.position.set(0, -.1 * hs, (g.hd.end + .12) * hs); this.b.head.add(this.mouth);
-    if (type === 'divine') this.addHalo(hs);
+    if (type === 'divine') { this.addHalo(hs); this.addRailgun(hs, g.hd.end); }
     this.height = (p.J.head[1] + .4 * hs) * p.scale; this.radius = 1.55 * p.scale * (type === 'divine' ? 1.05 : 1); this.reach = p.J.head[2] * p.scale;
     this.phase = Math.random() * 9; this.gait = 0; this.speed = 0; this.turn = 0; this.sprd = 0; this.jawT = 0; this.jaw = 0; this.act = null; this.dead = 0; this.guard = 0; this.flash = 0; this.charge = 0; this.lookY = 0; this.lookP = 0; this.battle = 0; this.air = 0; this.wing = 0; this.effort = 0; this.blink = 2;
   }
@@ -401,6 +421,15 @@ export class Dragon {
     g.add(new THREE.Mesh(new THREE.TorusGeometry(.62 * hs, .028 * hs, 10, 64), gold), new THREE.Mesh(new THREE.TorusGeometry(.74 * hs, .012 * hs, 8, 64), gold));
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, l = i % 2 ? .12 : .24, c = new THREE.Mesh(new THREE.ConeGeometry(.026 * hs, l * hs, 5), gold); c.position.set(Math.cos(a) * (.76 + l / 2) * hs, Math.sin(a) * (.76 + l / 2) * hs, 0); c.rotation.z = a - Math.PI / 2; g.add(c); }
     g.position.set(0, .62 * hs, -.42 * hs); g.rotation.x = -.42; this.mats.push(gold); this.b.head.add(g);
+  }
+  /** The orbital railgun: twin rails and golden coils, held between the jaws. It slides forward to fire. */
+  addRailgun(hs, end) {
+    const g = this.gun = new THREE.Group(), slide = this.gunSlide = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x38424c, metalness: .95, roughness: .3 }), gold = new THREE.MeshStandardMaterial({ color: 0xffb938, metalness: 1, roughness: .22 }), core = this.gunCore = new THREE.MeshStandardMaterial({ color: 0x0a3040, emissive: 0x48d8ff, emissiveIntensity: 1.2, roughness: .3 });
+    const L = end * .95 * hs, put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; slide.add(m); return m; }, r = .05 * hs;
+    for (const m of [1, -1]) { put(new THREE.BoxGeometry(r * .55, r * 1.5, L), steel, m * r * .85, 0, L / 2); put(new THREE.BoxGeometry(r * .3, r * .4, L * .98), gold, m * r * 1.2, r * .5, L / 2); put(new THREE.ConeGeometry(r * .55, r * 4, 4).rotateX(Math.PI / 2), steel, m * r * .95, 0, L + r * 1.8); }
+    put(new THREE.CylinderGeometry(r * .42, r * .42, L * 1.02, 12).rotateX(Math.PI / 2), core, 0, 0, L / 2);
+    this.coils = []; for (let i = 0; i < 7; i++) { const c = put(new THREE.TorusGeometry(r * (1.45 - i * .04), r * .2, 8, 24), i % 2 ? steel : gold, 0, 0, L * (.42 + i * .092)); this.coils.push(c); }
+    g.position.set(0, -.085 * hs, .1 * hs); g.add(slide); this.b.head.add(g); this.mats.push(steel, gold, core); this.gunOut = 0; this.gunHeat = 0; this.gunRest = .34 * hs; this.gunReach = .5 * hs; this.mouth.position.set(0, 0, L + r * 4); slide.add(this.mouth);
   }
   /** Start an attack or reaction pose: claw, breath, special, hit, roar. */
   play(name, dur = .6) { this.act = { name, t: 0, dur }; }
@@ -420,7 +449,8 @@ export class Dragon {
       if (a.name === 'hit') { recoil = bell; jaw = bell * .4; }
       if (f >= 1) this.act = null;
     }
-    this.charge = k(this.charge, charge, 14); this.mats[0].userData.u.uCharge.value = this.charge; this.jaw = k(this.jaw, jaw, 22);
+    this.charge = k(this.charge, charge, 14); this.mats[0].userData.u.uCharge.value = this.charge * (this.gun ? .22 : 1); this.jaw = k(this.jaw, this.gun ? Math.max(jaw * .75, .2) : jaw, 22);
+    if (this.gun) { this.gunOut = k(this.gunOut, this.gunOn ? 1 : 0, 5); this.gunHeat = k(this.gunHeat, this.gunOn || 0, 4); this.gun.rotation.x = this.jaw * .52; this.gunSlide.position.z = this.gunRest + this.gunReach * this.gunOut; this.gunCore.emissiveIntensity = 1.2 + this.gunHeat * 9; this.coils.forEach((c, i) => c.scale.setScalar(1 + this.gunHeat * .16 * Math.sin(T * 30 - i * 1.1))); }
     const g = this.gait, br = Math.sin(T * 1.7) * .02 * (1 - move), bob = Math.sin(g * 2) * move * lerp(.03, .11, run), D = this.dead, G = this.guard, dn = D * (this.plan.H * .74);
     b.root.position.set(0, this.rest.root.y + bob + br - G * .28 - dn - this.battle * .07, this.rest.root.z + lunge * .7 - recoil * .45);
     b.root.rotation.set(-rear * .55 + Math.sin(g * 2 + .8) * .05 * run * move + recoil * -.12 + this.air * -.12, 0, D * .32 + this.turn * -.09 * run);
@@ -448,7 +478,7 @@ export class Dragon {
       for (let i = 1; i <= 4; i++) b['w' + i + S].rotation.set(0, sg * c * [.62, .32, .04, -.3][i - 1], sg * (lag * .6 - c * .05 * i));
     }
     this.blink -= dt; if (this.blink < -.16) this.blink = 1.5 + Math.random() * 4; const shut = this.blink < 0 ? Math.sin(-this.blink / .16 * Math.PI) : 0, mad = this.battle * .3 + (this.act ? .1 : 0);
-    for (const [lid, m] of this.lids) lid.rotation.set(-.98 + mad * 1.1 + Math.max(shut * 1.5, D * 1.7), 0, m * mad * .8);
+    for (const [lid, m] of this.lids) lid.rotation.set(-.62 + mad * 1.1 + Math.max(shut * 1.5, D * 1.7), 0, m * mad * .8);
     this.eyeMat.emissiveIntensity = (.45 + this.battle * .5 + this.charge * 1.5) * (1 - D);
     if (this.halo) this.halo.rotation.z = T * .25;
   }
