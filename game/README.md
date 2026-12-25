@@ -37,6 +37,7 @@ Then open `/game/`.
 ## Credits
 
 - [three.js](https://threejs.org) 0.180 (MIT), in `vendor/`
-- Soldier model and animations: `Soldier.glb` from the three.js examples (a Mixamo character), recoloured. Check the Mixamo terms before selling the game.
+- People: built for this game from MakeHuman body, clothing and skin data (CC0), taken from the `ara3d-data` package. Gear, camouflage and headwear are original.
+- Idle, walk and run animations: from `Soldier.glb` in the three.js examples (a Mixamo character). Check the Mixamo terms before selling the game.
 - Skies and most textures: Poly Haven and ambientCG (CC0), via three.js and the `aframe-enviropacks` package
 - Brick and smoke textures: three.js examples

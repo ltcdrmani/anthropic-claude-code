@@ -7,11 +7,12 @@ import { buildGun } from './weapons.js';
 
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion();
 const a0 = v(), b0 = v(), c0 = v(), d0 = v(), e0 = v(), t0 = v(), p0 = v(), g0 = v(), q0 = q(), q1 = q(), q2 = q(), m0 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
-const mats = {};
-function skin(name) {
-  if (mats[name]) return mats[name]; let body, visor; A.soldier.scene.traverse(o => { if (o.isMesh) (/visor/i.test(o.name) ? visor = o.material : body = o.material); });
-  const b = body.clone(), vz = visor.clone(); b.map = A.tex['u_' + name]; b.metalness = .05; b.roughness = .8; b.envMapIntensity = .9; b.normalMap = A.tex.u_normal; b.normalScale.set(1.2, 1.2);
-  vz.color.set({ marcos: 0x39443a, enemy: 0x17130e, elite: 0x3a0806, hostage: 0x20262c }[name]); vz.metalness = .6; vz.roughness = .22; return mats[name] = { b, vz };
+const people = {};
+// Each person is one mesh in two levels of detail, sharing a skeleton. The atlas holds skin, cloth, webbing and plastic, so shine is chosen by area.
+function person(name) {
+  if (people[name]) return people[name]; const m = new THREE.MeshStandardMaterial({ map: A.tex['h_' + name], normalMap: A.tex['h_' + name + '_n'], vertexColors: true, roughness: .92, metalness: 0 }); m.normalScale.set(1.15, 1.15);
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nvec2 at = vMapUv; if (at.x > .5 && at.y < .5) roughnessFactor = .6; else if (at.x < .125 && at.y > .75 && at.y < .875) roughnessFactor = .15; else if (at.x > .5 && at.x < .75 && at.y > .75) roughnessFactor = .5; else if (at.x < .25 && at.y > .5 && at.y < .75) roughnessFactor = .7;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 2.1;'); }; // light bounced from the ground, so faces stay readable in shade
+  const p = people[name] = { m }; A.soldier.scene.traverse(o => { if (o.isMesh) for (const k of ['near', 'far']) if (o.name === name + '_' + k) p[k] = o.geometry; }); return p;
 }
 function basis(f, t, out) { const y = f.clone().normalize(), x = t.clone().addScaledVector(y, -t.dot(y)).normalize(), z = v().crossVectors(x, y); return out.setFromRotationMatrix(m0.makeBasis(x, y, z)); }
 // Hand poses as (finger direction, thumb-side direction) in gun space.
@@ -19,8 +20,8 @@ const GRIP_R = basis(v().set(-.12, -.42, -1), v().set(0, 1, -.4), q()), GRIP_L =
 
 export class Soldier {
   constructor(scene, uniform, gun) {
-    this.scene = scene; this.root = new THREE.Group(); scene.add(this.root); const m = this.model = clone(A.soldier.scene); this.root.add(m); const k = skin(uniform); this.b = {};
-    m.traverse(o => { if (o.isMesh) { o.material = /visor/i.test(o.name) ? k.vz : k.b; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } if (o.isBone) this.b[o.name.replace(/^mixamorig:?/, '')] = o; });
+    this.scene = scene; this.root = new THREE.Group(); scene.add(this.root); const m = this.model = clone(A.soldier.scene); this.root.add(m); const k = this.k = person(uniform), extra = []; this.b = {};
+    m.traverse(o => { if (o.isMesh) { if (o.name === uniform + '_near') { this.skin = o; o.material = k.m; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } else extra.push(o); } if (o.isBone) this.b[o.name.replace(/^mixamorig:?/, '')] = o; }); extra.forEach(o => o.removeFromParent());
     this.mixer = new THREE.AnimationMixer(m); this.act = {}; for (const c of A.soldier.animations) if (c.name !== 'TPose') { const a = this.act[c.name] = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(c.name === 'Idle' ? 1 : 0); a.time = Math.random() * c.duration; }
     this.root.updateMatrixWorld(true); this.hand = {}; this.curl = [];
     for (const s of ['Right', 'Left']) { const h = this.b[s + 'Hand'], inv = h.matrixWorld.clone().invert(), o = v().setFromMatrixPosition(h.matrixWorld), at = n => v().setFromMatrixPosition(this.b[s + 'Hand' + n].matrixWorld); const f = at('Middle1').sub(o).transformDirection(inv), t = at('Index1').sub(at('Pinky1')).transformDirection(inv); this.hand[s] = basis(f, t, q()).invert(); }
@@ -41,6 +42,7 @@ export class Soldier {
   // s: {x,y,z,yaw,speed,back,aiming,dir,air,climb,kneel,captive,lod}
   update(dt, s) {
     const r = this.root; r.position.set(s.x, s.y, s.z); r.rotation.set(0, s.yaw, 0);
+    const cam = Soldier.camera; if (cam) { const d = Math.hypot(cam.position.x - s.x, cam.position.y - s.y, cam.position.z - s.z) * cam.fov / 60, g = d > (Soldier.near || 22) * (this.skin.geometry === this.k.far ? .9 : 1) ? this.k.far : this.k.near; if (this.skin.geometry !== g) this.skin.geometry = g; }
     if (this.dead) return this.die(dt, s);
     const sp = Math.abs(s.speed), run = Math.max(0, Math.min(1, (sp - 1.9) / 1.8)), walk = Math.max(0, Math.min(1, sp / 1.2)) * (1 - run), tw = [1 - Math.min(1, walk + run), walk, run], k = 1 - Math.exp(-dt * 10);
     ['Idle', 'Walk', 'Run'].forEach((n, i) => { this.w[i] += (tw[i] - this.w[i]) * k; this.act[n].setEffectiveWeight(this.w[i]); }); const sg = s.back ? -1 : 1; this.act.Walk.timeScale = sg * Math.max(.6, sp / 1.55); this.act.Run.timeScale = sg * Math.max(.6, sp / 5.2) * 1.05;
@@ -50,7 +52,7 @@ export class Soldier {
     if (s.air) { this.spin(B.RightUpLeg, right, .85); this.spin(B.RightLeg, right, -1.15); this.spin(B.LeftUpLeg, right, .2); this.spin(B.LeftLeg, right, -.7); }
     if (s.climb) { this.climbT += s.speed * dt * 2.6; const c = Math.sin(this.climbT), up = i => .25 + .5 * (.5 + .5 * i * c); this.spin(B.RightUpLeg, right, .3 + up(1)); this.spin(B.RightLeg, right, -.5 - up(1)); this.spin(B.LeftUpLeg, right, .3 + up(-1)); this.spin(B.LeftLeg, right, -.5 - up(-1));
       for (const [n, i] of [['Right', -1], ['Left', 1]]) { t0.copy(r.position).addScaledVector(right, n === 'Right' ? .24 : -.24).addScaledVector(fwd, .4).setY(s.y + 1.62 + i * c * .22); this.ik(n, t0.clone(), v().copy(right).multiplyScalar(n === 'Right' ? .6 : -.6).setY(-1)); } if (this.gun) this.gun.visible = false; return; }
-    if (s.captive) { for (const [n, i] of [['Right', 1], ['Left', -1]]) { p0.setFromMatrixPosition(B.Head.matrixWorld); t0.copy(p0).addScaledVector(right, .13 * i).addScaledVector(fwd, -.1).setY(p0.y + .14); this.ik(n, t0.clone(), v().copy(right).multiplyScalar(i).addScaledVector(fwd, .25)); } return; }
+    if (s.captive) { for (const [n, i] of [['Right', 1], ['Left', -1]]) { p0.setFromMatrixPosition(B.Head.matrixWorld); t0.copy(p0).addScaledVector(right, .125 * i).addScaledVector(fwd, -.03).setY(p0.y + .045); this.ik(n, t0.clone(), v().copy(right).multiplyScalar(i).addScaledVector(fwd, .25)); } return; }
     if (!this.gun) return; if (this.far = s.lod) { this.gun.visible = true; }
     this.gun.visible = true; for (const [bone, cq] of this.curl) bone.quaternion.copy(cq);
     this.aim += ((s.aiming ? 1 : 0) - this.aim) * (1 - Math.exp(-dt * 11)); this.recoil *= Math.exp(-dt * 13); if (s.dir) this.dir.lerp(s.dir, 1 - Math.exp(-dt * 18)).normalize();
@@ -72,10 +74,11 @@ export class Soldier {
     const f = g.localToWorld(v().copy(g.userData.fore)); if (s.reloading) f.lerp(grip.clone().setY(grip.y - .22), Math.abs(Math.sin(s.reloading * Math.PI * 2)));
     q0.copy(g.quaternion).multiply(pist ? GRIP_L2 : GRIP_L).multiply(this.hand.Left); this.ik('Left', f.addScaledVector(d, pist ? -.06 : -.05).addScaledVector(up, pist ? -.02 : -.055).addScaledVector(rt, pist ? 0 : -.045), v().copy(right).multiplyScalar(-.45).setY(-1), q0.clone());
   }
-  kill() { this.dead = .001; if (this.gun) this.gunV = 1.2; this.pose = ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'Spine', 'Neck'].map(n => { const b = this.b[n], r = () => (Math.random() - .5); const o = { LeftUpLeg: [.35 + r() * .5, 0, .18], RightUpLeg: [.15 + r() * .4, 0, -.2], LeftLeg: [-.7 - r() * .6, 0, 0], RightLeg: [-.35 - r() * .5, 0, 0], LeftArm: [.5, r(), r()], RightArm: [.4, r(), r()], LeftForeArm: [0, 0, .7 + r()], RightForeArm: [0, 0, -.7 + r()], Spine: [.1 * r(), .3 * r(), .25 * r()], Neck: [r() * .6, r(), 0] }[n]; return [b, b.quaternion.clone(), b.quaternion.clone().multiply(q().setFromEuler(new THREE.Euler(...o)))]; }); }
+  kill() { this.dead = .001; const up = this.fall > 0, k1 = Math.random() * .3; // on the back a knee may point up; face down the shins lift instead
+    if (this.gun) this.gunV = 1.2; this.pose = ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'Spine', 'Neck'].map(n => { const b = this.b[n], r = () => (Math.random() - .5); const o = { LeftUpLeg: [up ? .5 + k1 : 0, 0, .18], RightUpLeg: [up ? .16 : 0, 0, -.2], LeftLeg: [up ? -.62 - k1 * 1.1 : -.5 - k1, 0, 0], RightLeg: [up ? -.2 : -.2 - k1, 0, 0], LeftArm: [.5, r(), r()], RightArm: [.4, r(), r()], LeftForeArm: [0, 0, .7 + r()], RightForeArm: [0, 0, -.7 + r()], Spine: [.1 * r(), .3 * r(), .25 * r()], Neck: [r() * .6, r(), 0] }[n]; return [b, b.quaternion.clone(), b.quaternion.clone().multiply(q().setFromEuler(new THREE.Euler(...o)))]; }); }
   die(dt, s) { // collapse: knees buckle, then the body tips over
     this.dead = Math.min(1, this.dead + dt * 1.75); const t = this.dead, e = t * t * (3 - 2 * t), f = Math.min(1, t * 1.6); for (const [b, a, z] of this.pose) b.quaternion.slerpQuaternions(a, z, Math.min(1, f * 1.2));
-    this.root.rotation.set(this.fall * 1.5 * e, s.yaw, 0, 'YXZ'); this.root.position.y = s.y + .13 * e; if (this.gun) { const g = this.gun; this.gunV -= 9.8 * dt; g.position.y = Math.max(s.y + .04, g.position.y + this.gunV * dt); if (g.position.y > s.y + .05) g.rotation.z += dt * 3; else g.rotation.set(0, g.rotation.y, Math.PI / 2); }
+    this.root.rotation.set(this.fall * 1.5 * e, s.yaw, 0, 'YXZ'); this.root.position.y = s.y + .16 * e; if (this.gun) { const g = this.gun; this.gunV -= 9.8 * dt; g.position.y = Math.max(s.y + .04, g.position.y + this.gunV * dt); if (g.position.y > s.y + .05) g.rotation.z += dt * 3; else g.rotation.set(0, g.rotation.y, Math.PI / 2); }
   }
   visible(x) { this.root.visible = x; if (this.gun) this.gun.visible = x; }
   dispose() { this.scene.remove(this.root); this.setGun(null); this.mixer.stopAllAction(); this.root.traverse(o => o.skeleton?.dispose()); }

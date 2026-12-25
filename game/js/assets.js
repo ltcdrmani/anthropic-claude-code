@@ -28,17 +28,18 @@ function canvasTex(w, h, draw, srgb = true) {
   return t;
 }
 
+const PEOPLE = ['marcos', 'guard', 'rifle', 'elite', 'boss', 'hostage', 'hostage2'];
 export async function loadAssets(progress) {
   const names = [['sand'], ['sand_n', 0], ['mud'], ['mud_n', 0], ['rock'], ['rock_n', 0], ['wood'], ['wood_n', 0],
-    ['metal_n', 0], ['metal_r', 0], ['brick'], ['concrete'], ['u_normal', 0], ['u_marcos'], ['u_enemy'], ['u_elite'], ['u_hostage'], ['smoke', 1, 'png']];
+    ['metal_n', 0], ['metal_r', 0], ['brick'], ['concrete'], ...PEOPLE.flatMap(n => [['h_' + n], ['h_' + n + '_n', 0]]), ['smoke', 1, 'png']];
   let done = 0; const total = names.length + 2;
   const tick = v => { progress(++done / total); return v; };
   await Promise.all([
     ...names.map(async ([n, s = 1, e]) => { A.tex[n] = await tex(n, !!s, e); tick(); }),
-    new GLTFLoader().loadAsync(base + 'model/soldier.glb').then(g => { A.soldier = g; tick(); }),
+    new GLTFLoader().loadAsync(base + 'model/people.glb').then(g => { A.soldier = g; tick(); }),
     new GLTFLoader().loadAsync(base + 'model/stone.glb').then(g => { g.scene.traverse(o => { if (o.isMesh) A.stone = o.geometry; }); tick(); }),
   ]);
-  for (const n of ['u_normal', 'u_marcos', 'u_enemy', 'u_elite', 'u_hostage']) A.tex[n].flipY = false;
+  for (const n of PEOPLE) A.tex['h_' + n].flipY = A.tex['h_' + n + '_n'].flipY = false;
 
   const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: 0, envMapIntensity: 1, ...o });
   const n = v => new THREE.Vector2(v, v), T = A.tex;

@@ -5,14 +5,14 @@ import { buildTank } from './vehicles.js';
 import { audio } from './audio.js';
 
 export const TYPES = {
-  guard:  { hp: 60,  gun: 'ak', uniform: 'enemy', speed: 3.0, burst: 2, rate: .19, rest: 1.5, dmg: 1, acc: 1, near: 7, far: 22 },
-  rifle:  { hp: 80,  gun: 'ak', uniform: 'enemy', speed: 3.6, burst: 4, rate: .13, rest: 1.25, dmg: 1, acc: 1, near: 8, far: 26 },
-  smg:    { hp: 65,  gun: 'uzi', uniform: 'enemy', speed: 4.4, burst: 7, rate: .085, rest: 1.1, dmg: .65, acc: .85, near: 4, far: 13 },
+  guard:  { hp: 60,  gun: 'ak', uniform: 'guard', speed: 3.0, burst: 2, rate: .19, rest: 1.5, dmg: 1, acc: 1, near: 7, far: 22 },
+  rifle:  { hp: 80,  gun: 'ak', uniform: 'rifle', speed: 3.6, burst: 4, rate: .13, rest: 1.25, dmg: 1, acc: 1, near: 8, far: 26 },
+  smg:    { hp: 65,  gun: 'uzi', uniform: 'rifle', speed: 4.4, burst: 7, rate: .085, rest: 1.1, dmg: .65, acc: .85, near: 4, far: 13 },
   elite:  { hp: 125, gun: 'ak', uniform: 'elite', speed: 4.0, burst: 5, rate: .11, rest: .95, dmg: 1.15, acc: 1.2, near: 8, far: 28 },
   heavy:  { hp: 260, gun: 'mg', uniform: 'elite', speed: 2.0, burst: 14, rate: .1, rest: 1.6, dmg: .8, acc: .8, near: 8, far: 32, scale: 1.08 },
-  sniper: { hp: 70,  gun: 'sniper', uniform: 'elite', speed: 2.5, burst: 1, rate: 1, rest: 3.0, dmg: 3.4, acc: 1.5, near: 20, far: 95, still: true, warn: 1.0 },
-  rpg:    { hp: 80,  gun: 'mg', uniform: 'enemy', speed: 3.0, burst: 1, rate: 1, rest: 4.0, dmg: 1, acc: 1, near: 12, far: 45, rocket: true },
-  boss:   { hp: 1500, gun: 'mg', uniform: 'elite', speed: 3.4, burst: 18, rate: .085, rest: 1.2, dmg: 1, acc: 1, near: 9, far: 34, scale: 1.14 },
+  sniper: { hp: 70,  gun: 'sniper', uniform: 'guard', speed: 2.5, burst: 1, rate: 1, rest: 3.0, dmg: 3.4, acc: 1.5, near: 20, far: 95, still: true, warn: 1.0 },
+  rpg:    { hp: 80,  gun: 'mg', uniform: 'guard', speed: 3.0, burst: 1, rate: 1, rest: 4.0, dmg: 1, acc: 1, near: 12, far: 45, rocket: true },
+  boss:   { hp: 1500, gun: 'mg', uniform: 'boss', speed: 3.4, burst: 18, rate: .085, rest: 1.2, dmg: 1, acc: 1, near: 9, far: 34, scale: 1.14 },
 };
 const turn = (a, b, m) => { let d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + Math.max(-m, Math.min(m, d)); };
 export const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -107,7 +107,7 @@ export class EnemyTank {
 }
 
 export class Hostage {
-  constructor(G, x, z) { this.G = G; this.x = x; this.z = z; this.y = 0; this.yaw = Math.PI; this.free = false; this.path = []; this.think = 0; this.speed = 0; this.rig = new Soldier(G.scene, 'hostage', null); this.stuck = 0; }
+  constructor(G, x, z) { this.G = G; this.x = x; this.z = z; this.y = 0; this.yaw = Math.PI; this.free = false; this.path = []; this.think = 0; this.speed = 0; this.rig = new Soldier(G.scene, G.hostages.length % 2 ? 'hostage2' : 'hostage', null); this.stuck = 0; }
   update(dt) {
     const G = this.G, P = G.player, d = Math.hypot(P.x - this.x, P.z - this.z);
     if (this.free) { this.think -= dt; if (d > 3.4 && P.y < 2) { if (this.think <= 0) { this.think = .6; this.path = G.world.phys.path(this.x, this.z, P.x, P.z); } const w = Enemy.prototype.walk.call(this, dt, d > 8 ? 6.2 : 4.2); if (w && this.mdir != null) this.yaw = turn(this.yaw, this.mdir, 8 * dt); } else { this.speed *= .8; this.path = []; } }

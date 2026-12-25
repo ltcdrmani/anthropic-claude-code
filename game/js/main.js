@@ -1,5 +1,6 @@
 // Boot, render pipeline, quality control, menus and the frame loop.
 import { DETAIL } from './look.js';
+import { Soldier } from './soldier.js';
 import * as THREE from 'three';
 import { EffectComposer } from '../vendor/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/jsm/postprocessing/RenderPass.js';
@@ -36,7 +37,7 @@ function pipeline(q) {
   const rt = new THREE.WebGLRenderTarget(W * pr, H * pr, { type: THREE.HalfFloatType, samples: q ? 4 : 0 }); composer = new EffectComposer(renderer, rt); composer.setPixelRatio(pr); composer.setSize(W, H); composer.addPass(new RenderPass(scene, camera)); gtao = null;
   if (q === 2) { gtao = new GTAOPass(scene, camera, W * pr * .5, H * pr * .5); gtao.updateGtaoMaterial({ radius: .7, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 10 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 10 }); hideForAO(gtao); composer.addPass(gtao); }
   if (q) { bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .32, .55, .95); composer.addPass(bloom); } composer.addPass(new OutputPass()); composer.addPass(grade); grade.uniforms.px.value.set(1 / (W * pr), 1 / (H * pr)); camera.aspect = W / H; camera.updateProjectionMatrix();
-  DETAIL.value = [2, 4, 5][q]; game.shadow = [1024, 2048, 3072][q]; game.hq = [.45, .8, 1.15][q]; if (game.world?.sun) game.world.shadowSize(game.shadow); for (const s of [game.fx?.smoke, game.fx?.fire]) if (s) s.m.uniforms.uH.value = H * pr;
+  DETAIL.value = [2, 4, 5][q]; Soldier.near = [9, 16, 24][q]; game.shadow = [1024, 2048, 3072][q]; game.hq = [.45, .8, 1.15][q]; if (game.world?.sun) game.world.shadowSize(game.shadow); for (const s of [game.fx?.smoke, game.fx?.fire]) if (s) s.m.uniforms.uH.value = H * pr;
 }
 // Ambient occlusion must ignore see-through things (smoke, glows, light cones).
 function hideForAO(p) {
