@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TYPES, TYPE, statsOf, stageOf, movesOf } from '../js/data.js';
+import { TYPES, TYPE, statsOf, stageOf, movesOf, formOf } from '../js/data.js';
 import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, slay, GUN, TITAN } from '../js/combat.js';
 import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest } from '../js/state.js';
 
@@ -78,6 +78,11 @@ test('the Dark God survives infinite damage for a while, always falls, and can n
 test('the head gun cuts down the Dark God through his shield, and anything else in one round', () => {
   const b = fighter({ type: 'darkgod', level: 9 }); b.wardUntil = 1e9; let n = 0; while (b.hp > 0) { assert.ok(slay(b).dmg > 0); n++; } assert.ok(n > 70 && n <= 80);
   const p = fighter({ type: 'phoenix', level: 50 }); assert.ok(slay(p).ko && p.hp === 0);
+});
+test('morphing changes the body, follows the real dragon, and a god stays a god', () => {
+  const d = { id: 1, type: 'fire', name: 'A', level: 6, wins: 0 }, f = formOf(d, 'storm'); assert.equal(f.type, 'storm'); assert.equal(f.name, 'A'); d.level++; assert.equal(f.level, 7); assert.equal(d.type, 'fire');
+  assert.ok(statsOf(f).hp < Infinity && fighter(formOf(d, 'divine')).god); assert.equal(formOf(d, 'fire'), d);
+  assert.equal(fighter(formOf({ ...d, type: 'divine' }, 'tide')).hp, Infinity);
 });
 test('sky plasma kills anything outright, through guard, shield and rebirth', () => {
   const a = fighter({ type: 'fire', level: 1 }), d = fighter({ type: 'phoenix', level: 90 }); use(d, 'guard', 0); d.shield = 1e6;

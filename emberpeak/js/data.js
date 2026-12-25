@@ -94,7 +94,10 @@ export const STAGES = [
 ];
 export const TIER_MULT = { elemental: 1, legendary: 1.4, dark: 7, god: Infinity };
 
-export const isGod = d => d.type === 'divine';
+/** `god` marks a Divine dragon that has morphed: it keeps its infinite health and damage in any shape. */
+export const isGod = d => d.type === 'divine' || !!d.god;
+/** Dragon `d` wearing another type's body. Level, name and wins still read from `d`, and it is never saved. */
+export const formOf = (d, type) => type === d.type ? d : Object.create(d, { type: { value: type }, god: { value: isGod(d) } });
 export const isBoss = d => d.type === 'darkgod';
 export const stageOf = d => isGod(d) || isBoss(d) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
 
