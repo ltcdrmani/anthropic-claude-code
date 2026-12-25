@@ -100,6 +100,15 @@ TYPE.wargod = T('wargod', 'War God', 'dark', 'War', 0, 'He lives to fight, and h
   { base: 0x4a4650, dark: 0x17141a, belly: 0xd86a20, glow: 0xff7a18, glowAmt: 1.2, mem: 0xb83c08, tip: 0xffc23a, horn: 0xffb030, eye: 0xffd040, pattern: 3, horns: 'ram', crest: 'spike', tail: 'blade', build: 'god', metal: .55, rough: .32, rim: 0xff9a40, hornMetal: 1, halo: 0xff6a10 },
   'War Fire', { name: 'Final Battle', kind: 'ball', fx: 'burn', desc: 'A falling war star that burns the target.' });
 TYPE.wargod.might = { hp: 2.5, power: 1.5 };
+/** Bends space: opens black holes that drag the player in, and blinks around them. */
+TYPE.voidgod = T('voidgod', 'Void God', 'dark', 'Void', 0, 'He comes from where there is nothing, and he wants to take you back.',
+  { base: 0x2a1648, dark: 0x07030f, belly: 0x7a3cc0, glow: 0xc060ff, glowAmt: 1.1, mem: 0x3c1478, tip: 0xff70e8, horn: 0xd8c8f0, eye: 0xff90ff, pattern: 2, horns: 'crown', crest: 'crystal', tail: 'fan', build: 'god', metal: .35, rough: .28, rim: 0xb070ff, hornMetal: 1, halo: 0xa030ff },
+  'Null Fire', { name: 'Event Horizon', kind: 'singularity', fx: 'weaken', desc: 'A black hole that weakens the target’s attacks.' });
+/** Poisons the ground: pools of acid, lines of fangs, and venom bombs for anyone in the air. */
+TYPE.venomgod = T('venomgod', 'Venom God', 'dark', 'Venom', 0, 'Where he walks, nothing grows. Do not stand still.',
+  { base: 0x1e4a24, dark: 0x061208, belly: 0xc8d850, glow: 0x80ff28, glowAmt: 1.1, mem: 0x2c7020, tip: 0xe0ff50, horn: 0x20281a, eye: 0xf0ff40, pattern: 1, horns: 'twist', crest: 'plate', tail: 'club', build: 'god', metal: .25, rough: .3, rim: 0xa0ff60, hornMetal: 1, halo: 0x60ff20 },
+  'Plague Fire', { name: 'Serpent Rain', kind: 'volley', fx: 'poison', desc: 'Venom that stacks each time it lands.' });
+TYPE.voidgod.might = { hp: 1.5, power: 1.05 }; TYPE.venomgod.might = { hp: 1.6, power: 1 };
 
 export const STAGES = [
   { name: 'Hatchling', from: 1, mult: 1 },
@@ -123,14 +132,14 @@ export const DRILLS = [
 ];
 export const evoOf = d => stageOf(d) === 2 ? EVO[(d.evo || 0) - 1] : undefined;
 export const TIER_MULT = { elemental: 1, legendary: 1.4, form: 1.4, dark: STORE ? 1 : 7, god: STORE ? 1.8 : Infinity };
-if (STORE) { TYPE.darkgod.might = { hp: 1.9, power: .7 }; TYPE.stormgod.might = { hp: 2, power: .7 }; TYPE.wargod.might = { hp: 2.4, power: .75 }; }
+if (STORE) { TYPE.darkgod.might = { hp: 1.9, power: .7 }; TYPE.stormgod.might = { hp: 2, power: .7 }; TYPE.wargod.might = { hp: 2.4, power: .75 }; TYPE.voidgod.might = { hp: 2.1, power: .72 }; TYPE.venomgod.might = { hp: 2.2, power: .7 }; }
 
 /** `god` marks a Divine dragon that has morphed: it keeps its infinite health and damage in any shape. */
 export const isGod = d => !STORE && (d.type === 'divine' || !!d.god);
 /** Dragon `d` wearing another type's body. Level, name and wins still read from `d`, and it is never saved. */
 export const formOf = (d, type) => type === d.type ? d : Object.create(d, { type: { value: type }, god: { value: isGod(d) }, kin: { value: d.type } });
 /** The rival gods: their colours for shockwaves and shields. */
-export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, dot: '#ff2844' }, stormgod: { a: 0xb0f0ff, b: 0x1840c0, shield: 0x40b0ff, dot: '#4cc8ff' }, wargod: { a: 0xffd080, b: 0xc03000, shield: 0xff8020, dot: '#ff9a1e' } };
+export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, dot: '#ff2844' }, stormgod: { a: 0xb0f0ff, b: 0x1840c0, shield: 0x40b0ff, dot: '#4cc8ff' }, wargod: { a: 0xffd080, b: 0xc03000, shield: 0xff8020, dot: '#ff9a1e' }, voidgod: { a: 0xe8b0ff, b: 0x4a10a0, shield: 0xa030ff, dot: '#c266ff' }, venomgod: { a: 0xd8ff80, b: 0x1c7010, shield: 0x60ff20, dot: '#8dff3a' } };
 export const isBoss = d => d.type in BOSSES;
 export const stageOf = d => isGod(d) || (isBoss(d) && !(STORE && d.kin)) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
 

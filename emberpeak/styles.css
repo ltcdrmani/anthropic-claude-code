@@ -76,6 +76,7 @@ body.matrix #view{filter:grayscale(1) sepia(1) hue-rotate(72deg) saturate(3.2) c
 .owner #meName::after{content:'OWNER';display:inline-block;margin-left:9px;padding:3px 8px;border-radius:3px 9px;background:#ffcf6b;color:#2a1a04;font:800 13px/1.2 var(--body);vertical-align:middle}
 @media(max-width:760px) and (pointer:coarse){body:has(#time):not(.fighting) #hint{left:calc(180px + var(--l))}body.paused:has(#time) #hint{left:calc(178px + var(--l))!important;padding:4px 8px;font-size:15px;line-height:1.15}#hint{left:calc(106px + var(--l));right:calc(10px + var(--r));transform:none;width:auto;max-width:none}}
 .tag.wargod{background:#5a2200e6;color:#ffe9cc}.tag.wargod b{color:#ffc23a}
+.tag.voidgod{background:#32105ee6;color:#f3e2ff}.tag.voidgod b{color:#ff9df0}.tag.venomgod{background:#123f10e6;color:#ecffd6}.tag.venomgod b{color:#c6ff4a}
 .tag.mine{background:#4b1f86e6;color:#f0e4ff}.tag.mine b{color:#d9b8ff}
 .fighting #team,#team[hidden]{display:none}
 .team{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:12px}.team>div{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ffffff12;border-radius:12px;padding:8px 8px 8px 14px}.team small{display:block;opacity:.8;font-size:15px}.team button{border:0;border-radius:5px 14px;background:#1d5a55;color:#f6ead4;font-weight:800;min-height:44px;padding:0 14px}

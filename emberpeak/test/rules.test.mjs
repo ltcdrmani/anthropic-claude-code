@@ -80,7 +80,7 @@ test('growing makes a dragon stronger without touching its save', () => {
   const d = { id: 1, type: 'fire', name: 'A', level: 6, wins: 0 }, a = statsOf(d); Object.defineProperty(d, 'boost', { value: 2.25, configurable: true, enumerable: false });
   assert.ok(Math.abs(statsOf(d).hp / a.hp - 2.25) < .01 && Math.abs(fighter(formOf(d, 'tide')).power / fighter({ ...d, type: 'tide' }).power - 2.25) < .02); assert.ok(!JSON.stringify(d).includes('boost'));
 });
-test('the War God is the strongest rival god', () => { const s = t => statsOf({ type: t, level: 7 }); for (const t of ['darkgod', 'stormgod']) assert.ok(s('wargod').hp > s(t).hp * 1.5 && s('wargod').power > s(t).power * 1.4); });
+test('the War God is the strongest rival god', () => { const s = t => statsOf({ type: t, level: 7 }); for (const t of Object.keys(BOSSES).filter(t => t !== 'wargod')) assert.ok(s('wargod').hp > s(t).hp * 1.5 && s('wargod').power > s(t).power * 1.4); });
 test('all rival gods are bosses: wounded by infinity, never eggs or ordinary rivals', () => {
   for (const type of Object.keys(BOSSES)) { const b = fighter({ type, level: 7 }), r = shoot(fighter({ type: 'divine', level: 1 }), b, 1, mid); assert.ok(b.boss && !r.ko && b.hp > 0 && !TYPES.includes(TYPE[type])); assert.equal(stageOf({ type, level: 1 }), 2); }
 });
