@@ -10,14 +10,14 @@ const pick = (r, a) => a[Math.floor(r() * a.length)];
 
 // Lighting presets. u = where the sun sits in the sky photo, so shadows match the picture.
 export const TIMES = {
-  night:    { cloud: 0.38, sky: 'night', u: .30, el: 38, sun: 0xa9c0ff, si: 2.1, env: 1.0, bg: .34, fog: 0x18213a, fd: .009, exp: 1.12, hill: 0x2b3347 },
-  dawn:     { cloud: 0.5, sky: 'overcast', u: .055, el: 16, sun: 0xffc48a, si: 3.0, env: .75, bg: .95, fog: 0xb39c84, fd: .0052, exp: .92, hill: 0x9a8a78 },
-  day:      { cloud: 0.5, sky: 'day', u: .60, el: 27, sun: 0xffe2b8, si: 4.6, env: .8, bg: 1, fog: 0xc9b89c, fd: .0036, exp: .86, hill: 0xb09c80 },
-  noon:     { cloud: 0.56, sky: 'noon', u: .60, el: 44, sun: 0xfff0d8, si: 5.0, env: .85, bg: 1, fog: 0xbfb6a4, fd: .0034, exp: .8, hill: 0xa89a84 },
-  sunset:   { cloud: 0.55, sky: 'sunset', u: .60, el: 13, sun: 0xffcfa8, si: 4.0, env: 1.05, bg: .95, fog: 0xab9688, fd: .0052, exp: .95, hill: 0x8a6c62 },
-  fire:     { cloud: 0.62, sky: 'fire', u: .665, el: 12, sun: 0xffc9a0, si: 3.7, env: 1.15, bg: 1, fog: 0x98807c, fd: .0055, exp: .98, hill: 0x6c5054 },
-  overcast: { cloud: 0.5, sky: 'overcast', u: .055, el: 40, sun: 0xe8e4dc, si: 1.9, env: 1.0, bg: .9, fog: 0x9b9c9a, fd: .0075, exp: .95, hill: 0x80807c },
-  storm:    { cloud: 0, sky: 'overcast', u: .055, el: 45, sun: 0xffcf96, si: 1.3, env: .95, bg: .5, fog: 0xa07a4e, fd: .026, exp: .9, hill: 0x8f6d48 },
+  night:    { cloud: 0.38, sky: 'night', u: .30, el: 38, sun: 0xa9c0ff, si: 2.7, env: 1.3, bg: .34, fog: 0x18213a, fd: .009, exp: 1.22, hill: 0x2b3347 },
+  dawn:     { cloud: 0.5, sky: 'overcast', u: .055, el: 16, sun: 0xffc48a, si: 3.3, env: 0.9, bg: .95, fog: 0xb39c84, fd: .0052, exp: 0.97, hill: 0x9a8a78 },
+  day:      { cloud: 0.5, sky: 'day', u: .60, el: 27, sun: 0xffe2b8, si: 4.7, env: 0.9, bg: 1, fog: 0xc9b89c, fd: .0036, exp: 0.89, hill: 0xb09c80 },
+  noon:     { cloud: 0.56, sky: 'noon', u: .60, el: 44, sun: 0xfff0d8, si: 5.0, env: 0.92, bg: 1, fog: 0xbfb6a4, fd: .0034, exp: 0.82, hill: 0xa89a84 },
+  sunset:   { cloud: 0.55, sky: 'sunset', u: .60, el: 13, sun: 0xffcfa8, si: 4.3, env: 1.3, bg: .95, fog: 0xab9688, fd: .0052, exp: 1.06, hill: 0x8a6c62 },
+  fire:     { cloud: 0.62, sky: 'fire', u: .665, el: 12, sun: 0xffc9a0, si: 4.1, env: 1.45, bg: 1, fog: 0x98807c, fd: .0055, exp: 1.1, hill: 0x6c5054 },
+  overcast: { cloud: 0.5, sky: 'overcast', u: .055, el: 40, sun: 0xe8e4dc, si: 2.3, env: 1.25, bg: .9, fog: 0x9b9c9a, fd: .0075, exp: 1.08, hill: 0x80807c },
+  storm:    { cloud: 0, sky: 'overcast', u: .055, el: 45, sun: 0xffcf96, si: 1.6, env: 1.15, bg: .5, fog: 0xa07a4e, fd: .026, exp: 1.0, hill: 0x8f6d48 },
 };
 
 export class World {
@@ -332,7 +332,7 @@ diffuseColor.rgb*=g;`);
   }
 }
 function coneMat() {
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float y,f;varying vec3 n,e;void main(){y=uv.y;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;f=smoothstep(2.,8.,-p.z);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float y,f;varying vec3 n,e;void main(){float s=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(vec3(1.,.72,.42)*.09*pow(y,2.2)*s*s*f,1.);}' });
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float y,f;varying vec3 n,e;void main(){y=uv.y;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;f=smoothstep(2.,8.,-p.z);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float y,f;varying vec3 n,e;void main(){float s=abs(dot(n,e))/max(length(n)*length(e),1e-4);gl_FragColor=vec4(vec3(1.,.72,.42)*.09*pow(clamp(y,0.,1.),2.2)*s*s*f,1.);}' });
 }
 function mergePlain(gs) { const b = new Batch(); gs.forEach(g => b.add('x', g)); return mergeB(b.parts.x); }
 import { mergeGeometries as mergeB } from '../vendor/jsm/utils/BufferGeometryUtils.js';
