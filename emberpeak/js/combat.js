@@ -25,12 +25,13 @@ const heal = (f, n) => { const b = f.hp; f.hp = Math.min(f.max, f.hp + n); retur
 /** Infinite damage kills anything but the Dark God: each hit takes a fixed share of him, and he shrugs off hits that come too fast. */
 export const WOUND = { share: .035, gap: .4, ward: 4 };   // `ward`: seconds his shield holds, raised at two thirds and one third of his health
 /** Hacks: `d.weak` multiplies every hit a dragon takes, and Infinity means one hit ends it, through any shield. `a.jammed` makes its attacks miss. */
+const tough = d => TYPE[d.type].might?.hp ?? 1;   // the War God also shrugs off part of the hits that take a share of his health
 function broken(d, r) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }
 function infinite(d, r, now) {
   if (d.weak === Infinity) return broken(d, r);
   if (!d.boss) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }   // nothing, not even rebirth, survives it
   if (now < d.woundAt || now < d.wardUntil) { r.immune = true; return r; }
-  d.woundAt = now + WOUND.gap; r.dmg = Math.ceil(d.max * WOUND.share * (d.weak || 1)); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
+  d.woundAt = now + WOUND.gap; r.dmg = Math.ceil(d.max * WOUND.share * (d.weak || 1) / tough(d)); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
 }
 /** The AK-47's laser, the biggest beam in the game: seconds to recharge, beam width, length, and how far from its centre it kills. */
 export const AK = { cd: 20, w: 15, len: 700, kill: 24 };
@@ -40,7 +41,7 @@ export const LASER = { rate: 3, mult: 2, reach: 140 };
 export const SLAYER = { rate: 9, reach: 130, share: .0125 };
 export function slay(d) {
   const r = { dmg: 0, revived: false, ko: false }; if (!alive(d)) return r; if (!d.boss || d.weak === Infinity) return infinite(d, r, 0);
-  r.dmg = Math.ceil(d.max * SLAYER.share * (d.weak || 1)); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
+  r.dmg = Math.ceil(d.max * SLAYER.share * (d.weak || 1) / tough(d)); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
 }
 /** Health lost in a fight never goes below `floor`. The player has one against the Dark God, so that fight cannot be lost. */
 const lose = (d, n) => { d.hp = Math.max(d.floor || 0, d.hp - n); };

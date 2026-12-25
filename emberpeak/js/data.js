@@ -93,6 +93,11 @@ TYPE.darkgod = T('darkgod', 'Dark God', 'dark', 'Shadow', 0, 'The Divine dragon�
 TYPE.stormgod = T('stormgod', 'Thunder God', 'dark', 'Storm', 0, 'He rides the storm, and he is looking for you.',
   { base: 0x24407c, dark: 0x080e28, belly: 0xc8d8f0, glow: 0x60d8ff, glowAmt: 1, mem: 0x2c58b0, tip: 0xfff080, horn: 0xe8e4c0, eye: 0xfff27a, pattern: 3, horns: 'crescent', crest: 'fin', tail: 'plume', build: 'god', metal: .3, rough: .3, rim: 0x90e8ff, hornMetal: 1, halo: 0x40c8ff },
   'Tempest Fire', { name: 'Heaven’s Wrath', kind: 'bolt', fx: 'slow', desc: 'Lightning from a clear sky that slows the target’s attacks.' });
+/** The strongest rival god. `might` lifts him above the others, and he never stops attacking. */
+TYPE.wargod = T('wargod', 'War God', 'dark', 'War', 0, 'He lives to fight, and he has chosen you.',
+  { base: 0x4a4650, dark: 0x17141a, belly: 0xd86a20, glow: 0xff7a18, glowAmt: 1.2, mem: 0xb83c08, tip: 0xffc23a, horn: 0xffb030, eye: 0xffd040, pattern: 3, horns: 'ram', crest: 'spike', tail: 'blade', build: 'god', metal: .55, rough: .32, rim: 0xff9a40, hornMetal: 1, halo: 0xff6a10 },
+  'War Fire', { name: 'Final Battle', kind: 'ball', fx: 'burn', desc: 'A falling war star that burns the target.' });
+TYPE.wargod.might = { hp: 2.5, power: 1.5 };
 
 export const STAGES = [
   { name: 'Hatchling', from: 1, mult: 1 },
@@ -106,14 +111,14 @@ export const isGod = d => d.type === 'divine' || !!d.god;
 /** Dragon `d` wearing another type's body. Level, name and wins still read from `d`, and it is never saved. */
 export const formOf = (d, type) => type === d.type ? d : Object.create(d, { type: { value: type }, god: { value: isGod(d) } });
 /** The rival gods: their colours for shockwaves and shields. */
-export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, dot: '#ff2844' }, stormgod: { a: 0xb0f0ff, b: 0x1840c0, shield: 0x40b0ff, dot: '#4cc8ff' } };
+export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, dot: '#ff2844' }, stormgod: { a: 0xb0f0ff, b: 0x1840c0, shield: 0x40b0ff, dot: '#4cc8ff' }, wargod: { a: 0xffd080, b: 0xc03000, shield: 0xff8020, dot: '#ff9a1e' } };
 export const isBoss = d => d.type in BOSSES;
 export const stageOf = d => isGod(d) || isBoss(d) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
 
 export function statsOf(d) {
   if (isGod(d)) return { hp: Infinity, power: Infinity };
   const m = TIER_MULT[TYPE[d.type].tier] * STAGES[stageOf(d)].mult * (1 + .12 * (d.level - 1));
-  return { hp: Math.round(310 * m), power: Math.round(14 * m * 10) / 10 };
+  const k = TYPE[d.type].might; return { hp: Math.round(310 * m * (k?.hp ?? 1)), power: Math.round(14 * m * (k?.power ?? 1) * 10) / 10 };
 }
 
 /** The four buttons, plus the Divine dragon's railgun. `range` is the reach beyond the two bodies; `cd` is seconds between uses. */

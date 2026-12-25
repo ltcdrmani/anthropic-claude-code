@@ -188,7 +188,7 @@ function plan(type, stage) {
     J['tips' + S] = [w(6.7, .3, -.9), w(5.9, 0, -2.75), w(4.5, -.25, -3.75), w(2.75, -.42, -3.85)];
     J['side' + S] = [m * .3 * W, H + .3, -1.35];
   }
-  return { L, J, P, H, W, N, TL, hs, s, stage, tEnd, scale: s.scale * (type === 'divine' ? 1.4 : type === 'darkgod' ? 1.7 : type === 'stormgod' ? 1.65 : 1), snout: s.snout, type };
+  return { L, J, P, H, W, N, TL, hs, s, stage, tEnd, scale: s.scale * (type === 'divine' ? 1.4 : type === 'darkgod' ? 1.7 : type === 'stormgod' ? 1.65 : type === 'wargod' ? 1.9 : 1), snout: s.snout, type };
 }
 
 // ---------- geometry ----------
@@ -414,7 +414,7 @@ export class Dragon {
     const lm = new THREE.MeshStandardMaterial({ color: col(L.base).lerp(col(L.dark), .55), roughness: .6 }); this.mats.push(em, lm); this.lids = [];
     for (const m of [1, -1]) { const e = new THREE.Group(); e.position.set(m * .181 * hs, .108 * hs, .385 * hs); e.scale.setScalar(er); e.rotation.y = m * 1.12; const ball = new THREE.Mesh(eyeGeo, em), lid = new THREE.Mesh(lidGeo, lm); ball.rotation.y = -m * .12; e.add(ball, lid); this.lids.push([lid, m]); this.b.head.add(e); }
     this.mouth = new THREE.Object3D(); this.mouth.position.set(0, -.1 * hs, (g.hd.end + .12) * hs); this.b.head.add(this.mouth);
-    if (type === 'darkgod' || type === 'stormgod') this.addHalo(hs, TYPE[type].look.halo); if (type === 'divine') { this.addHalo(hs); this.addRailgun(hs, g.hd.end); }
+    if (type === 'darkgod' || type === 'stormgod' || type === 'wargod') this.addHalo(hs, TYPE[type].look.halo); if (type === 'divine') { this.addHalo(hs); this.addRailgun(hs, g.hd.end); }
     this.height = (p.J.head[1] + .4 * hs) * p.scale; this.radius = 1.55 * p.scale * (type === 'divine' ? 1.05 : 1); this.reach = p.J.head[2] * p.scale;
     this.phase = Math.random() * 9; this.gait = 0; this.speed = 0; this.turn = 0; this.sprd = 0; this.jawT = 0; this.jaw = 0; this.act = null; this.dead = 0; this.guard = 0; this.flash = 0; this.charge = 0; this.lookY = 0; this.lookP = 0; this.battle = 0; this.air = 0; this.wing = 0; this.effort = 0; this.blink = 2;
   }

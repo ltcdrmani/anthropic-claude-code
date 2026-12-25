@@ -76,7 +76,8 @@ test('the Dark God survives infinite damage for a while, always falls, and can n
   assert.equal(n, 29); const w = fighter({ type: 'darkgod', level: lv }); w.wardUntil = 5; assert.ok(shoot(god, w, 1, mid).immune && hit(me, w, 'special', 1, { rnd: mid }).immune && w.hp === w.max); const c = fighter({ type: 'darkgod', level: lv }); me.floor = 50;
   for (let i = 0; i < 300; i++) hit(c, me, 'special', i * 10, { rnd: mid, soft: FURY }); assert.equal(me.hp, 50);
 });
-test('both rival gods are bosses: wounded by infinity, never eggs or ordinary rivals', () => {
+test('the War God is the strongest rival god', () => { const s = t => statsOf({ type: t, level: 7 }); for (const t of ['darkgod', 'stormgod']) assert.ok(s('wargod').hp > s(t).hp * 1.5 && s('wargod').power > s(t).power * 1.4); });
+test('all rival gods are bosses: wounded by infinity, never eggs or ordinary rivals', () => {
   for (const type of Object.keys(BOSSES)) { const b = fighter({ type, level: 7 }), r = shoot(fighter({ type: 'divine', level: 1 }), b, 1, mid); assert.ok(b.boss && !r.ko && b.hp > 0 && !TYPES.includes(TYPE[type])); assert.equal(stageOf({ type, level: 1 }), 2); }
 });
 test('the head gun cuts down the Dark God through his shield, and anything else in one round', () => {
