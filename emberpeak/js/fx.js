@@ -90,7 +90,7 @@ export class FX {
     it.done = () => { this.nuke(to, v); hit?.(); }; this.emit(from, 12, { c: 0xfff0b0, c2: 0xff8a20, speed: 9, dir: v, spread: .35, size: 1, life: .16 });
   }
   /** A crimson meteor falling on a spot. `hit` runs when it lands. */
-  meteor(to, hit) {
+  doom(to, hit) {
     const from = to.clone().add(V(R(14), 58, R(14))), m = this.mesh('orb', 'orb', 0xffc0b0, 0xff1830), p = V(); this.add(m, .7, (f, dt) => { p.lerpVectors(from, to, f * f); m.position.copy(p); m.scale.setScalar(2.4); if (dt) this.emit(p, 7, { c: 0xff7050, c2: 0x90001c, speed: 2.5, size: 1.7, life: .6 }); }).done = () => {
       this.burst(to, 0xff8060, 0xd00828, 1.8); this.emit(to, 26, { c: 0x40202a, speed: 8, size: 2, life: 1.2, grav: -1 }); this.ring(V(to.x, to.y + .4, to.z), 0xffb0a0, 0xff1830, 9, .7); hit?.(); };
   }

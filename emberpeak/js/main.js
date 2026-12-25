@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.js';
 import { TYPE, STAGES, stageOf, statsOf, movesOf, playerMoves, SKY, isGod, isBoss, formOf, fmt } from './data.js';
 import * as K from './combat.js';
 import * as St from './state.js';
-import { Dragon, presculpt, scales, sunDir } from './dragon.js';
+import { Dragon, presculpt, shapes, scales, sunDir } from './dragon.js';
 import { World, height, steep, pushOut, hole, grow, pull, fall, EDGE, SKY_EDGE, LAKE } from './world.js';
 import { FX } from './fx.js';
 import { Chest } from './chests.js';
@@ -158,7 +158,7 @@ function godStep(r, dt) {
   if (now < r.power || K.on(f, 'stun', now)) return; const kind = r.next || 'wave'; r.next = kind === 'wave' ? 'rain' : 'wave'; r.power = now + (r.rage ? 4.5 : 7);
   const live = () => battle?.r === r && !battle.over;
   if (kind === 'wave') { fx.tell(() => r.pos, .9, 13); snd.sfx('warn'); fx.after(.9, () => { if (!live()) return; fx.nova(r.center, 0xff5060, 0x70000c, 20); snd.sfx('boom'); const d = V(P.pos.x - r.pos.x, 0, P.pos.z - r.pos.z), l = d.length(); if (l < 30) { r.shove = d.normalize().multiplyScalar(isGod(P.data) ? 34 : 48); godHit(r, 1.6); } }); }
-  else for (let i = 0; i < (r.rage ? 8 : 5); i++) fx.after(i * .45, () => { if (!live()) return; const a = Math.random() * 6.28, l = i % 2 ? 3 + Math.random() * 11 : 0, x = P.pos.x + Math.cos(a) * l, z = P.pos.z + Math.sin(a) * l, at = V(x, l || P.fly ? Math.max(0, height(x, z)) : P.pos.y, z); if (P.fly) at.y = P.pos.y; fx.tell(() => at, .9, 6); fx.after(.25, () => fx.meteor(at, () => { snd.sfx('boom', .7); if (live() && at.distanceTo(P.pos) < 6 + P.r) godHit(r, 1.1); })); });
+  else for (let i = 0; i < (r.rage ? 8 : 5); i++) fx.after(i * .45, () => { if (!live()) return; const a = Math.random() * 6.28, l = i % 2 ? 3 + Math.random() * 11 : 0, x = P.pos.x + Math.cos(a) * l, z = P.pos.z + Math.sin(a) * l, at = V(x, l || P.fly ? Math.max(0, height(x, z)) : P.pos.y, z); if (P.fly) at.y = P.pos.y; fx.tell(() => at, .9, 6); fx.after(.25, () => fx.doom(at, () => { snd.sfx('boom', .7); if (live() && at.distanceTo(P.pos) < 6 + P.r) godHit(r, 1.1); })); });
 }
 function godHit(r, mult) { const h = K.shoot(r.f, P.f, now, undefined, mult); if (h.immune) return; P.dragon.flash = h.guarded ? .3 : 1; if (h.guarded) ui.pop(P.head(), 'Guarded', 'note'); else if (!P.dragon.act) P.dragon.play('hit', .4); ui.pop(P.center(), fmt(Math.max(1, h.dmg)), 'mine crit'); after(P, h); }
 function push(a, b) { const d = dist(a, b), m = (a.r + b.r) * .82; if (d < m && d > .01) { const k = (m - d) * .5 / d, x = (a.pos.x - b.pos.x) * k, z = (a.pos.z - b.pos.z) * k; a.pos.x += x; a.pos.z += z; b.pos.x -= x; b.pos.z -= z; } }
@@ -476,4 +476,4 @@ async function boot() {
 }
 boot().catch(e => { console.error(e); $('play').textContent = 'This device could not start the 3D view'; $('tag').textContent = 'Emberpeak needs WebGL 2. Try a current version of Chrome, Safari, Edge or Firefox.'; });
 // a handle for automated tests
-globalThis.__ember = { morph,  get fx() { return fx; }, get boss() { return boss(); }, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D, renderer };
+globalThis.__ember = { morph, shapes,  get fx() { return fx; }, get boss() { return boss(); }, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D, renderer };

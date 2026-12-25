@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { FORMS } from '../js/forms.js';
 import { TYPES, TYPE, statsOf, stageOf, movesOf, formOf } from '../js/data.js';
 import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, slay, GUN, TITAN } from '../js/combat.js';
 import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest } from '../js/state.js';
@@ -83,6 +84,10 @@ test('morphing changes the body, follows the real dragon, and a god stays a god'
   const d = { id: 1, type: 'fire', name: 'A', level: 6, wins: 0 }, f = formOf(d, 'storm'); assert.equal(f.type, 'storm'); assert.equal(f.name, 'A'); d.level++; assert.equal(f.level, 7); assert.equal(d.type, 'fire');
   assert.ok(statsOf(f).hp < Infinity && fighter(formOf(d, 'divine')).god); assert.equal(formOf(d, 'fire'), d);
   assert.equal(fighter(formOf({ ...d, type: 'divine' }, 'tide')).hp, Infinity);
+});
+test('there are 100 extra forms, all different, and none is an egg or a wild rival', () => {
+  assert.equal(FORMS.length, 100); for (const k of [f => f.id, f => f.name, f => f.special.name, f => f.special.kind + f.special.fx, f => f.look.base + '/' + f.look.glow]) assert.equal(new Set(FORMS.map(k)).size, 100);
+  for (const f of FORMS) { assert.equal(TYPE[f.id], f); assert.ok(!TYPES.includes(f) && !TYPES.some(t => t.name === f.name)); const a = fighter({ type: f.id, level: 5 }), b = fighter({ type: 'fire', level: 5 }); assert.ok(hit(a, b, 'special', 0, { rnd: mid }).dmg > 0); }
 });
 test('sky plasma kills anything outright, through guard, shield and rebirth', () => {
   const a = fighter({ type: 'fire', level: 1 }), d = fighter({ type: 'phoenix', level: 90 }); use(d, 'guard', 0); d.shield = 1e6;

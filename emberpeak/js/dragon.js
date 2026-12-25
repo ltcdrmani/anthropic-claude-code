@@ -312,7 +312,9 @@ function geometry(type, stage, detail) {
   const g = { p, skin: skin.geometry(), horn: horn.geometry(), wing: wing.geometry(), hd };
   if (gem) { for (const k of ['horn']) { const q = g[k].toNonIndexed(); q.computeVertexNormals(); g[k] = q; } }
   g.wing.computeVertexNormals();
-  cache.set(key, g); return g;
+  g.form = TYPE[type].tier === 'form'; g.used = 0; cache.set(key, g);
+  if (g.form) { const idle = [...cache].filter(([k, q]) => q.form && !q.used && q !== g); for (const [k, q] of idle.slice(0, Math.max(0, idle.length - 4))) { q.skin.dispose(); q.horn.dispose(); q.wing.dispose(); cache.delete(k); } }   // keep the last few morphs, free the rest
+  return g;
 }
 
 function hornSet(kind, cone, A, hs, k, wing, L) {
@@ -399,7 +401,7 @@ const eyeGeo = new THREE.SphereGeometry(1, 20, 14), lidGeo = new THREE.SphereGeo
 
 export class Dragon {
   constructor(type, stage, { detail = 1, shadow = true } = {}) {
-    this.type = type; this.stage = stage; const g = geometry(type, stage, detail), p = g.p; this.plan = p; const L = p.L;
+    this.type = type; this.stage = stage; const g = this.shape = geometry(type, stage, detail), p = g.p; g.used++; this.plan = p; const L = p.L;
     this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.body.scale.setScalar(p.scale); this.scale = p.scale;
     this.bones = NAMES.map(n => { const b = new THREE.Bone(); b.name = n; return b; }); this.b = Object.fromEntries(NAMES.map((n, i) => [n, this.bones[i]])); this.rest = {};
     for (const n of NAMES) { const q = p.J[n], par = p.P[n], o = par ? p.J[par] : [0, 0, 0]; this.b[n].position.set(q[0] - o[0], q[1] - o[1], q[2] - o[2]); this.rest[n] = this.b[n].position.clone(); if (par) this.b[par].add(this.b[n]); }
@@ -539,7 +541,10 @@ export class Dragon {
     if (this.halo) this.halo.rotation.z = T * .25;
   }
   mouthPos(v = new THREE.Vector3()) { return this.mouth.getWorldPosition(v); }
-  dispose() { this.skeleton.dispose(); for (const m of this.mats) m.dispose(); this.group.removeFromParent(); }
+  dispose() {
+    if (this.shape) { this.shape.used--; this.shape = null; } this.group.traverse(o => { if (o.isMesh && !this.meshes.includes(o) && o.geometry !== eyeGeo && o.geometry !== lidGeo) o.geometry.dispose(); });   // guns and halos are built per dragon
+    this.skeleton.dispose(); for (const m of this.mats) m.dispose(); this.group.removeFromParent(); }
 }
 /** Shape one type ahead of time, so it does not hitch when it first appears. */
+export const shapes = () => [...cache.values()].filter(q => q.form).length;
 export const presculpt = (type, stage, detail) => geometry(type, stage, detail);

@@ -10,6 +10,7 @@ There is no build step. Serve this folder with any static server and open `index
 | `js/state.js` | Collection, levels, diamonds, chest rewards and saving |
 | `js/sculpt.js`, `js/dragon.js` | Dragon modelling, scale shaders and animation |
 | `js/data.js` note | The Dark God (`darkgod`) is a boss outside the `TYPES` list: no egg, never an ordinary rival |
+| `js/forms.js` | The 100 extra dragons for the Morph power, in ten families |
 | `js/world.js` | Terrain, the railgun's pull, sky, water, forest, floating mountains, wildlife |
 | `js/chests.js` | Treasure chests |
 | `js/fx.js`, `js/audio.js` | Attack effects; synthesised music and sound |

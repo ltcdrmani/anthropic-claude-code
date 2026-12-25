@@ -5,6 +5,8 @@
 //   horns/crest/tail part styles, build (proportions preset), metal, rough, rim (edge sheen).
 // special: kind picks the visual, fx picks what it does besides damage.
 
+import { FORMS } from './forms.js';
+
 const T = (id, name, tier, element, cost, blurb, look, breath, special) =>
   ({ id, name, tier, element, cost, blurb, look, breath, special });
 
@@ -82,6 +84,7 @@ export const TYPES = [
     'Divine Fireball', { name: 'Plasma Beam', kind: 'plasma', fx: 'none', desc: 'A stream of plasma from the mouth. Infinite damage. Its jaws also hold the Orbital Railgun, which swallows everything except you.' }),
 ];
 export const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
+for (const f of FORMS) TYPE[f.id] = f;   // morph only
 /** The rival god. He is not in TYPES, so he has no egg and never appears as an ordinary wild dragon. */
 TYPE.darkgod = T('darkgod', 'Dark God', 'dark', 'Shadow', 0, 'The Divine dragon’s rival.',
   { base: 0x1e141a, dark: 0x060306, belly: 0x5c1220, glow: 0xff2440, glowAmt: .9, mem: 0x4a0c1a, tip: 0xff3850, horn: 0x5a0a12, eye: 0xff4020, pattern: 3, horns: 'divine', crest: 'spike', tail: 'blade', build: 'god', metal: .3, rough: .34, rim: 0xff5060, hornMetal: 1, halo: 0xff1830 },
@@ -92,7 +95,7 @@ export const STAGES = [
   { name: 'Guardian', from: 5, mult: 1.18 },
   { name: 'Ancient', from: 12, mult: 1.4 },
 ];
-export const TIER_MULT = { elemental: 1, legendary: 1.4, dark: 7, god: Infinity };
+export const TIER_MULT = { elemental: 1, legendary: 1.4, form: 1.4, dark: 7, god: Infinity };
 
 /** `god` marks a Divine dragon that has morphed: it keeps its infinite health and damage in any shape. */
 export const isGod = d => d.type === 'divine' || !!d.god;

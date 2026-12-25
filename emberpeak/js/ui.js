@@ -1,4 +1,5 @@
 // Interface: heads-up display, panels and floating numbers. Names are player text, so they only ever go in as textContent.
+import { FORM_GROUPS } from './forms.js';
 import { TYPES, TYPE, STAGES, stageOf, statsOf, playerMoves, isGod, fmt, css } from './data.js';
 import { active, priceOf } from './state.js';
 
@@ -59,8 +60,10 @@ function typeFacts(t) { const god = t.tier === 'god', s = statsOf({ type: t.id, 
 /** Every body the dragon can take. Its own comes first. */
 export function morph(d, now, onPick, onClose) {
   const p = open('Morph into', { onClose }); p.append(el('p', 'lead', `${d.name} keeps its name and level.${isGod(d) ? ' It stays infinite in every form.' : ''} Your mini dragon changes too.`));
+  const find = el('input'), none = el('p', 'lead', 'No dragon has that name.'); find.type = 'text'; find.id = 'find'; find.placeholder = 'Search dragons'; find.ariaLabel = 'Search dragons'; find.autocomplete = 'off'; none.hidden = true; p.append(find, none);
   const tile = (g, q, label, cls = '') => { const e = el('button', 'egg' + cls); e.dataset.form = q.id; e.ariaPressed = q.id === now; e.innerHTML = shell(q) + `<span>${label}</span>`; e.onclick = () => onPick(q.id); g.append(e); };
-  for (const [name, list] of [['Gods', [TYPE.divine, TYPE.darkgod]], ['Elemental dragons', TYPES.filter(q => q.tier === 'elemental')], ['Legendary dragons', TYPES.filter(q => q.tier === 'legendary')]]) { p.append(el('h3', '', name)); const g = el('div', 'eggs'); for (const q of list) tile(g, q, q.id === d.type ? `${q.name} (you)` : q.name); p.append(g); }
+  for (const [name, list] of [['Gods', [TYPE.divine, TYPE.darkgod]], ['Elemental dragons', TYPES.filter(q => q.tier === 'elemental')], ['Legendary dragons', TYPES.filter(q => q.tier === 'legendary')], ...FORM_GROUPS]) { const s = el('section'), g = el('div', 'eggs'); for (const q of list) tile(g, q, q.id === d.type ? `${q.name} (you)` : q.name); s.append(el('h3', '', name), g); p.append(s); }
+  find.oninput = () => { const w = find.value.trim().toLowerCase(); let any = false; for (const s of p.querySelectorAll('section')) { const all = s.firstChild.textContent.toLowerCase().includes(w); let n = 0; for (const e of s.querySelectorAll('.egg')) { e.hidden = !(all || e.textContent.toLowerCase().includes(w)); n += !e.hidden; } s.hidden = !n; any ||= n > 0; } none.hidden = any; };
 }
 
 /** Egg shop. `first` limits it to the free starter eggs. */
