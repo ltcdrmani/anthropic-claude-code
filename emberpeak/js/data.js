@@ -117,7 +117,7 @@ export const stageOf = d => isGod(d) || isBoss(d) ? 2 : d.level >= 12 ? 2 : d.le
 
 export function statsOf(d) {
   if (isGod(d)) return { hp: Infinity, power: Infinity };
-  const m = TIER_MULT[TYPE[d.type].tier] * STAGES[stageOf(d)].mult * (1 + .12 * (d.level - 1));
+  const m = TIER_MULT[TYPE[d.type].tier] * STAGES[stageOf(d)].mult * (1 + .12 * (d.level - 1)) * (d.boost || 1);   // `boost`: strength from growing, never saved
   const k = TYPE[d.type].might; return { hp: Math.round(310 * m * (k?.hp ?? 1)), power: Math.round(14 * m * (k?.power ?? 1) * 10) / 10 };
 }
 
@@ -136,5 +136,5 @@ export function movesOf(type) {
   ];
 }
 
-export const fmt = n => n === Infinity ? '∞' : Math.round(n).toLocaleString('en');
+export const fmt = n => n === Infinity ? '∞' : Math.abs(n) >= 1e9 ? n.toLocaleString('en', { notation: 'compact', maximumFractionDigits: 1 }) : Math.round(n).toLocaleString('en');
 export const css = h => '#' + h.toString(16).padStart(6, '0');
