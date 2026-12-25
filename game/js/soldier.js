@@ -10,7 +10,7 @@ const a0 = v(), b0 = v(), c0 = v(), d0 = v(), e0 = v(), t0 = v(), p0 = v(), g0 =
 const mats = {};
 function skin(name) {
   if (mats[name]) return mats[name]; let body, visor; A.soldier.scene.traverse(o => { if (o.isMesh) (/visor/i.test(o.name) ? visor = o.material : body = o.material); });
-  const b = body.clone(), vz = visor.clone(); b.map = A.tex['u_' + name]; b.metalness = .05; b.roughness = .8; b.envMapIntensity = .9; if (b.normalMap) b.normalScale.set(1.2, 1.2);
+  const b = body.clone(), vz = visor.clone(); b.map = A.tex['u_' + name]; b.metalness = .05; b.roughness = .8; b.envMapIntensity = .9; b.normalMap = A.tex.u_normal; b.normalScale.set(1.2, 1.2);
   vz.color.set({ marcos: 0x39443a, enemy: 0x17130e, elite: 0x3a0806, hostage: 0x20262c }[name]); vz.metalness = .6; vz.roughness = .22; return mats[name] = { b, vz };
 }
 function basis(f, t, out) { const y = f.clone().normalize(), x = t.clone().addScaledVector(y, -t.dot(y)).normalize(), z = v().crossVectors(x, y); return out.setFromRotationMatrix(m0.makeBasis(x, y, z)); }
