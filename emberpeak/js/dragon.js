@@ -418,6 +418,11 @@ export class Dragon {
     this.height = (p.J.head[1] + .4 * hs) * p.scale; this.radius = 1.55 * p.scale * (type === 'divine' ? 1.05 : 1); this.reach = p.J.head[2] * p.scale;
     this.phase = Math.random() * 9; this.gait = 0; this.speed = 0; this.turn = 0; this.sprd = 0; this.jawT = 0; this.jaw = 0; this.act = null; this.dead = 0; this.guard = 0; this.flash = 0; this.charge = 0; this.lookY = 0; this.lookP = 0; this.battle = 0; this.air = 0; this.wing = 0; this.effort = 0; this.blink = 2;
   }
+  /** Swap to a lighter body for dragons far away, or back with null. The skeleton stays, so nothing jumps. */
+  lod(detail, shadow) {
+    if (this.lodNow !== detail) { this.lodNow = detail; const g = detail ? geometry(this.type, this.stage, detail) : this.shape; [g.skin, g.horn, g.wing].forEach((q, i) => this.meshes[i].geometry = q); for (const [lid] of this.lids) lid.parent.visible = !detail; }
+    if (this.shade !== shadow) { this.shade = shadow; for (const m of this.meshes) m.castShadow = shadow; }
+  }
   addHalo(hs, color) {
     const g = this.halo = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: color ?? 0xffc040, metalness: 1, roughness: .15, emissive: color ?? 0xffb030, emissiveIntensity: 1.5 });
     g.add(new THREE.Mesh(new THREE.TorusGeometry(.62 * hs, .028 * hs, 10, 64), gold), new THREE.Mesh(new THREE.TorusGeometry(.74 * hs, .012 * hs, 8, 64), gold));

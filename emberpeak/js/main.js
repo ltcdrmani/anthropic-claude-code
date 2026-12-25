@@ -15,7 +15,9 @@ const { $ } = ui, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp
 let S = St.load();
 const coarse = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const low = S.quality === 'low' || (S.quality === 'auto' && (coarse || (navigator.hardwareConcurrency || 8) < 4));
-const Q = low ? { shadow: 1024, grass: 11000, grassR: 34, trees: 150, leaves: 15, flora: .55, motes: 160, dpr: 2, floor: 1.5, detail: .85, bloom: false, rivals: 18 } : { shadow: 4096, grass: 32000, grassR: 48, trees: 230, leaves: 25, flora: 1, motes: 360, dpr: 2, floor: 1.5, detail: 1.15, bloom: true, rivals: 32 };
+const Q = low ? { shadow: 1024, grass: 11000, grassR: 34, trees: 150, leaves: 15, flora: .55, motes: 160, dpr: 2, floor: 1.5, detail: .85, bloom: false, near: 18, fine: 7, sight: 210 } : { shadow: 4096, grass: 32000, grassR: 48, trees: 230, leaves: 25, flora: 1, motes: 360, dpr: 2, floor: 1.5, detail: 1.15, bloom: true, near: 32, fine: 16, sight: 260 };
+// `near` dragons live around the player and 100 more are spread over the whole map. Only the closest `fine` are drawn in full detail.
+Q.rivals = Q.near + 100;
 // Monitors and TVs show far more of the valley, so fill the extra room: thicker, deeper grass, more plants, longer views, finer dragons.
 if (!low && Math.max(screen.width, innerWidth) >= 1900) Object.assign(Q, { grass: 58000, grassR: 64, trees: 270, flora: 1.3, motes: 520, detail: 1.3, reach: 1.5 });
 
@@ -70,12 +72,15 @@ const dist = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
 const wildName = t => TYPE[t].name;
 
 function clearSpot(x, z) { return height(x, z) > .6 && height(x, z) < 34 && steep(x, z) < .55 && Math.hypot(x, z) < EDGE - 14; }
+const LIGHT = .32;   // detail of far-off dragons, built as each one arrives so nothing hitches later
+const around = () => { let n = 0; for (const r of rivals) if (!r.dying && dist(r, P) < 340) n++; return n; };
 function spawn(near) {
+  const wide = !near && P && around() >= Q.near;   // enough company here: settle anywhere on the map
   const r = St.rivalFor(S); let x, z, n = 0; if (near) r.level = Math.max(1, Math.min(r.level, St.active(S).level));
-  do { if (near) { const a = P.yaw + (Math.random() - .5) * (near === 2 ? 5 : 1.1), d = near === 2 ? 44 + Math.random() * 22 : 27 + Math.random() * 9; x = P.pos.x + Math.sin(a) * d; z = P.pos.z + Math.cos(a) * d; } else { const a = Math.random() * 6.283, d = 58 + Math.random() ** .8 * 230; x = (P?.pos.x ?? 0) + Math.cos(a) * d; z = (P?.pos.z ?? 0) + Math.sin(a) * d; } }
+  do { if (near) { const a = P.yaw + (Math.random() - .5) * (near === 2 ? 5 : 1.1), d = near === 2 ? 44 + Math.random() * 22 : 27 + Math.random() * 9; x = P.pos.x + Math.sin(a) * d; z = P.pos.z + Math.cos(a) * d; } else if (wide) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * (EDGE - 16); x = Math.cos(a) * d; z = Math.sin(a) * d; } else { const a = Math.random() * 6.283, d = 58 + Math.random() ** .8 * 230; x = (P?.pos.x ?? 0) + Math.cos(a) * d; z = (P?.pos.z ?? 0) + Math.sin(a) * d; } }
   while (n++ < 80 && !(clearSpot(x, z) && (near || !P || Math.hypot(x - P.pos.x, z - P.pos.z) > 55) && rivals.every(q => Math.hypot(q.pos.x - x, q.pos.z - z) > 22)));
   if (!clearSpot(x, z)) { if (near) return spawn(false); x = 20; z = 30; }
-  const b = new Beast({ ...r, name: wildName(r.type) }, x, z, Math.random() * 6.28); b.home = V(x, 0, z); b.bold = !near && Math.random() < 3 / Q.rivals; b.tagEl = ui.tag(b); rivals.push(b); return b;
+  const b = new Beast({ ...r, name: wildName(r.type) }, x, z, Math.random() * 6.28); b.home = V(x, 0, z); b.bold = !near && Math.random() < 3 / Q.near; b.tagEl = ui.tag(b); rivals.push(b); b.dragon.lod(LIGHT, false); return b;
 }
 function setPlayer(d, x = P?.pos.x ?? -8, z = P?.pos.z ?? -22, yaw = P?.yaw ?? Math.PI) { P?.gone(); M?.gone(); mintent = null; P = new Beast(d, x, z, yaw, true, big()); M = new Beast(d, x - Math.cos(yaw) * (P.r + 3), z + Math.sin(yaw) * (P.r + 3), yaw, true, MINI * big()); control(who, true); wingsUi(); ui.moveButtons(d.type, press); document.body.classList.toggle('godly', d.type === 'divine'); }
 /** Take another dragon's body on the spot. Position, wounds and cooldowns carry over, for the mini dragon too. */
@@ -105,8 +110,8 @@ function crownStep(dt) {
   }
   if (!crown) return; crown.visible = hacks.crown && !P.dying; if (!crown.visible) return; const h = P.dragon.height, m = P.obj ? P.pos : P.mouth(), k = h * .24; crown.scale.setScalar(k); crown.position.set(m.x - (P.obj ? 0 : Math.sin(P.yaw) * h * .14), (P.obj ? P.pos.y + h * 1.15 : m.y + h * .42) + Math.sin(now * 2) * k * .12, m.z - (P.obj ? 0 : Math.cos(P.yaw) * h * .14)); crown.rotation.y += dt * .8;
 }
-/** Where dragon number `i` stands when they gather round the owner: rings of ten. */
-function slot(i, r) { const a = i * .628 + (i / 10 | 0) * .3, l = P.r + 12 + (i / 10 | 0) * 11 + r.r; return [P.pos.x + Math.sin(a) * l, P.pos.z + Math.cos(a) * l]; }
+/** Where dragon number `i` stands when they gather round the owner: rings of 10, 16, 22 and so on. */
+function slot(i, r) { let k = 0, n = 10; while (i >= n) { i -= n; n += 6; k++; } const a = i / n * 6.283 + k * .3, l = P.r + 12 + k * 11 + r.r; return [P.pos.x + Math.sin(a) * l, P.pos.z + Math.cos(a) * l]; }
 /** What the scanner prints: the target's real numbers from the battle rules. */
 function scan() {
   const r = target(120); if (!r || r.dying) return ['no dragon in range']; const f = r.f || K.fighter(r.data), t = TYPE[r.data.type], pct = n => Math.round(n * 1000) / 10 + '%', out = [`target: ${r.data.name}, level ${r.data.level}`, `health ${fmt(f.hp)} / ${fmt(f.max)}, power ${fmt(f.power)}`, `danger: ${t.special.name}`];
@@ -135,7 +140,7 @@ function runHack(k) {
   }
   if (k === 'gems') { S.crystals += St.GIFT; St.save(S); ui.gems(S.crystals); snd.sfx('win'); return hint(`Bank hacked: ${fmt(St.GIFT)} diamonds.`, 5); }
   if (battle || rail || titans() || skies() || megas() || P.snipe || M.snipe) return hint('Finish your fight first, then run that hack.', 3);
-  if (k === 'kickall') { let n = 0; for (const r of [...rivals]) if (!r.dying) { kick(r); n++; } spawnAt = now + 60; for (const t in bossAt) bossAt[t] = now + 60; return hint(`You kicked all ${n} dragons. The valley is yours for a minute.`, 5); }
+  if (k === 'kickall') { fill++; let n = 0; for (const r of [...rivals]) if (!r.dying) { kick(r); n++; } spawnAt = now + 60; for (const t in bossAt) bossAt[t] = now + 60; return hint(`You kicked all ${n} dragons. The valley is yours for a minute.`, 5); }
   if (k === 'bring') { let i = 0; for (const r of rivals) { if (r.dying) continue; let [x, z] = slot(i++, r); if (Math.hypot(x, z) > EDGE - 6) { const q = (EDGE - 6) / Math.hypot(x, z); x *= q; z *= q; } r.pos.set(x, height(x, z), z); pushOut(r.pos, r.r * .55); r.fly = false; r.goal = null; r.wait = 4; r.angry = false; r.home.set(x, 0, z); r.yaw = Math.atan2(P.pos.x - x, P.pos.z - z); r.sync(0); fx.burst(r.center(), 0xfff0c0, 0xffb030, .5); } grace = Math.max(grace, 8); huntAt = Math.max(huntAt, now + 12); snd.sfx('holy'); return hint(`${i} dragons came when you called.`, 5); }
   if (k === 'level') { const d = St.active(S); d.level += 10; St.save(S); if (P.stage !== stageOf(P.data)) P.body(); fx.nova(P.center, 0x90ffa8, 0x20c050, 10); fx.heal(P.center(), 50); P.dragon.play('roar', 1.2); snd.sfx('win'); return hint(`${d.name} jumped to level ${d.level}.`, 5); }
   if (k === 'chests') { let n = 0, got = 0; for (const c of [...chests]) { if (c.at) continue; got += St.openChest(S, c.golden); n++; c.group.removeFromParent(); chests.splice(chests.indexOf(c), 1); chestAt.push([now + 30 + n * .4, c.golden]); } St.save(S); ui.gems(S.crystals); if (n) snd.sfx('win'); return hint(n ? `Unlocked ${n} chests at once: ${fmt(got)} diamonds.` : 'Every chest is already open. New ones are on the way.', 5); }
@@ -179,11 +184,12 @@ function morph(type) {
 const bossAt = { darkgod: 0, stormgod: 0 }, boss = type => type ? rivals.find(r => r.data.type === type) : rivals.filter(r => isBoss(r.data) && !r.dying).sort((a, b) => dist(a, P) - dist(b, P))[0]; let huntAt = 0;
 function summon(type, quiet) {
   if (boss(type)) return; let x, z, n = 0; const side = type === 'darkgod' ? 0 : 2.2; do { const a = P.yaw + side + (Math.random() - .5) * 2.4, d = 60 + Math.random() * 35; x = P.pos.x + Math.sin(a) * d; z = P.pos.z + Math.cos(a) * d; } while (n++ < 80 && !(clearSpot(x, z) && rivals.every(q => Math.hypot(q.pos.x - x, q.pos.z - z) > 24)));
-  if (!clearSpot(x, z)) { bossAt[type] = now + 2; return; } const b = new Beast({ type, name: TYPE[type].name, level: St.active(S).level }, x, z, Math.random() * 6.28); b.home = V(x, 0, z); b.tagEl = ui.tag(b); rivals.push(b); if (type === 'stormgod') huntAt = Math.max(huntAt, now + 25);
+  if (!clearSpot(x, z)) { bossAt[type] = now + 2; return; } const b = new Beast({ type, name: TYPE[type].name, level: St.active(S).level }, x, z, Math.random() * 6.28); b.home = V(x, 0, z); b.tagEl = ui.tag(b); rivals.push(b); b.dragon.lod(LIGHT, false); if (type === 'stormgod') huntAt = Math.max(huntAt, now + 25);
   if (!quiet) { snd.sfx('roar', .6); hint(`The ${b.data.name} has returned.`, 5); }
 }
 /** Rivals are matched to the dragon you bring, so switching dragons brings a new set. */
-async function repopulate() { for (const r of rivals) r.gone(); rivals = []; chase = intent = null; spawn(true); await nap(30); if (!P) return; summon('darkgod', true); await nap(30); if (!P) return; summon('stormgod', true); while (rivals.length < Q.rivals) { await nap(30); if (!P) return; spawn(false); } }
+let fill = 0;
+async function repopulate() { const me = ++fill; for (const r of rivals) r.gone(); rivals = []; chase = intent = null; spawn(true); await nap(30); if (!P) return; summon('darkgod', true); await nap(30); if (!P) return; summon('stormgod', true); while (rivals.length < Q.rivals) { await nap(30); if (!P || me !== fill) return; if (rail) continue; spawn(false); } }
 
 // ---------- battle ----------
 function begin(r) {
@@ -438,7 +444,7 @@ function skyStep(b, dt) {
 const blast = (p, aimed) => sweep(r => r.center().distanceTo(p) < K.GUN.blast, aimed);
 function sweep(caught, aimed, any = false) {
   if ((!any && !isGod(P.data)) || rail || mode !== 'play') return; let n = 0, got = 0;
-  for (const r of [...rivals]) { if (r === aimed || r === battle?.r || r.dying || !caught(r)) continue; if (isBoss(r.data)) { if (!battle) gunHit(r, Infinity); continue; } r.dying = now; r.fly = false; n++; const w = St.win(S, r.data); ui.pop(r.center(), '∞', 'inf'); fx.burst(r.center(), TYPE[r.data.type].look.glow, 0xffffff, 1); if (chase === r) chase = null; got += w.crystals; }
+  for (const r of [...rivals]) { if (r === aimed || r === battle?.r || r.dying || !caught(r)) continue; if (isBoss(r.data)) { if (!battle) gunHit(r, Infinity); continue; } r.dying = now; r.fly = false; n++; const w = St.win(S, r.data); ui.pop(r.center(), '∞', 'inf'); if (r.dragon.group.visible) fx.burst(r.center(), TYPE[r.data.type].look.glow, 0xffffff, 1); if (chase === r) chase = null; got += w.crystals; }
   if (n) { hint(any === 'snipe' || any === 'slay' || any === 'hack' ? `${any === 'hack' ? 'Crashed' : any === 'slay' ? 'Gunned down' : 'Sniped'} ${n} ${n === 1 ? 'dragon' : 'dragons'}: ${fmt(got)} diamonds.` : `The blast caught ${n} more ${n === 1 ? 'dragon' : 'dragons'}: ${fmt(got)} diamonds.`, 5); if (!battle && P.stage !== stageOf(P.data)) { P.body(); fx.nova(P.center, TYPE[P.data.type].look.tip, 0xffffff, 12); snd.sfx('roar', .9); } St.save(S); ui.gems(S.crystals); }
 }
 
@@ -489,21 +495,28 @@ function roam(r, dt) {
   r.move(0, dt); r.turn = 0; if ((r.wait -= dt) < 0) { const a = Math.random() * 6.28, l = 12 + Math.random() * 38, x = clamp(r.pos.x + Math.cos(a) * l, r.home.x - 60, r.home.x + 60), z = clamp(r.pos.z + Math.sin(a) * l, r.home.z - 60, r.home.z + 60); if (clearSpot(x, z)) { r.goal = V(x, 0, z); r.wait = 0; r.trot = Math.random() < .3 ? 7 : 2.5; } else r.wait = .5; if (Math.random() < .12 && d < 90) r.dragon.play('roar', 1.2); }
 }
 
-let spawnAt = 0, strayAt = 0;
+let spawnAt = 0, strayAt = 0, fineAt = 0;
+/** In view, or close enough for its shadow to matter. */
+const frustum = new THREE.Frustum(), ball = new THREE.Sphere(), viewM = new THREE.Matrix4();
+function seen(r) { if (!P) return true; const d = dist(r, P); if (d > Q.sight) return false; if (d < 40) return true; ball.center.copy(r.pos); ball.radius = r.dragon.height * 2 + 10; return frustum.intersectsSphere(ball); }
+/** Full detail and shadows go to the closest dragons only; the rest wear a lighter body that looks the same from there. */
+function detail() { const L = [...rivals].sort((a, b) => dist(a, P) - dist(b, P)); for (const [i, r] of L.entries()) { const d = dist(r, P), f = r === battle?.r || (i < Q.fine && d < 95); r.dragon.lod(f ? null : LIGHT, i < Q.fine * 1.5 && d < 110); } }
+
 function step(dt) {
   now += dt; if (mode === 'play') { hackStep(); virusStep(dt); } if (mode === 'play' || mode === 'title') {
     if (P && mode === 'play') { playerStep(dt); miniStep(dt); gunStep(P, dt); gunStep(M, dt); } if (battle) battleStep(dt); if (!battle && grace > 0) grace -= dt;
-    railStep(dt); for (const r of [...rivals]) { if (r.taken) continue; const fight = battle?.r === r; if (r.dying) { r.move(0, dt); if (now - r.dying > 3.2) { r.sink = (r.sink || 0) + dt * 2.2; if (r.sink > 5) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt = Math.min(spawnAt > now ? spawnAt : Infinity, now + 1); continue; } } } else if (!fight && P) roam(r, dt); r.sync(dt); if (r.sink) { r.dragon.group.position.y -= r.sink; fx.emit(r.center(), 1, { c: TYPE[r.data.type].look.glow, speed: 2, size: .6, life: 1.2, grav: -3, r: 2 }); }
+    if (P && now > fineAt) { fineAt = now + .35; detail(); } frustum.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const dt0 = dt; railStep(dt); for (const [i, r] of [...rivals].entries()) { if (r.taken) continue; let dt = dt0; if (P && !r.dying && r !== battle?.r && !r.fly && dist(r, P) > Q.sight + 20) { r.dragon.group.visible = false; r.rest = (r.rest || 0) + dt; if ((tick + i) % 6) continue; dt = Math.min(.2, r.rest); r.rest = 0; } const fight = battle?.r === r; if (r.dying) { r.move(0, dt); if (now - r.dying > 3.2) { r.sink = (r.sink || 0) + dt * 2.2; if (r.sink > 5) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt = Math.min(spawnAt > now ? spawnAt : Infinity, now + 1); continue; } } } else if (!fight && P) roam(r, dt); r.sync(dt); if (r.sink) { r.dragon.group.position.y -= r.sink; fx.emit(r.center(), 1, { c: TYPE[r.data.type].look.glow, speed: 2, size: .6, life: 1.2, grav: -3, r: 2 }); }
       if (hacks.dance && !r.dying) { const g = r.dragon.group, w = now * 5 + r.home.x; g.position.y += Math.abs(Math.sin(w)) * r.dragon.height * .22; g.rotation.y = r.yaw + Math.sin(w * .5) * 1.1; r.dragon.body.rotation.z = Math.sin(w) * .16; }
-      if (hacks.freeze && !r.dying) { r.dragon.group.visible = !P || dist(r, P) < 260; continue; }
-      const far = P ? dist(r, P) : 0; r.lag = (r.lag || 0) + dt; if (P && far < 170 && (far < 70 || (tick + r.data.level + rivals.indexOf(r)) % 3 === 0)) { const dt = r.lag; r.lag = 0; r.dragon.update(dt, { speed: Math.abs(r.v), turn: r.turn, battle: fight || r.angry, guard: r.guardT > now, dead: !!r.dying, air: r.air > .1 ? r.air : 0, climb: r.climb }); } r.dragon.group.visible = !P || dist(r, P) < 260; }
+      if (hacks.freeze && !r.dying) { r.dragon.group.visible = seen(r); continue; }
+      const far = P ? dist(r, P) : 0; r.lag = (r.lag || 0) + dt; if (P && far < 170 && r.dragon.group.visible && (far < 70 || (tick + i) % (far < 120 ? 3 : 5) === 0)) { const dt = r.lag; r.lag = 0; r.dragon.update(dt, { speed: Math.abs(r.v), turn: r.turn, battle: fight || r.angry, guard: r.guardT > now, dead: !!r.dying, air: r.air > .1 ? r.air : 0, climb: r.climb }); } r.dragon.group.visible = seen(r); }
     // the valley is large, so dragons left far behind move on and new ones appear nearer the player
-    if (P && !rail && now > strayAt) { strayAt = now + .6; const r = rivals.find(r => !r.dying && r !== battle?.r && r !== chase && r !== intent?.r && r !== mintent?.r && dist(r, P) > 340); if (r) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt ||= now; } }
+    if (P && !rail && now > strayAt) { strayAt = now + .6; const r = rivals.find(r => !r.dying && r !== battle?.r && r !== chase && r !== intent?.r && r !== mintent?.r && dist(r, P) > 340); if (r && around() < Q.near) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt ||= now; } }
     if (P && mode === 'play' && !rail) for (const type in bossAt) { const b = boss(type); if (b?.dying) bossAt[type] = now + 60; else if (!b && !battle && now > bossAt[type] && rivals.length > 2) summon(type); }
-    if (P && rivals.length < Q.rivals && !battle && now > spawnAt && spawnAt) { spawn(rivals.filter(r => !r.dying && dist(r, P) < 75).length < 4 ? 2 : false); spawnAt = now + .5; }
+    if (P && rivals.length < Q.rivals && !battle && now > spawnAt && spawnAt) { spawn(rivals.filter(r => !r.dying && dist(r, P) < 75).length < 4 ? 2 : false); spawnAt = now + (rivals.length < Q.near ? .5 : .2); }
     if (P) { P.sync(dt); crownStep(dt); world.trample = P.air > .3 ? .01 : 1.2 + P.dragon.scale; const t = battle?.r || chase; if (t && !t.dying) { P.dragon.lookY = clamp(wrap(Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z) - P.yaw), -.8, .8); } else P.dragon.lookY *= .95; P.dragon.update(dt, { speed: P.v, turn: P.turn, battle: !!battle, guard: P.guardT > now, dead: !!P.dying, air: P.air > .1 ? P.air : 0, climb: P.climb }); if (P.f && mode === 'play') { ui.plate('me', P.data, P.f, now); } else ui.plate('me', P.data, null, now); if (battle) ui.plate('foe', battle.r.data, battle.r.f, now); const A = lead(); ui.cooldowns(P.data.type, A.f, now, rail ? 'rail' : (who === 'mini' ? mintent : intent)?.key, !$('warn').hidden && !isGod(P.data), rail?.by === A ? now + 24 : who === 'both' && M ? Math.min(P.railAt, M.railAt) : A.railAt, who === 'both' && M ? Math.min(P.skyAt, M.skyAt) : A.skyAt); }
   }
-  treasure(dt); fx.update(dt); camera(dt); world.update(dt, P && mode !== 'title' ? P.pos : V(-8, 3, -30), cam.position, P ? [P.pos, ...rivals.map(r => r.pos)] : []); overlay(dt);
+  treasure(dt); fx.update(dt); camera(dt); world.update(dt, P && mode !== 'title' ? P.pos : V(-8, 3, -30), cam.position, P ? [P.pos, ...rivals.filter(r => dist(r, P) < 90).map(r => r.pos)] : []); overlay(dt);
   if (hintT > 0 && (hintT -= dt) <= 0) $('hint').textContent = '';
 }
 function hint(t, s = 4) { $('hint').textContent = t; hintT = s; }
@@ -528,7 +541,7 @@ function overlay(dt) {
   for (const r of rivals) { const e = r.tagEl, d = show ? dist(r, P) : 999, s = d < 95 && !battle && !r.dying ? project(r.head()) : null; e.hidden = !s?.ok; if (s?.ok) { e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%)`; e.classList.toggle('on', r === chase || r.angry === true); } }
   if (!show) return; const c = map, R = 75, z = .46; c.setTransform(mapK, 0, 0, mapK, 0, 0); c.clearRect(0, 0, 150, 150); c.save(); c.beginPath(); c.arc(R, R, R - 1, 0, 7); c.clip(); c.fillStyle = '#0c2624cc'; c.fillRect(0, 0, 150, 150); c.translate(R, R); c.rotate(view.yaw + Math.PI); c.scale(z, z); c.translate(-P.pos.x, -P.pos.z); c.fillStyle = '#2f8f94'; c.beginPath(); c.arc(LAKE.x, LAKE.z, LAKE.r - 6, 0, 7); c.fill(); c.strokeStyle = '#f6ecd655'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, EDGE, 0, 7); c.stroke();
   for (const q of chests) if (!q.at) { const x = q.pos.x, y = q.pos.z, k = q.golden ? 9 : 7; c.fillStyle = q.golden ? '#ffb52e' : '#70f0e0'; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.fill(); }
-  const m = (75 - 8) / z; for (const r of rivals) if (!r.dying) { let x = r.pos.x - P.pos.x, y = r.pos.z - P.pos.z; const l = Math.hypot(x, y), far = l > m; if (far) { x *= m / l; y *= m / l; } c.fillStyle = r === (battle?.r || chase) ? '#ff8b3d' : isBoss(r.data) ? BOSSES[r.data.type].dot : TYPE[r.data.type].tier === 'legendary' ? '#ffcf6b' : '#f6ecd6'; c.beginPath(); c.arc(P.pos.x + x, P.pos.z + y, (far ? 4 : 7) * (isBoss(r.data) ? 1.7 : 1), 0, 7); c.fill(); } c.restore();
+  const m = (75 - 8) / z; for (const r of rivals) if (!r.dying) { let x = r.pos.x - P.pos.x, y = r.pos.z - P.pos.z; const l = Math.hypot(x, y), far = l > m; if (l > 340 && !isBoss(r.data)) continue; if (far) { x *= m / l; y *= m / l; } c.fillStyle = r === (battle?.r || chase) ? '#ff8b3d' : isBoss(r.data) ? BOSSES[r.data.type].dot : TYPE[r.data.type].tier === 'legendary' ? '#ffcf6b' : '#f6ecd6'; c.beginPath(); c.arc(P.pos.x + x, P.pos.z + y, (far ? 4 : 7) * (isBoss(r.data) ? 1.7 : 1), 0, 7); c.fill(); } c.restore();
   c.save(); c.translate(R, R); c.rotate(-(P.yaw - view.yaw)); c.fillStyle = '#86ecd8'; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 7); c.lineTo(0, 3); c.lineTo(-6, 7); c.fill(); c.restore();
 }
 
@@ -591,7 +604,7 @@ function frame(t) {
   frames++; if (t > checkAt) { const fps = frames * 1000 / (t - checkAt + 2500); if (checkAt && t > 9000 && S.quality !== 'high' && fps < 30) { if (++slow > 1) { slow = 0; shed(); } } else slow = 0; frames = 0; checkAt = t + 2500; }
 }
 function shed() {
-  ease++; const g = world.grassMesh.geometry; if (ease === 1) { if (bloom) bloom.enabled = false; shadowEvery = 2; } else if (ease === 2) { g.instanceCount = Math.round(Q.grass * .6); world.reach = .7; } else if (ease === 3) { Q.rivals = Math.min(Q.rivals, 14); shadowEvery = 4; world.reach = .5; g.instanceCount = Math.round(Q.grass * .4); } else { const least = Math.min(devicePixelRatio || 1, Q.floor, full()); if (ratio > least) { ratio = Math.max(least, ratio * .88); resize(); } }
+  ease++; const g = world.grassMesh.geometry; if (ease === 1) { if (bloom) bloom.enabled = false; shadowEvery = 2; } else if (ease === 2) { g.instanceCount = Math.round(Q.grass * .6); world.reach = .7; } else if (ease === 3) { Q.near = Math.min(Q.near, 14); Q.fine = 4; Q.sight = 150; shadowEvery = 4; world.reach = .5; g.instanceCount = Math.round(Q.grass * .4); } else { const least = Math.min(devicePixelRatio || 1, Q.floor, full()); if (ratio > least) { ratio = Math.max(least, ratio * .88); resize(); } }
 }
 
 async function boot() {
@@ -606,4 +619,4 @@ async function boot() {
 }
 boot().catch(e => { console.error(e); $('play').textContent = 'This device could not start the 3D view'; $('tag').textContent = 'Emberpeak needs WebGL 2. Try a current version of Chrome, Safari, Edge or Firefox.'; });
 // a handle for automated tests
-globalThis.__ember = { hacks, morph, shapes,  get fx() { return fx; }, get boss() { return boss('darkgod'); }, get thunder() { return boss('stormgod'); }, set huntAt(v) { huntAt = v; }, become, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D, renderer };
+globalThis.__ember = { hacks, Q, renderer, morph, shapes,  get fx() { return fx; }, get boss() { return boss('darkgod'); }, get thunder() { return boss('stormgod'); }, set huntAt(v) { huntAt = v; }, become, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D, renderer };
