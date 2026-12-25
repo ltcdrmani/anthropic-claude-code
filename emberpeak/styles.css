@@ -92,3 +92,5 @@ body:not(.fighting) #mind{display:none}
 @media(max-width:1240px){#menu button span{display:none}}@media(max-width:760px){#menu{gap:4px}#menu button{padding:0 8px}#gems{padding:0 8px;gap:3px}}
 #bBed[aria-pressed=true]{background:#8a1f3ce6}#view{transition:filter 1.6s}.asleep #wings,.asleep #moves,.asleep #map,.asleep .tag{display:none!important}.asleep #view{filter:brightness(.62) saturate(.8)}
 @media(max-width:380px) and (pointer:coarse){#wings #grow{left:calc(192px + var(--l))}}
+@media(max-width:760px) and (pointer:coarse){#wings #small{position:fixed;left:calc(198px + var(--l));top:calc(248px + var(--t,0px));min-width:48px}#small span,#small kbd{display:none}.fighting #small{display:none}}
+@media(max-width:380px) and (pointer:coarse){#wings #small{left:calc(192px + var(--l))}}
