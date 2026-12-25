@@ -192,6 +192,23 @@ function summon(type, quiet) {
 let fill = 0;
 async function repopulate() { const me = ++fill; empty = false; spawnAt = now + 1; for (const r of rivals) r.gone(); rivals = []; chase = intent = null; spawn(true); await nap(30); if (!P) return; summon('darkgod', true); await nap(30); if (!P) return; summon('stormgod', true); await nap(30); if (!P) return; summon('wargod', true); while (rivals.length < Q.rivals) { await nap(30); if (!P || me !== fill) return; if (rail) continue; spawn(false); } }
 
+// ---------- the lobby: dragons on the start screen ----------
+// Fliers go round [x, y, z] at a radius; walkers circle a spot in the meadow. They arrive one by one and leave when the game starts.
+const LOBBY = [['stormgod', -34, 34, -70, 24], ['fire', 26, 1, -24, 5], ['darkgod', 24, 38, -84, 28], ['frost', 6, 1, -40, 6], ['wargod', -8, 50, -105, 40], ['aurora', 14, 22, -56, 17], ['venom', 38, 1, -44, 6], ['cosmic', -26, 24, -48, 14], ['solar', 40, 28, -64, 18], ['bloom', 17, 1, -56, 5], ['storm', 0, 30, -62, 30], ['magma', 32, 1, -13, 3.5], ['crystal', 44, 44, -110, 26], ['phoenix', -20, 42, -88, 20], ['tide', 48, 1, -30, 5], ['obsidian', 8, 46, -76, 34]];
+let lobby = [];
+async function fillLobby() {
+  for (const [i, [type, x, y, z, l]] of LOBBY.slice(0, low ? 10 : 16).entries()) {
+    await nap(low ? 140 : 90); if (mode !== 'title') return; if (!TYPE[type]) continue; const d = new Dragon(type, 2, { detail: .5, shadow: y < 2 }); scene.add(d.group);
+    const q = { d, x, y, z, l, fly: y > 2, a: i * 2.4, v: (y > 2 ? 11 : 2.6) * (i % 2 ? 1 : -1), next: 3 + Math.random() * 9 }; lobby.push(q); lobbyMove(q, 0);
+  }
+}
+function lobbyMove(q, dt) {
+  const { d } = q, g = d.group, way = Math.sign(q.v); q.a += q.v / q.l * dt; const x = q.x + Math.cos(q.a) * q.l, z = q.z + Math.sin(q.a) * q.l, bob = Math.sin(now * .6 + q.l) * 2.5; g.position.set(x, q.fly ? q.y + bob : height(x, z), z); if (q.fly) g.position.y = Math.max(g.position.y, height(x, z) + 9);
+  g.rotation.y = Math.atan2(-Math.sin(q.a) * way, Math.cos(q.a) * way); if (q.fly) d.body.rotation.z = way * .22; if (!dt) return;
+  if ((q.next -= dt) < 0) { q.next = 7 + Math.random() * 10; d.play('roar', 1.4); } d.update(dt, { speed: Math.abs(q.v), turn: way * -.3, air: q.fly ? 1 : 0, climb: q.fly ? .45 + .3 * Math.cos(now * .6 + q.l) : 0 });
+}
+function clearLobby() { for (const q of lobby) q.d.dispose(); lobby = []; }
+
 // ---------- battle ----------
 function begin(r) {
   if (battle || rail || r.orb || mode !== 'play') return; battle = { r, act: null, next: now + 1.3, start: now, over: false }; P.f = K.fighter(P.data); if (M) M.f = miniFighter(); if (mintent) mintent.r = r; r.f = K.fighter(r.data); if (r.f.boss) P.f.floor = P.f.max === Infinity ? 0 : Math.ceil(P.f.max * .15); chase = null; goal = null; snd.play('battle'); r.dragon.play('roar', 1.1); snd.sfx('roar', 1.1 / Math.sqrt(r.dragon.scale)); $('foe').hidden = false; $('copy').querySelector('span').textContent = `Copy ${r.data.name}`; $('copy').ariaLabel = `Morph into ${r.data.name}`; $('flee').hidden = false; document.body.classList.add('fighting'); hint(r.f.boss ? `The ${r.data.name} survives infinite damage. Watch for red rings, and keep hitting him!` : isGod(P.data) ? 'Every move does infinite damage.' : 'Use your four attacks. Guard when the red warning appears.', 5); view.orbit = 0;
@@ -566,7 +583,7 @@ function seen(r) { if (!P) return true; const d = dist(r, P); if (d > Q.sight) r
 function detail() { const L = [...rivals].sort((a, b) => dist(a, P) - dist(b, P)); for (const [i, r] of L.entries()) { const d = dist(r, P), f = r === battle?.r || (i < Q.fine && d < 95); r.dragon.lod(f ? null : LIGHT, i < Q.fine * 1.5 && d < 110); } }
 
 function step(dt) {
-  now += dt; if (mode === 'play') { hackStep(); virusStep(dt); } if (mode === 'play' || mode === 'title') {
+  now += dt; if (mode === 'title') for (const q of lobby) lobbyMove(q, dt); if (mode === 'play') { hackStep(); virusStep(dt); } if (mode === 'play' || mode === 'title') {
     if (P && mode === 'play') { playerStep(dt); miniStep(dt); gunStep(P, dt); gunStep(M, dt); orbitStep(dt); } if (battle) battleStep(dt); if (!battle && grace > 0) grace -= dt;
     if (P && now > fineAt) { fineAt = now + .35; detail(); } frustum.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const dt0 = dt; railStep(dt); for (const [i, r] of [...rivals].entries()) { if (r.taken) continue; let dt = dt0; if (P && !r.dying && r !== battle?.r && !r.fly && dist(r, P) > Q.sight + 20) { r.dragon.group.visible = false; r.rest = (r.rest || 0) + dt; if ((tick + i) % 6) continue; dt = Math.min(.2, r.rest); r.rest = 0; } const fight = battle?.r === r; if (r.dying) { r.move(0, dt); if (now - r.dying > 3.2) { r.sink = (r.sink || 0) + dt * 2.2; if (r.sink > 5) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt = Math.min(spawnAt > now ? spawnAt : Infinity, now + 1); continue; } } } else if (!fight && P) roam(r, dt); r.sync(dt); if (r.sink) { r.dragon.group.position.y -= r.sink; fx.emit(r.center(), 1, { c: TYPE[r.data.type].look.glow, speed: 2, size: .6, life: 1.2, grav: -3, r: 2 }); }
@@ -679,8 +696,8 @@ async function boot() {
   if (St.active(S)) { setPlayer(St.active(S)); await prog(.92); } camera(.016); step(.016); draw(); await prog(1); requestAnimationFrame(t => { last = t; frame(t); });
   const b = $('play'); const label = () => b.textContent = S.dragons.length ? 'Return to the valley' : S.pending ? 'Hatch your egg' : 'Choose your first egg'; label(); b.disabled = false; $('load').hidden = true; b.focus({ preventScroll: true });
   St.connectCloud(S, other => { if (mode !== 'title') return; S = other; if (P) { P.gone(); P = null; M?.gone(); M = null; } if (St.active(S)) setPlayer(St.active(S)); label(); try { localStorage.setItem('emberpeak.save.v1', JSON.stringify(S)); } catch { /* fine */ } });
-  b.onclick = () => { snd.start(); snd.setVolume(S.sound); snd.play('explore'); $('title').hidden = true; ui.gems(S.crystals); if (S.pending) return hatchery(); if (!S.dragons.length) return shop(true); mode = 'play'; $('hud').hidden = false; arrive(St.active(S)); };
+  fillLobby(); b.onclick = () => { snd.start(); snd.setVolume(S.sound); snd.play('explore'); $('title').hidden = true; ui.gems(S.crystals); clearLobby(); if (S.pending) return hatchery(); if (!S.dragons.length) return shop(true); mode = 'play'; $('hud').hidden = false; arrive(St.active(S)); };
 }
 boot().catch(e => { console.error(e); $('play').textContent = 'This device could not start the 3D view'; $('tag').textContent = 'Emberpeak needs WebGL 2. Try a current version of Chrome, Safari, Edge or Firefox.'; });
 // a handle for automated tests
-globalThis.__ember = { hacks, Q, fireOrbit, get orb() { return orb; }, set orbAt(v) { orbAt = v; }, renderer, morph, shapes,  get fx() { return fx; }, get boss() { return boss('darkgod'); }, get thunder() { return boss('stormgod'); }, get war() { return boss('wargod'); }, set huntAt(v) { huntAt = v; }, become, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D, renderer };
+globalThis.__ember = { get lobby() { return lobby; }, hacks, Q, fireOrbit, get orb() { return orb; }, set orbAt(v) { orbAt = v; }, renderer, morph, shapes,  get fx() { return fx; }, get boss() { return boss('darkgod'); }, get thunder() { return boss('stormgod'); }, get war() { return boss('wargod'); }, set huntAt(v) { huntAt = v; }, become, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D, renderer };
