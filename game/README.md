@@ -16,15 +16,19 @@ Then open `/game/`.
 
 | Key | Action |
 | --- | --- |
-| Arrow keys | Move, turn, climb |
+| Mouse or trackpad | Look around and aim |
+| Click (or F) | Fire |
+| Right-click, two-finger click, or Z | Focus: zoom in on the target (scope on the sniper rifle) |
+| Up, Down, or W, S | Move, climb ladders |
+| A, D | Step sideways |
+| Left, Right | Turn; without a mouse, aim locks on to whoever you face |
 | Space | Jump |
-| F or click | Fire (aim locks on to whoever you face) |
-| R | Reload |
 | Q, or 1 to 5 | Change weapon |
-| Z | Sniper scope |
 | E | Board or leave the tank, climb down |
 | V | Voice commands (Chrome or Edge, needs the microphone) |
 | P, M | Pause, sound |
+
+Reloading is automatic: at once when the magazine is empty, and a top-up in quiet moments.
 
 ## Where to change things
 

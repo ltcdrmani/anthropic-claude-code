@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Operation Nausena</title>
-<meta name="claude:search" content="A third-person 3D action game in the browser, in the spirit of Project IGI. Play an Indian Navy MARCOS commando through ten missions: knife, pistol, Uzi, machine gun and sniper rifle, tank battles, watchtower and clock tower climbs, health packs, and hostage rescue. Arrow keys to move, space to jump, F to fire.">
+<meta name="claude:search" content="A third-person 3D action game in the browser, in the spirit of Project IGI. Play an Indian Navy MARCOS commando through ten missions: knife, pistol, Uzi, machine gun and sniper rifle, tank battles, watchtower and clock tower climbs, health packs, and hostage rescue. Aim with the mouse or trackpad, arrow keys to move, space to jump, click to fire.">
 <script>/* Hosts that drop the trailing slash (Vercel) serve this at /game, so relative files need a base. */if(/\/game$/.test(location.pathname))document.write('<base href="/game/">')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira+Stencil+One&display=swap">
@@ -27,7 +27,7 @@
 </div>
 <div id="touch" hidden>
   <div class="pad"><button data-hold="up" aria-label="Forward">▲</button><button data-hold="left" aria-label="Turn left">◀</button><button data-hold="down" aria-label="Back">▼</button><button data-hold="right" aria-label="Turn right">▶</button></div>
-  <div class="acts"><button data-tap="next">Gun</button><button data-tap="reload">Reload</button><button data-tap="use">Use</button><button data-tap="scope">Scope</button><button data-tap="jump">Jump</button><button data-hold="fire" class="fire">Fire</button></div>
+  <div class="acts"><button data-tap="next">Gun</button><button data-tap="use">Use</button><button data-tap="scope">Focus</button><button data-tap="jump">Jump</button><button data-hold="fire" class="fire">Fire</button></div>
   <button data-tap="pause" class="ps" aria-label="Pause">II</button>
 </div>
 
@@ -40,8 +40,8 @@
   </div>
   <div id="pick" hidden><h2>Missions</h2><ol id="list"></ol><nav><button class="back">Back</button><button id="unlock">Unlock all missions</button></nav></div>
   <div id="help" hidden><h2>Controls</h2>
-    <dl><dt>↑ ↓</dt><dd>Move, and climb ladders</dd><dt>← →</dt><dd>Turn</dd><dt>Space</dt><dd>Jump</dd><dt>F or click</dt><dd>Fire. Aim locks on to whoever you are facing.</dd><dt>R</dt><dd>Reload</dd><dt>Q or 1–5</dt><dd>Change weapon</dd><dt>Z</dt><dd>Sniper scope</dd><dt>E</dt><dd>Board or leave the tank, climb down</dd><dt>V</dt><dd>Voice commands: “fire”, “reload”, “jump”, “sniper”, “go”, “stop”, “left”, “right”</dd><dt>P, M</dt><dd>Pause, sound</dd></dl>
-    <p>Green glow is a health pack. Orange glow is adrenaline. Voice needs Chrome and microphone permission.</p><nav><button class="back">Back</button></nav></div>
+    <dl><dt>Mouse or trackpad</dt><dd>Look around and aim</dd><dt>Click</dt><dd>Fire (hold for rapid fire)</dd><dt>Right-click</dt><dd>Focus: zoom in on the target. On a trackpad, click with two fingers, or press Z.</dd><dt>↑ ↓ or W S</dt><dd>Move, and climb ladders</dd><dt>A D</dt><dd>Step sideways</dd><dt>Space</dt><dd>Jump</dd><dt>Q or 1–5</dt><dd>Change weapon</dd><dt>E</dt><dd>Board or leave the tank, climb down</dd><dt>V</dt><dd>Voice commands: “fire”, “jump”, “sniper”, “go”, “stop”, “left”, “right”</dd><dt>P, M</dt><dd>Pause, sound</dd></dl>
+    <p>Reloading is automatic. Without a mouse, turn with ← →, fire with F, and aim locks on to whoever you face.</p><p>Green glow is a health pack. Orange glow is adrenaline. Voice needs Chrome and microphone permission.</p><nav><button class="back">Back</button></nav></div>
   <div id="brief" hidden><span id="bPlace"></span><h2 id="bName"></h2><p id="bText"></p><p id="bTip"></p><nav><button id="bGo" class="main">Begin</button><button class="menuB">Menu</button></nav></div>
   <div id="paused" hidden><h2>Paused</h2><nav><button id="resume" class="main">Resume</button><button id="restart">Restart mission</button><button class="menuB">Menu</button></nav></div>
   <div id="dead" hidden><h2>You were hit</h2><p>Return to where this objective began. Enemies you have killed stay down.</p><nav><button id="retry" class="main">Try again</button><button id="restart2">Restart mission</button><button class="menuB">Menu</button></nav></div>

@@ -14,7 +14,7 @@ import { Hud } from './hud.js';
 import { audio } from './audio.js';
 import { LEVELS } from './levels.js';
 import { WEAPONS } from './weapons.js';
-import { initInput, release, tap, voice, held, runCommand } from './input.js';
+import { initInput, capture, uncapture, mouse, release, tap, voice, held, runCommand } from './input.js';
 
 const $ = id => document.getElementById(id), canvas = $('view'), qs = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('marcos.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('marcos.' + k, JSON.stringify(v)); } catch {} } };
@@ -53,12 +53,12 @@ let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout
 
 // ---------- screens ----------
 const hud = new Hud(), screens = ['load', 'menu', 'pick', 'help', 'brief', 'paused', 'dead', 'won']; let open = store.get('open', 1), cur = store.get('cur', 0), from = 'menu', busy = false;
-function show(id) { for (const s of screens) $(s).hidden = s !== id; $('screen').hidden = !id; $('screen').classList.toggle('solid', id === 'load'); hud.show(!id); $('touch').hidden = !!id || !touch; if (id) { release(); $(id).querySelector('.main,.back')?.focus({ preventScroll: true }); $('screen').scrollTop = 0; } else document.activeElement?.blur(); }
+function show(id) { for (const s of screens) $(s).hidden = s !== id; $('screen').hidden = !id; $('screen').classList.toggle('solid', id === 'load'); hud.show(!id); $('touch').hidden = !!id || !touch; canvas.style.cursor = id ? '' : 'none'; if (id) { release(); uncapture(); $(id).querySelector('.main,.back')?.focus({ preventScroll: true }); $('screen').scrollTop = 0; } else document.activeElement?.blur(); }
 const nap = () => new Promise(r => setTimeout(r, 30));
 async function loadLevel(i, menu) { if (busy) return; busy = true; show('load'); $('loadTxt').textContent = menu ? 'Loading' : LEVELS[i].name; await nap(); try { await game.load(i); for (const s of [game.fx.smoke, game.fx.fire]) s.m.uniforms.uH.value = H * renderer.getPixelRatio(); const T = game.world.time; renderer.toneMappingExposure = T.exp; grade.uniforms.night.value = T.sky === 'night' ? 1 : 0; renderer.compile(scene, camera); checks = 0; } finally { busy = false; } }
 async function menu() { await loadLevel(5, true); game.state = 'menu'; const c = Math.min(cur, 9); $('go').textContent = c ? `Continue: mission ${c + 1}` : 'Start mission 1'; $('qualB').textContent = 'Graphics: ' + QN[Q]; show('menu'); }
 async function brief(i) { cur = i; store.set('cur', i); await loadLevel(i); const L = LEVELS[i]; game.state = 'menu'; $('bPlace').textContent = `Mission ${i + 1}. ${L.place}`; $('bName').textContent = L.name; $('bText').textContent = L.brief; $('bTip').textContent = L.tip; show('brief'); }
-function play() { audio.start(); audio.pause(false); game.state = 'play'; show(null); }
+function play() { audio.start(); audio.pause(false); game.state = 'play'; show(null); capture(); }
 function list() { $('list').replaceChildren(...LEVELS.map((L, i) => { const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('div'), s = document.createElement('span'); n.textContent = i + 1; d.textContent = L.name; s.textContent = L.place; d.append(s); b.append(n, d); b.disabled = i >= open; b.onclick = () => brief(i); li.append(b); return li; })); $('unlock').hidden = open >= 10; }
 $('go').onclick = () => { audio.start(); brief(Math.min(cur, 9)); }; $('pickB').onclick = () => { list(); show('pick'); }; $('helpB').onclick = () => { from = 'menu'; show('help'); }; $('unlock').onclick = () => { open = 10; store.set('open', 10); list(); }; $('qualB').onclick = () => { const q = (Q + 1) % 3; store.set('q', q); scale = 1; pipeline(q); auto = false; $('qualB').textContent = 'Graphics: ' + QN[q]; };
 document.querySelectorAll('.back').forEach(b => b.onclick = () => show(from)); document.querySelectorAll('.menuB').forEach(b => b.onclick = menu); $('bGo').onclick = play; $('resume').onclick = play; $('restart').onclick = $('restart2').onclick = () => brief(cur); $('retry').onclick = () => { game.retry(); play(); }; $('nextB').onclick = () => cur < 9 ? brief(cur + 1) : (cur = 0, menu());
@@ -86,5 +86,5 @@ function health() { const b = black(); bad = b > .25 ? bad + 1 : 0; if (bad > 1)
 
 (async () => {
   try { await loadAssets(p => { $('load').querySelector('i').style.transform = `scaleX(${p})`; }); } catch (e) { console.error(e); $('loadTxt').textContent = 'Some game files could not be loaded. Check your connection and reload the page.'; return; }
-  await (document.fonts?.ready); pipeline(qs.has('q') ? +qs.get('q') : store.get('q', touch ? 1 : 2)); initInput(() => game.state === 'play', canvas); self.__marcos = { game, hud, held, tap, brief, play, menu, draw, pipeline, black, isSafe: () => safe, runCommand, camera, scene, renderer, THREE }; await menu(); requestAnimationFrame(frame);
+  await (document.fonts?.ready); pipeline(qs.has('q') ? +qs.get('q') : store.get('q', touch ? 1 : 2)); initInput(() => game.state === 'play', canvas, () => { if (game.state === 'play') game.ui.pause(); }); self.__marcos = { game, hud, held, tap, mouse, brief, play, menu, draw, pipeline, black, isSafe: () => safe, runCommand, camera, scene, renderer, THREE }; await menu(); requestAnimationFrame(frame);
 })();
