@@ -1,0 +1,95 @@
+// Battle rules with no graphics, so they can be tested on their own.
+import { TYPE, statsOf, movesOf, isGod } from './data.js';
+
+/** Wild dragons hit this much harder, since they never dodge or time their moves. */
+export const FURY = 1.4;
+
+export function fighter(d) {
+  const s = statsOf(d);
+  return { type: d.type, level: d.level, god: isGod(d), hp: s.hp, max: s.hp, power: s.power,
+    guardUntil: 0, cd: { claw: 0, breath: 0, guard: 0, special: 0 }, st: {}, poison: 0, shield: 0, revived: false, next: 0 };
+}
+export const alive = f => f.hp > 0;
+export const on = (f, name, now) => (f.st[name] || 0) > now;
+export const ready = (f, key, now) => now >= f.cd[key] && !on(f, 'stun', now);
+
+export function use(f, key, now) {
+  const m = movesOf(f.type).find(m => m.key === key);
+  f.cd[key] = now + m.cd * (on(f, 'slow', now) ? 1.5 : 1);
+  if (key === 'guard') f.guardUntil = now + 1.7;
+  return m;
+}
+
+const heal = (f, n) => { const b = f.hp; f.hp = Math.min(f.max, f.hp + n); return f.max === Infinity ? 0 : f.hp - b; };
+
+/**
+ * Land a move. `part` splits a multi-hit special, `soft` scales a wild dragon’s damage (see FURY).
+ * Returns { dmg, guarded, crit, missed, healed, reflected, status, revived, ko }.
+ */
+export function hit(a, d, key, now, { rnd = Math.random, part = 1, soft = 1, first = true } = {}) {
+  const r = { dmg: 0, guarded: false, crit: false, missed: false, healed: 0, reflected: 0, status: null, revived: false, ko: false };
+  const mv = movesOf(a.type).find(m => m.key === key), fx = key === 'special' ? TYPE[a.type].special.fx : 'none';
+  if (!alive(a) || !alive(d)) return r;
+  if (a.god) {                                   // infinite on every move, Guard included
+    r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true;
+    return r;                                    // nothing, not even rebirth, survives it
+  }
+  if (on(a, 'blind', now) && rnd() < .4) { r.missed = true; return r; }
+  let dmg = a.power * mv.mult * part * soft * (.92 + rnd() * .16);
+  if (rnd() < (fx === 'crit' ? .5 : .07)) { r.crit = true; dmg *= fx === 'crit' ? 2 : 1.6; }
+  if (on(a, 'weaken', now)) dmg *= .65;
+  if (fx === 'percent' && d.hp !== Infinity) dmg += d.hp * .14;
+  if (now < d.guardUntil && fx !== 'pierce') { r.guarded = true; dmg *= .2; }
+  if (d.shield > 0) { const s = Math.min(d.shield, dmg); d.shield -= s; dmg -= s; }
+  r.dmg = Math.max(1, Math.round(dmg));
+  d.hp = Math.max(0, d.hp - r.dmg);
+  if (on(d, 'thorns', now)) { r.reflected = Math.round(r.dmg * .35); a.hp = Math.max(1, a.hp - r.reflected); }
+
+  if (fx === 'lifesteal') r.healed = heal(a, r.dmg * .4);
+  if (fx === 'drain') r.healed = heal(a, r.dmg * .45);
+  if (first && !r.guarded) {
+    const set = (n, s, label) => { d.st[n] = now + s; r.status = label; };
+    if (fx === 'burn') { set('burn', 4, 'Burning'); d.burnBy = a.power * .16 * soft; }
+    if (fx === 'poison') { d.poison = Math.min(4, d.poison + 1); set('poison', 7, 'Poison ×' + d.poison); d.poisonBy = a.power * .09 * soft; }
+    if (fx === 'stun' && rnd() < .65) set('stun', 1.6, 'Stunned');
+    if (fx === 'slow' || fx === 'drain') set('slow', 5, 'Slowed');
+    if (fx === 'weaken') set('weaken', 5.5, 'Weakened');
+    if (fx === 'blind') set('blind', 5.5, 'Blinded');
+  }
+  if (first) {                                   // effects on the attacker land even against a guard
+    if (fx === 'heal') r.healed = heal(a, a.max * .16);
+    if (fx === 'bigheal') r.healed = heal(a, a.max * .33);
+    if (fx === 'shield') { a.shield = a.max * .22; r.selfStatus = 'Crystal shield'; }
+    if (fx === 'reflect') { a.st.thorns = now + 6; r.selfStatus = 'Thorns'; }
+  }
+  settle(d, r);
+  return r;
+}
+
+function settle(d, r) {
+  if (d.hp > 0) return;
+  if (d.type === 'phoenix' && !d.revived) { d.revived = true; d.hp = Math.round(d.max * .4); d.st = {}; d.poison = 0; r.revived = true; }
+  else r.ko = true;
+}
+
+/** Damage over time. Call often; returns a hit result once a second while something is burning. */
+export function tick(f, now) {
+  if (!alive(f) || now < f.next) return null;
+  f.next = now + 1;
+  if (!on(f, 'poison', now)) f.poison = 0;
+  const dmg = (on(f, 'burn', now) ? f.burnBy : 0) + (f.poison ? f.poisonBy * f.poison : 0);
+  if (!dmg) return null;
+  const r = { dmg: Math.max(1, Math.round(dmg)), dot: f.poison ? 'poison' : 'burn', revived: false, ko: false };
+  f.hp = Math.max(0, f.hp - r.dmg);
+  settle(f, r);
+  return r;
+}
+
+/** What a wild dragon does next: { key, windup, wait }. Specials are telegraphed so they can be guarded. */
+export function think(f, foe, now, rnd = Math.random) {
+  const slow = on(f, 'slow', now) ? 1.55 : 1, wait = (1.25 + rnd() * .9) * slow;
+  if (ready(f, 'guard', now) && foe.hp < Infinity && rnd() < .13) return { key: 'guard', windup: 0, wait: 1.1 };
+  if (ready(f, 'special', now) && rnd() < .42) return { key: 'special', windup: 1.15, wait: wait + .5 };
+  if (ready(f, 'breath', now) && rnd() < .5) return { key: 'breath', windup: .45, wait };
+  return { key: 'claw', windup: .28, wait };
+}

@@ -1,0 +1,114 @@
+// Every dragon type, its look, and its moves. Colours are hex; `look` feeds the sculptor in dragon.js.
+//
+// look: base/dark/belly skin colours, glow (light in the scale grooves), mem/tip wing membrane,
+//   horn colour, eye colour, pattern (0 plain, 1 stripes, 2 rosettes, 3 glowing cracks, 4 dipped limbs),
+//   horns/crest/tail part styles, build (proportions preset), metal, rough, rim (edge sheen).
+// special: kind picks the visual, fx picks what it does besides damage.
+
+const T = (id, name, tier, element, cost, blurb, look, breath, special) =>
+  ({ id, name, tier, element, cost, blurb, look, breath, special });
+
+export const TYPES = [
+  T('fire', 'Fire', 'elemental', 'Fire', 60, 'Quick to anger. Its burns keep hurting after the hit.',
+    { base: 0xa8321a, dark: 0x3a0f0a, belly: 0xe09a4e, glow: 0xff5a14, glowAmt: .55, mem: 0xb5381a, tip: 0xffa040, horn: 0x2a1a16, eye: 0xffb020, pattern: 1, horns: 'sweep', crest: 'spike', tail: 'spade', build: 'balanced' },
+    'Ember Breath', { name: 'Cinder Comet', kind: 'ball', fx: 'burn', desc: 'A rolling fireball that sets the target alight.' }),
+  T('grove', 'Grove', 'elemental', 'Grove', 60, 'Old forest blood. Every thornburst feeds it.',
+    { base: 0x3f7a35, dark: 0x16301a, belly: 0xb9b878, glow: 0x9dff5a, glowAmt: .25, mem: 0x5c9440, tip: 0xc8e070, horn: 0x6b4a2c, eye: 0xd8f060, pattern: 2, horns: 'antler', crest: 'leaf', tail: 'leaf', build: 'heavy' },
+    'Spore Breath', { name: 'Thornburst', kind: 'spikes', fx: 'lifesteal', desc: 'Roots erupt under the target and return its strength to you.' }),
+  T('storm', 'Storm', 'elemental', 'Storm', 60, 'Hears thunder a day early. Can stun with a strike.',
+    { base: 0x4a5a80, dark: 0x1a2140, belly: 0xc2c8d8, glow: 0x8fc4ff, glowAmt: .5, mem: 0x5a6aa8, tip: 0xffe070, horn: 0xd8d2b8, eye: 0xfff080, pattern: 1, horns: 'spear', crest: 'fin', tail: 'blade', build: 'sleek' },
+    'Spark Breath', { name: 'Skybreaker', kind: 'bolt', fx: 'stun', desc: 'Calls lightning that can leave the target stunned.' }),
+  T('tide', 'Tide', 'elemental', 'Tide', 60, 'Moves on land as if swimming. Slows whatever it soaks.',
+    { base: 0x1f7488, dark: 0x0b2c44, belly: 0xb8ded2, glow: 0x40ffe0, glowAmt: .35, mem: 0x2a93a0, tip: 0x9affea, horn: 0xbfd8cc, eye: 0x7affea, pattern: 4, horns: 'finned', crest: 'fin', tail: 'fan', build: 'long' },
+    'Brine Breath', { name: 'Riptide Surge', kind: 'wave', fx: 'slow', desc: 'A wall of water that slows the target’s attacks.' }),
+  T('frost', 'Frost', 'elemental', 'Frost', 60, 'Leaves rime where it sleeps. Its beam chills to the bone.',
+    { base: 0x9fc4d8, dark: 0x466c90, belly: 0xf0f8fb, glow: 0x9fe8ff, glowAmt: .3, mem: 0x8fc0e0, tip: 0xf0fcff, horn: 0xdff4ff, eye: 0x70d8ff, pattern: 4, horns: 'crown', crest: 'crystal', tail: 'crystal', build: 'balanced', rough: .32 },
+    'Rime Breath', { name: 'Glacier Lance', kind: 'beam', fx: 'slow', desc: 'A freezing beam that slows the target’s attacks.' }),
+  T('shadow', 'Shadow', 'elemental', 'Shadow', 60, 'Hard to see, harder to hurt. Drains what it strikes.',
+    { base: 0x3a3048, dark: 0x100c18, belly: 0x6a5a7c, glow: 0xb060ff, glowAmt: .45, mem: 0x402a5c, tip: 0x9a50e0, horn: 0x17121f, eye: 0xd080ff, pattern: 3, horns: 'twist', crest: 'spike', tail: 'blade', build: 'sleek' },
+    'Gloom Breath', { name: 'Nightfall Rend', kind: 'volley', fx: 'lifesteal', desc: 'Shadow claws fly out and bring health back.' }),
+
+  T('magma', 'Magma', 'legendary', 'Magma', 220, 'A walking volcano with cooling rock for skin.',
+    { base: 0x3a2622, dark: 0x140c0b, belly: 0x9a3a18, glow: 0xff4a08, glowAmt: 1.7, mem: 0x7a2410, tip: 0xff7a18, horn: 0x1c1412, eye: 0xff8a10, pattern: 3, horns: 'ram', crest: 'plate', tail: 'club', build: 'heavy', rough: .85 },
+    'Slag Breath', { name: 'Caldera Eruption', kind: 'eruption', fx: 'burn', pow: 1.1, desc: 'Lava bursts up beneath the target and keeps burning.' }),
+  T('crystal', 'Crystal', 'legendary', 'Crystal', 220, 'Grown, not born. Turns light into armour.',
+    { base: 0x9a7fc8, dark: 0x4a3a88, belly: 0xe8dcff, glow: 0xe0a0ff, glowAmt: .6, mem: 0xb090e8, tip: 0xffc8f8, horn: 0xe0c0ff, eye: 0xff90e8, pattern: 0, horns: 'crystal', crest: 'crystal', tail: 'crystal', build: 'balanced', metal: .35, rough: .18, rim: 0x90e8ff },
+    'Shard Breath', { name: 'Prism Lance', kind: 'beam', fx: 'shield', desc: 'A splitting beam that wraps you in a crystal shield.' }),
+  T('eclipse', 'Eclipse', 'legendary', 'Eclipse', 240, 'Day stops where it stands. Rivals weaken in its shade.',
+    { base: 0x241c20, dark: 0x080608, belly: 0x6a3a28, glow: 0xffa040, glowAmt: .9, mem: 0x1c1216, tip: 0xff9030, horn: 0xc88838, eye: 0xffc060, pattern: 4, horns: 'crescent', crest: 'spike', tail: 'blade', build: 'regal', rim: 0xff9a40 },
+    'Corona Breath', { name: 'Umbral Corona', kind: 'singularity', fx: 'weaken', desc: 'A black sun that weakens every blow the target lands.' }),
+  T('solar', 'Solar', 'legendary', 'Solar', 240, 'Carries noon in its chest. Often strikes twice as hard.',
+    { base: 0xd8942c, dark: 0x8a4412, belly: 0xffe8a8, glow: 0xffd040, glowAmt: .8, mem: 0xe8a030, tip: 0xfff0a0, horn: 0xf8e0a0, eye: 0xfff0a0, pattern: 1, horns: 'crown', crest: 'flame', tail: 'plume', build: 'regal', metal: .25, rim: 0xffe080 },
+    'Daybreak Breath', { name: 'Solar Flare', kind: 'nova', fx: 'crit', desc: 'An explosion of light with a high chance to land double damage.' }),
+  T('tempest', 'Tempest', 'legendary', 'Tempest', 240, 'The storm’s elder sibling. Brings its own weather.',
+    { base: 0x2c4c58, dark: 0x0c1c28, belly: 0x9fc4c4, glow: 0x60ffe8, glowAmt: .8, mem: 0x33707c, tip: 0xb0fff0, horn: 0xe8f0e0, eye: 0xa0fff0, pattern: 3, horns: 'spear', crest: 'fin', tail: 'fan', build: 'long', rim: 0x80ffe8 },
+    'Gale Breath', { name: 'Cyclone Crown', kind: 'vortex', fx: 'stun', desc: 'A tornado lifts the target and can leave it stunned.' }),
+  T('briar', 'Briar', 'legendary', 'Briar', 220, 'All thorns. Hitting it hurts you too.',
+    { base: 0x5a4030, dark: 0x22160f, belly: 0x9a8a58, glow: 0xff3a6a, glowAmt: .35, mem: 0x7a2c40, tip: 0xe05070, horn: 0x3c2417, eye: 0xff5070, pattern: 2, horns: 'antler', crest: 'spike', tail: 'club', build: 'heavy', dense: 1 },
+    'Nettle Breath', { name: 'Bramble Cage', kind: 'spikes', fx: 'reflect', desc: 'Cages the target and coats you in thorns that hit back.' }),
+  T('aurora', 'Aurora', 'legendary', 'Aurora', 240, 'Wings like the northern sky. Heals as it dances.',
+    { base: 0x2c6a7a, dark: 0x1c2458, belly: 0xc0f0e0, glow: 0x60ffb0, glowAmt: .8, mem: 0x30b890, tip: 0xe070ff, horn: 0xd0ffe8, eye: 0x90ffd0, pattern: 4, horns: 'finned', crest: 'fin', tail: 'plume', build: 'long', rim: 0xd070ff },
+    'Polar Breath', { name: 'Aurora Veil', kind: 'wave', fx: 'heal', desc: 'Curtains of light strike the target and heal you.' }),
+  T('meteor', 'Meteor', 'legendary', 'Meteor', 240, 'Fell from the sky and liked it here.',
+    { base: 0x5c5450, dark: 0x201c1e, belly: 0x8a7a6c, glow: 0xff7a30, glowAmt: 1, mem: 0x5a3c34, tip: 0xffa060, horn: 0x35302f, eye: 0xffa050, pattern: 3, horns: 'ram', crest: 'plate', tail: 'club', build: 'heavy', metal: .3, rough: .6 },
+    'Impact Breath', { name: 'Starfall', kind: 'meteors', fx: 'multi', desc: 'Five falling stars, each one a separate hit.' }),
+  T('abyss', 'Abyss', 'legendary', 'Abyss', 240, 'From water with no floor. Its lights are lures.',
+    { base: 0x14283c, dark: 0x050c18, belly: 0x3c5a70, glow: 0x30b0ff, glowAmt: 1.1, mem: 0x123a58, tip: 0x40e0ff, horn: 0x9ab8c0, eye: 0x60f0ff, pattern: 2, horns: 'finned', crest: 'fin', tail: 'fan', build: 'long', rough: .28, rim: 0x3090ff },
+    'Trench Breath', { name: 'Maw of the Deep', kind: 'vortex', fx: 'drain', desc: 'A whirlpool that slows the target and drains its health to you.' }),
+  T('obsidian', 'Obsidian', 'legendary', 'Obsidian', 220, 'Volcanic glass, sharpened. No guard stops it.',
+    { base: 0x1c1a20, dark: 0x050507, belly: 0x3c3440, glow: 0xff3050, glowAmt: .35, mem: 0x221820, tip: 0x8a2038, horn: 0x0c0b0f, eye: 0xff4060, pattern: 0, horns: 'sweep', crest: 'crystal', tail: 'blade', build: 'sleek', metal: .55, rough: .16, rim: 0xb0b8d8 },
+    'Razor Breath', { name: 'Glassblade Storm', kind: 'volley', fx: 'pierce', desc: 'Glass blades that cut straight through a guard.' }),
+  T('bloom', 'Bloom', 'legendary', 'Bloom', 220, 'Flowers open when it passes. The great healer.',
+    { base: 0xc06a88, dark: 0x5c7a40, belly: 0xffe4d8, glow: 0xffa0d0, glowAmt: .45, mem: 0xe88aa8, tip: 0xffe0a0, horn: 0x7a9a50, eye: 0xffd060, pattern: 2, horns: 'antler', crest: 'leaf', tail: 'leaf', build: 'balanced', rim: 0xffc0e0 },
+    'Pollen Breath', { name: 'Petal Tempest', kind: 'nova', fx: 'bigheal', desc: 'A storm of petals that restores a third of your health.' }),
+  T('dune', 'Dune', 'legendary', 'Dune', 220, 'Swims through sand. Its storms make rivals miss.',
+    { base: 0xb8905c, dark: 0x6a4424, belly: 0xf0dcb0, glow: 0xffd080, glowAmt: .2, mem: 0xc89058, tip: 0xf8dca0, horn: 0x5a3c28, eye: 0x50d8d0, pattern: 1, horns: 'ram', crest: 'plate', tail: 'spade', build: 'long', rough: .8 },
+    'Grit Breath', { name: 'Sandstorm Siege', kind: 'vortex', fx: 'blind', desc: 'Blinding sand that makes the target miss.' }),
+  T('cosmic', 'Cosmic', 'legendary', 'Cosmic', 280, 'Its scales are a map of somewhere else.',
+    { base: 0x2a2058, dark: 0x0a0824, belly: 0x5a4a98, glow: 0xa0c0ff, glowAmt: 1.1, mem: 0x3a2080, tip: 0xff70d0, horn: 0xc0c8ff, eye: 0xc0e0ff, pattern: 2, horns: 'crescent', crest: 'crystal', tail: 'plume', build: 'regal', metal: .3, rough: .3, rim: 0xff80e0 },
+    'Nebula Breath', { name: 'Event Horizon', kind: 'singularity', fx: 'percent', desc: 'Gravity tears away a share of the target’s remaining health.' }),
+  T('venom', 'Venom', 'legendary', 'Venom', 220, 'Bright colours are a warning. Its poison stacks.',
+    { base: 0x5a9a1c, dark: 0x2a1040, belly: 0xd8e860, glow: 0xb0ff20, glowAmt: .7, mem: 0x5a2a80, tip: 0xb0f030, horn: 0x2c1838, eye: 0xf0ff40, pattern: 1, horns: 'twist', crest: 'spike', tail: 'blade', build: 'sleek', rough: .3 },
+    'Acid Breath', { name: 'Toxic Deluge', kind: 'volley', fx: 'poison', desc: 'Venom that stacks each time it lands.' }),
+  T('lunar', 'Lunar', 'legendary', 'Lunar', 240, 'Silver and patient. Pulls the moon down with it.',
+    { base: 0x8a94a8, dark: 0x343c58, belly: 0xf0f0f4, glow: 0xc0d8ff, glowAmt: .6, mem: 0x7080b0, tip: 0xe8f0ff, horn: 0xf0f0ff, eye: 0xc8e0ff, pattern: 4, horns: 'crescent', crest: 'fin', tail: 'spade', build: 'regal', metal: .4, rough: .3, rim: 0xc8d8ff },
+    'Moonlit Breath', { name: 'Moonfall', kind: 'moon', fx: 'weaken', pow: 1.15, desc: 'One enormous falling moon that weakens the target.' }),
+  T('phoenix', 'Phoenix', 'legendary', 'Phoenix', 280, 'Falls once, rises once. Every battle.',
+    { base: 0xd04a1c, dark: 0x7a1428, belly: 0xffc860, glow: 0xffa020, glowAmt: 1, mem: 0xe8601c, tip: 0xffe060, horn: 0xffc850, eye: 0xffe880, pattern: 4, horns: 'plume', crest: 'flame', tail: 'plume', build: 'regal', rim: 0xffc040 },
+    'Pyre Breath', { name: 'Rebirth Blaze', kind: 'nova', fx: 'revive', desc: 'A burning explosion. Once per battle, Phoenix rises again after falling.' }),
+
+  T('divine', 'Divine', 'god', 'Divine', 1000, 'The strongest egg there is. Hatches fully grown, with infinite health and infinite damage.',
+    { base: 0xfff0d6, dark: 0xd09a38, belly: 0xffe2a0, glow: 0xffd870, glowAmt: .75, mem: 0xf0dca8, tip: 0xffc850, horn: 0xffb020, eye: 0x70e0ff, pattern: 4, horns: 'divine', crest: 'gold', tail: 'spade', build: 'god', metal: .22, rough: .3, rim: 0xfff0b0, hornMetal: 1 },
+    'Divine Fireball', { name: 'Plasma Beam', kind: 'plasma', fx: 'none', desc: 'A stream of plasma from the mouth. Infinite damage.' }),
+];
+export const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
+
+export const STAGES = [
+  { name: 'Hatchling', from: 1, mult: 1 },
+  { name: 'Guardian', from: 5, mult: 1.18 },
+  { name: 'Ancient', from: 12, mult: 1.4 },
+];
+export const TIER_MULT = { elemental: 1, legendary: 1.4, god: Infinity };
+
+export const isGod = d => d.type === 'divine';
+export const stageOf = d => isGod(d) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
+
+export function statsOf(d) {
+  if (isGod(d)) return { hp: Infinity, power: Infinity };
+  const m = TIER_MULT[TYPE[d.type].tier] * STAGES[stageOf(d)].mult * (1 + .12 * (d.level - 1));
+  return { hp: Math.round(310 * m), power: Math.round(14 * m * 10) / 10 };
+}
+
+/** The four buttons. `range` is the reach beyond the two bodies; `cd` is seconds between uses. */
+export function movesOf(type) {
+  const t = TYPE[type], god = t.tier === 'god';
+  return [
+    { key: 'claw', name: 'Claw', mult: 1, cd: .85, range: 1.2 },
+    { key: 'breath', name: t.breath, mult: 1.55, cd: 2.6, range: 17 },
+    { key: 'guard', name: 'Guard', mult: god ? 1 : 0, cd: 3, range: 30 },
+    { key: 'special', name: t.special.name, mult: 2.9 * (t.special.pow || 1), cd: 7, range: 22 },
+  ];
+}
+
+export const fmt = n => n === Infinity ? '∞' : Math.round(n).toLocaleString('en');
+export const css = h => '#' + h.toString(16).padStart(6, '0');

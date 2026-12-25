@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TYPES, TYPE, statsOf, stageOf, movesOf } from '../js/data.js';
+import { FURY, fighter, hit, use, think, tick, ready, alive } from '../js/combat.js';
+import { fresh, clean, buyEgg, hatch, win, active, rivalFor } from '../js/state.js';
+
+const mid = () => .5;
+const count = t => TYPES.filter(x => x.tier === t).length;
+
+test('6 elemental, 16 legendary, 1 god, all with distinct moves', () => {
+  assert.deepEqual([count('elemental'), count('legendary'), count('god')], [6, 16, 1]);
+  assert.equal(new Set(TYPES.map(t => t.special.name)).size, 23);
+  assert.equal(new Set(TYPES.map(t => t.breath)).size, 23);
+  assert.equal(new Set(TYPES.map(t => t.special.kind + t.special.fx)).size, 23);
+  assert.ok(TYPES.every(t => t.cost <= TYPE.divine.cost));
+});
+test('legendaries beat ordinary dragons at the same level and stay finite', () => {
+  for (const level of [1, 5, 12, 500]) {
+    const e = statsOf({ type: 'fire', level });
+    for (const t of TYPES.filter(t => t.tier === 'legendary')) {
+      const s = statsOf({ type: t.id, level });
+      assert.ok(s.hp > e.hp && s.power > e.power && Number.isFinite(s.hp + s.power));
+    }
+  }
+});
+test('divine is infinite on every move, at every level, and hatches fully grown', () => {
+  for (const level of [1, 40]) for (const m of movesOf('divine')) {
+    const a = fighter({ type: 'divine', level }), d = fighter({ type: 'phoenix', level: 99 });
+    d.guardUntil = 99; d.shield = 1e9;
+    const r = hit(a, d, m.key, 0);
+    assert.equal(r.dmg, Infinity); assert.ok(r.ko); assert.equal(d.hp, 0);
+    hit(fighter({ type: 'cosmic', level: 99 }), a, 'special', 0);
+    assert.equal(a.hp, Infinity);
+  }
+  assert.equal(stageOf({ type: 'divine', level: 1 }), 2);
+});
+test('each win levels only the active dragon and always raises its power', () => {
+  const s = fresh(); buyEgg(s, 'fire'); hatch(s, 'A'); s.crystals = 60; assert.ok(buyEgg(s, 'tide')); hatch(s, 'B');
+  for (let i = 0; i < 20; i++) { const r = win(s, { type: 'grove', level: 1 }); assert.ok(r.after.power > r.before.power && r.after.hp > r.before.hp && r.crystals > 0); }
+  assert.equal(active(s).level, 21); assert.equal(s.dragons[0].level, 1);
+});
+test('eggs: first is free, later ones cost, and you cannot overspend', () => {
+  const s = fresh(); assert.ok(buyEgg(s, 'fire')); assert.ok(!buyEgg(s, 'tide')); hatch(s, '  ');
+  assert.equal(s.dragons[0].name, 'Fire'); assert.ok(!buyEgg(s, 'divine')); s.crystals = 1000; assert.ok(buyEgg(s, 'divine')); assert.equal(s.crystals, 0);
+});
+test('saves survive a round trip and reject junk', () => {
+  const s = fresh(); buyEgg(s, 'fire'); hatch(s, 'Ash'); win(s, { type: 'fire', level: 1 });
+  assert.deepEqual(clean(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(clean({ v: 1, dragons: [{ type: '__proto__' }, null], crystals: 'x' }).dragons.length, 0);
+  assert.equal(clean({ v: 1, dragons: [{ type: 'constructor' }], pending: 'toString' }).pending, null);
+});
+test('guarding cuts a heavy hit to about a fifth, except against Glassblade Storm', () => {
+  const go = (type, guard) => { const a = fighter({ type, level: 5 }), d = fighter({ type: 'fire', level: 5 }); if (guard) use(d, 'guard', 0); return hit(a, d, 'special', .5, { rnd: mid }).dmg; };
+  assert.ok(go('storm', true) < go('storm', false) * .22);
+  assert.equal(go('obsidian', true), go('obsidian', false));
+});
+test('phoenix rises exactly once', () => {
+  const a = fighter({ type: 'fire', level: 90 }), d = fighter({ type: 'phoenix', level: 1 });
+  assert.ok(hit(a, d, 'special', 0).revived); assert.ok(alive(d)); assert.ok(hit(a, d, 'special', 0).ko);
+});
+
+/** A middling player: attacks when ready, guards about half of the telegraphed heavies. */
+export function duel(p, r, guardRate, rnd = Math.random) {
+  const a = fighter(p), b = fighter(r); let act = null, nextP = 0, nextR = 1.2;
+  for (let t = 0; t < 120; t += .1) {
+    for (const f of [a, b]) tick(f, t);
+    if (!alive(a)) return [false, t]; if (!alive(b)) return [true, t];
+    if (act && t >= act.at) { hit(b, a, act.key, t, { soft: FURY, rnd }); act = null; }
+    if (!act && t >= nextR && ready(b, 'claw', t)) {
+      const c = think(b, a, t, rnd); use(b, c.key, t); nextR = t + c.windup + c.wait;
+      if (c.key !== 'guard') act = { key: c.key, at: t + c.windup };
+      if (c.key === 'special' && rnd() < guardRate && ready(a, 'guard', t)) { use(a, 'guard', t); a.guardUntil = t + 1.7; nextP = t + 1; }
+    }
+    if (t >= nextP) for (const k of ['special', 'breath', 'claw']) if (ready(a, k, t)) { use(a, k, t); hit(a, b, k, t, { rnd }); nextP = t + .95; break; }
+  }
+  return [false, 120];
+}
+test('fights are winnable, not free, and rivals really hurt', () => {
+  const rate = (p, g) => { let w = 0, T = 0; for (let i = 0; i < 600; i++) { const s = fresh(); s.dragons = [{ id: 1, ...p }]; s.active = 1; s.wins = p.level; const [ok, t] = duel(p, rivalFor(s), g); w += ok; T += t; } return [w / 600, T / 600]; };
+  for (const level of [1, 4, 8, 14, 30]) for (const type of ['fire', 'cosmic']) {
+    const [w, t] = rate({ type, level }, .5); console.log(type, level, 'win', w.toFixed(2), 'seconds', t.toFixed(1));
+    assert.ok(w > .5, `${type} ${level} ${w}`); assert.ok(t > 5);
+  }
+});

@@ -1,0 +1,19 @@
+# Emberpeak
+
+A 3D dragon game for the browser: hatch, name, raise and battle 23 kinds of dragon in a glowing valley.
+There is no build step. Serve this folder with any static server and open `index.html`; on the deployed site it is at `/emberpeak`.
+
+| File | What it holds |
+| --- | --- |
+| `js/data.js` | Every dragon type, its look, moves, prices and stat formulas |
+| `js/combat.js` | Battle rules, with no graphics |
+| `js/state.js` | Collection, levels, crystals and saving |
+| `js/sculpt.js`, `js/dragon.js` | Dragon modelling, scale shaders and animation |
+| `js/world.js` | Terrain, sky, water, forest, floating mountains, wildlife |
+| `js/fx.js`, `js/audio.js` | Attack effects; synthesised music and sound |
+| `js/main.js`, `js/ui.js` | Game loop, controls, camera, panels |
+| `vendor/three.js` | Three.js 0.188.0 with its post-processing passes, bundled (MIT) |
+
+Run the rules tests with `npm test` (Node 22 or later).
+
+Progress is saved in the browser's local storage. On claude.ai it is also saved to the player's account.

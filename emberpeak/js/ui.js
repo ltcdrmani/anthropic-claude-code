@@ -1,0 +1,84 @@
+// Interface: heads-up display, panels and floating numbers. Names are player text, so they only ever go in as textContent.
+import { TYPES, TYPE, STAGES, stageOf, statsOf, movesOf, isGod, fmt, css } from './data.js';
+import { active, priceOf } from './state.js';
+
+export const $ = id => document.getElementById(id);
+const I = { claw: 'M4 21C4 13 6 7 11 2c-1 6-1 12-3 19zM10 22c0-8 2-14 7-19-1 6-1 13-3 19zM16 22c0-6 1-11 5-15 0 5-1 10-2 15z', breath: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 4 1-2 2-5 1-9zm0 12c-1 2-2 2-2 4a2 2 0 0 0 4 0c0-2-1-2-2-4z', guard: 'M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5zm0 3v14c3-2 5-4 5-7V7z', special: 'M12 1l2.6 7.2L22 9l-5.600 4.700L18 21l-6-4-6 4 1.600-7.300L2 9l7.400-.8z', gem: 'M7 3h10l5 6-10 13L2 9zm1.500 2L6 8h4zm7 0L14 8h4zM12 5l-2 3h4zM6 10l5 7-2-7zm12 0l-3 0-2 7z', egg: 'M12 2c4 0 8 7 8 12a8 8 0 0 1-16 0C4 9 8 2 12 2z', dragon: 'M2 4c5 0 8 2 10 5 1-3 4-5 10-5-2 2-3 5-3 8-2-1-4 0-5 2l1 3 3 1-2 3c-4 1-7-1-8-4-1-2-3-4-6-5 1-3 1-6 0-8z', sound: 'M3 9h4l6-5v16l-6-5H3zm12-1c3 2 3 6 0 8zm2-4c6 4 6 12 0 16l-1-2c4-3 4-9 0-12z', x: 'M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z' };
+export const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const shell = t => `<span class="shell" style="background:linear-gradient(160deg,${css(t.look.tip)},${css(t.look.base)} 55%,${css(t.look.dark)})"></span>`;
+export const stageName = d => STAGES[stageOf(d)].name;
+const set = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
+
+export function setup() {
+  $('bEggs').innerHTML = icon('egg') + '<span>Eggs</span>'; $('bNest').innerHTML = icon('dragon') + '<span>Dragons</span>'; $('bSound').innerHTML = icon('sound') + '<span>Settings</span>';
+  $('bEggs').ariaLabel = 'Eggs'; $('bNest').ariaLabel = 'Dragons'; $('bSound').ariaLabel = 'Sound and settings';
+}
+export const gems = n => { $('gems').innerHTML = icon('gem') + Math.floor(n).toLocaleString('en'); $('gems').ariaLabel = n + ' crystals'; };
+
+/** Darken a colour until white text reads on it. */
+const deep = h => { let c = [h >> 16, h >> 8 & 255, h & 255]; const l = (c[0] * .3 + c[1] * .59 + c[2] * .11); if (l > 105) c = c.map(v => v * 105 / l); return `rgb(${c.map(Math.round)})`; };
+
+export function moveButtons(type, press) {
+  const L = TYPE[type].look, cs = ['#7a5a44', deep(type === 'obsidian' ? 0x7a2036 : L.mem), '#3b6a86', css(L.dark)], box = $('moves'); box.textContent = '';
+  movesOf(type).forEach((m, i) => { const b = el('button', 'mv'); b.id = 'mv-' + m.key; b.style.setProperty('--c', i === 3 ? `linear-gradient(150deg,${deep(L.base)},${deep(L.dark)})` : cs[i]); b.innerHTML = `<kbd>${i + 1}</kbd>${icon(m.key)}<i></i>`; b.insertBefore(el('span', '', m.name), b.lastChild); b.ariaLabel = m.name; b.onpointerdown = e => { e.preventDefault(); press(m.key); }; b.onclick = e => { if (e.detail === 0) press(m.key); }; box.append(b); });
+}
+export function cooldowns(type, f, now, want, urge) { for (const m of movesOf(type)) { const b = $('mv-' + m.key); if (!b) continue; const left = f ? Math.max(0, f.cd[m.key] - now) / m.cd : 0; b.lastChild.style.transform = `scaleY(${Math.min(1, left).toFixed(3)})`; b.classList.toggle('want', want === m.key); b.classList.toggle('urge', urge && m.key === 'guard'); } }
+
+const LAB = { burn: 'Burning', stun: 'Stunned', slow: 'Slowed', weaken: 'Weakened', blind: 'Blinded', thorns: 'Thorns' };
+export function plate(who, d, f, now) {
+  const s = statsOf(d), hp = f ? f.hp : s.hp, max = f ? f.max : s.hp, q = max === Infinity ? 1 : hp / max;
+  set(who + 'Name', d.name); set(who + 'Sub', `Level ${d.level} ${stageName(d)}` + (d.name === TYPE[d.type].name ? '' : ', ' + TYPE[d.type].name)); set(who + 'HpN', max === Infinity ? '∞ health' : `${fmt(hp)} / ${fmt(max)}`); set(who + 'Pow', `Power ${fmt(s.power)}`);
+  const b = $(who + 'Hp'); b.style.transform = `scaleX(${q})`; b.className = max === Infinity ? 'inf' : q < .3 ? 'low' : ''; $(who + 'Shield').style.transform = `scaleX(${f && max !== Infinity ? Math.min(1, f.shield / max) : 0})`;
+  const st = f ? Object.keys(LAB).filter(k => (f.st[k] || 0) > now).map(k => LAB[k]) : []; if (f?.poison) st.push('Poison ×' + f.poison); if (f?.shield > 0) st.push('Shield'); set(who + 'St', st.join(', '));
+}
+
+// ---------- floating numbers and name tags ----------
+const floats = [];
+export function pop(p, text, cls = '') { const e = el('div', 'dmg ' + cls, text); $('float').append(e); floats.push({ e, p: p.clone(), t: 0, dx: (Math.random() - .5) * 60, dur: cls.includes('inf') ? 1.9 : 1.15 }); if (floats.length > 26) floats.shift().e.remove(); }
+export function floatsUpdate(dt, project) { for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; const k = f.t / f.dur; if (k >= 1) { f.e.remove(); floats.splice(i, 1); continue; } const s = project(f.p); f.e.style.opacity = s.ok ? Math.min(1, (1 - k) * 2.5) : 0; f.e.style.transform = `translate(${s.x + f.dx * k}px,${s.y - 30 - 95 * (1 - (1 - k) ** 2)}px) translate(-50%,-50%) scale(${1 + .5 * Math.max(0, 1 - f.t * 7)})`; } }
+export function tag(b) { const e = el('div', 'tag' + (TYPE[b.data.type].tier === 'legendary' ? ' leg' : '')); e.append(el('span', '', b.data.name + ' '), el('b', '', b.data.level)); $('float').append(e); return e; }
+
+// ---------- panels ----------
+let restore = null;
+export function open(title, { onClose } = {}) {
+  const p = $('panel'), h = el('header'), t = el('h2', '', title); t.id = 'pTitle'; p.textContent = ''; h.append(t); if (onClose) { const x = el('button', 'x'); x.innerHTML = icon('x'); x.ariaLabel = 'Close'; x.onclick = onClose; h.append(x); }
+  p.append(h); if (p.hidden) restore = document.activeElement; p.hidden = false; p.scrollTop = 0; return p;
+}
+export function close() { $('panel').hidden = true; restore?.focus?.({ preventScroll: true }); restore = null; }
+const kv = rows => { const d = el('dl', 'kv'); for (const [k, v, more] of rows) { const dd = el('dd', '', v); if (more) dd.append(el('span', '', ' ' + more)); d.append(el('dt', '', k), dd); } return d; };
+function typeFacts(t) { const god = t.tier === 'god', s = statsOf({ type: t.id, level: 1 }); return kv([['Element', t.element], ['Health', fmt(s.hp), god ? 'at every level' : 'at level 1'], ['Power', fmt(s.power), god ? 'on every move' : 'at level 1'], ['Breath', t.breath], ['Special', t.special.name, t.special.desc]]); }
+
+/** Egg shop. `first` limits it to the free starter eggs. */
+export function eggShop(s, { sel, first, onSel, onBuy, onClose }) {
+  const top = $('panel').hidden ? 0 : $('panel').scrollTop, keep = document.activeElement?.dataset?.egg, p = open(first ? 'Choose your first egg' : 'Eggs', { onClose: first ? null : onClose }), t = TYPE[sel], price = priceOf(s, sel);
+  if (!first) { const g = el('p', 'lead', `You have ${s.crystals.toLocaleString('en')} crystals. Win battles to earn more.`); p.append(g); }
+  p.append(Object.assign(el('h3', '', t.name + (t.tier === 'legendary' ? ', a legendary dragon' : t.tier === 'god' ? ', the God Egg' : '')), { style: 'margin-top:12px' }), el('p', 'lead', t.blurb), typeFacts(t));
+  const b = el('button', 'big'); b.style.width = '100%'; b.id = 'buy'; const short = price - s.crystals; b.disabled = short > 0; b.textContent = first ? `Hatch the ${t.name} egg` : short > 0 ? `${short} more crystals needed` : `Buy for ${price} crystals`; b.onclick = () => onBuy(sel); p.append(b);
+  for (const [tier, name] of first ? [['elemental', 'Elemental eggs']] : [['god', 'The God Egg'], ['elemental', 'Elemental eggs'], ['legendary', 'Legendary eggs']]) {
+    p.append(el('h3', '', name)); const g = el('div', 'eggs'); for (const q of TYPES.filter(q => q.tier === tier)) { const c = priceOf(s, q.id), e = el('button', 'egg' + (tier === 'god' ? ' god' : '') + (c > s.crystals ? ' poor' : '')); e.dataset.egg = q.id; e.ariaPressed = q.id === sel; e.innerHTML = shell(q) + `<span>${tier === 'god' ? 'God Egg' : q.name}</span>` + `<small>${c ? icon('gem') + c : 'Free'}</small>`; e.onclick = () => onSel(q.id); g.append(e); } p.append(g); }
+  p.scrollTop = top; if (keep) p.querySelector(`[data-egg="${keep}"]`)?.focus({ preventScroll: true });
+}
+
+export function nest(s, { sel, stage, onSel, onStage, onActive, onName, onEggs, onClose }) {
+  const d = s.dragons.find(q => q.id === sel), t = TYPE[d.type], top = $('panel').hidden ? 0 : $('panel').scrollTop, p = open(d.name, { onClose }), st = statsOf(d);
+  p.append(el('p', 'lead', `Level ${d.level} ${stageName(d)}, ${t.name}`), kv([['Health', fmt(st.hp)], ['Power', fmt(st.power)], ['Victories', String(d.wins)], ['Special', t.special.name, t.special.desc], ...(isGod(d) || stageOf(d) === 2 ? [] : [['Next stage', `${STAGES[stageOf(d) + 1].name} at level ${STAGES[stageOf(d) + 1].from}`]])]));
+  if (!isGod(d)) { const g = el('div', 'seg'); g.role = 'group'; g.ariaLabel = 'Preview a growth stage'; STAGES.forEach((q, i) => { const b = el('button', '', q.name); b.ariaPressed = i === stage; b.onclick = () => onStage(i); g.append(b); }); p.append(g); } else p.append(el('p', '', 'Divine hatched fully grown.'));
+  p.append(el('p', '', 'Drag to turn your dragon. Scroll or pinch to look closer.'));
+  const r = el('div', 'row'), a = el('button', 'big', s.active === d.id ? 'Exploring now' : `Explore with ${d.name}`); a.disabled = s.active === d.id; a.onclick = () => onActive(d.id); r.append(a); p.append(r);
+  const l = el('label', '', 'Name'), i = el('input'); i.type = 'text'; i.id = 'rename'; l.htmlFor = 'rename'; i.maxLength = 18; i.value = d.name; i.autocomplete = 'off'; i.onchange = () => onName(d.id, i.value); p.append(l, i);
+  p.append(el('h3', '', s.dragons.length === 1 ? 'Your dragon' : `Your ${s.dragons.length} dragons`)); const L = el('div', 'list'); for (const q of s.dragons) { const b = el('button'); b.ariaPressed = q.id === sel; b.innerHTML = shell(TYPE[q.type]); const x = el('span'); x.append(el('b', '', q.name), el('small', '', `Level ${q.level} ${stageName(q)}, ${TYPE[q.type].name}`)); b.append(x); if (q.id === s.active) b.append(el('em', '', 'Active')); b.onclick = () => onSel(q.id); L.append(b); } p.append(L);
+  const e = el('div', 'row'), g = el('button', 'quiet', 'Get another egg'); g.onclick = onEggs; e.append(g); p.append(e); p.scrollTop = top;
+}
+
+export function hatching(type) { const p = open(type === 'divine' ? 'The God Egg' : `${TYPE[type].name} egg`), m = el('p', 'lead', 'Tap the egg to help it hatch.'); m.id = 'hMsg'; const r = el('div', 'row'), b = el('button', 'big', 'Tap the egg'); b.id = 'tapEgg'; r.append(b); p.append(m, r); b.focus({ preventScroll: true }); return b; }
+export function naming(type, done) {
+  const t = TYPE[type], p = open(`It’s a ${t.name} dragon`.replace('a E', 'an E').replace('a A', 'an A').replace('a O', 'an O')), f = el('form'), l = el('label', '', 'Name your dragon'), i = el('input'), b = el('button', 'big', 'Set out together'); i.type = 'text'; i.id = 'newName'; l.htmlFor = 'newName'; i.maxLength = 18; i.placeholder = t.name; i.autocomplete = 'off'; b.style.cssText = 'width:100%;margin-top:14px'; f.append(l, i, b); f.onsubmit = e => { e.preventDefault(); i.blur(); done(i.value); }; p.append(el('p', 'lead', t.blurb), f, typeFacts(t)); if (!matchMedia('(pointer:coarse)').matches) i.focus();
+}
+export function settings(s, { onSound, onQuality, onClose }) {
+  const p = open('Sound and settings', { onClose }); for (const [k, n] of [['music', 'Music volume'], ['fx', 'Battle sound volume']]) { const l = el('label', '', n), r = el('input'); r.type = 'range'; r.id = 'v-' + k; l.htmlFor = r.id; r.min = 0; r.max = 100; r.value = s.sound[k] * 100; r.oninput = () => onSound({ [k]: r.value / 100 }); p.append(l, r); }
+  const m = el('button', 'quiet'); m.id = 'mute'; const show = () => { m.textContent = s.sound.mute ? 'Turn sound on' : 'Mute all sound'; m.ariaPressed = s.sound.mute; }; show(); m.onclick = () => { onSound({ mute: !s.sound.mute }); show(); }; const r = el('div', 'row'); r.append(m); p.append(r);
+  p.append(el('h3', '', 'Graphics')); const g = el('div', 'seg'); for (const [k, n] of [['auto', 'Automatic'], ['high', 'Detailed'], ['low', 'Light']]) { const b = el('button', '', n); b.ariaPressed = s.quality === k; b.onclick = () => onQuality(k); g.append(b); } p.append(g, el('p', '', 'Changing this reloads the valley. Your dragons are saved.'));
+  p.append(el('h3', '', 'Controls'), kv([['Move', 'W A S D or arrow keys'], ['Go to a place', 'Click or tap the ground'], ['Chase a rival', 'Click or tap it'], ['Glide', 'Hold Shift'], ['Attack', '1, 2, 3 and 4'], ['Look around', 'Drag'], ['Mute', 'M']]));
+}
+export function result(title, lines, rows, buttons) { const r = $('result'); r.textContent = ''; const h = el('h2', '', title); h.id = 'rTitle'; r.append(h); for (const l of lines) r.append(el('p', '', l)); if (rows.length) r.append(kv(rows)); buttons.forEach(([t, fn, quiet], i) => { const b = el('button', quiet ? 'quiet' : 'big', t); if (quiet) b.style.cssText = 'width:100%;margin-top:8px'; b.onclick = () => { r.hidden = true; fn(); }; r.append(b); if (!i) setTimeout(() => b.focus({ preventScroll: true }), 350); }); r.hidden = false; }
