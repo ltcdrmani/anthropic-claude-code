@@ -99,6 +99,12 @@ export class FX {
     const L = from.distanceTo(to), d = to.clone().sub(from).normalize(), m = this.mesh('beam', 'cyl', 0xfff4d0, 0xffa030); m.position.copy(from); m.lookAt(to); this.add(m, .09, f => { m.scale.set(.16 * (1 - f * .6), .16 * (1 - f * .6), L); m.material.uniforms.k.value = .9 * (1 - f); });
     this.emit(from, 3, { c: 0xfff0b0, c2: 0xff9020, speed: 9, dir: d, spread: .3, size: .6, life: .12 }); this.emit(to, 9, { c: 0xfff0c0, c2: 0xff7a18, speed: 11, size: .55, life: .4, grav: 9 });
   }
+  /** A pistol laser: one straight red line that is there at once and fades, with a scorch of sparks where it ends. */
+  laser(from, to) {
+    const L = from.distanceTo(to), g = new THREE.Group(), core = this.mesh('beam', 'cyl', 0xffffff, 0xff5060), halo = this.mesh('beam', 'cyl', 0xff3048, 0xff0018); g.add(core, halo); g.position.copy(from); g.lookAt(to); const d = to.clone().sub(from).normalize();
+    this.add(g, .26, f => { const e = (1 - f) ** .8; core.scale.set(.13 * e, .13 * e, L); halo.scale.set(.42 * e, .42 * e, L); halo.material.uniforms.k.value = .55 * e; }); this.emit(from, 6, { c: 0xffd0d0, c2: 0xff2030, speed: 7, dir: d, spread: .3, size: .5, life: .16 });
+    this.emit(to, 26, { c: 0xffe0d0, c2: 0xff1828, speed: 12, size: .6, life: .5, grav: 8 }); this.ring(to, 0xffd0d0, 0xff2030, 2.6, .3); this.shake = Math.max(this.shake, .08);
+  }
   /** A sniper shot: an instant plasma line that bursts where it touches something. */
   snipe(from, to) {
     const L = from.distanceTo(to), g = new THREE.Group(), core = this.mesh('beam', 'cyl', 0xf0fff8, 0x20ff98), halo = this.mesh('beam', 'cyl', 0x40ffa8, 0x00a060); g.add(core, halo); g.position.copy(from); g.lookAt(to);

@@ -482,6 +482,19 @@ export class Dragon {
   aimSlayer(dt, target, firing) {
     if (!this.slayer) return; if (!this.slayerAt) this.slayerAt = target.clone(); this.slayerAt.lerp(target, 1 - Math.exp(-dt * 18)); this.slayer.lookAt(this.slayerAt); this.slayerHeat += ((firing ? 1 : 0) - this.slayerHeat) * Math.min(1, dt * 2); this.slayerHot.emissiveIntensity = this.slayerHeat * 3;
   }
+  /** A laser pistol strapped to the outside of the right forearm. The arm lifts to fire it. */
+  addPistol() {
+    const J = this.plan.J, k = 1.15 + .1 * this.plan.W, G = this.pistol = new THREE.Group(), R = new THREE.Group(), mat = (color, metalness, roughness, extra) => { const m = new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra }); this.mats.push(m); return m; };
+    const white = mat(0xe4e8ec, .35, .28), dark = mat(0x1b1f25, .7, .4), red = this.pistolMat = mat(0x300406, .2, .3, { emissive: 0xff2030, emissiveIntensity: 1.3 });
+    const put = (geo, m, x = 0, y = 0, z = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = true; R.add(q); return q; }, cyl = (r, l, r2 = r, n = 20) => new THREE.CylinderGeometry(r, r2, l, n).rotateX(Math.PI / 2), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+    put(new THREE.CapsuleGeometry(.1, .36, 8, 20).rotateX(Math.PI / 2), white, 0, .06, .02); put(box(.07, .05, .4), dark, 0, .16, 0); put(box(.05, .06, .05), red, 0, .2, .14); put(box(.1, .3, .15), dark, 0, -.12, -.12).rotation.x = .28; put(new THREE.TorusGeometry(.065, .014, 8, 18).rotateY(Math.PI / 2), dark, 0, -.06, .05);
+    put(cyl(.045, .42), dark, 0, .06, .42); for (let i = 0; i < 3; i++) put(new THREE.TorusGeometry(.075 - i * .01, .018, 10, 22), red, 0, .06, .32 + i * .1); put(cyl(.04, .1, .075), white, 0, .06, .66); put(new THREE.SphereGeometry(.036, 14, 10), red, 0, .06, .71); put(box(.215, .04, .22), red, 0, .06, -.02);
+    this.pistolTip = new THREE.Object3D(); this.pistolTip.position.set(0, .06, .76); R.add(this.pistolTip); G.add(R); G.scale.setScalar(k); const f = J.flR, h = J.ffR, d = [0, 1, 2].map(i => (h[i] - f[i]) * .5); G.position.set(d[0] - .3, d[1], d[2] + .05); this.b.flR.add(G);
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(.17, .04, 8, 22).rotateX(Math.PI / 2), dark); strap.position.set(d[0], d[1], d[2]); this.b.flR.add(strap); this.pistolAt = null; this.armUp = this.armTo = this.pistolKick = 0;
+  }
+  aimPistol(dt, target, up) {
+    if (!this.pistol) return; this.armTo = up ? 1 : 0; if (!this.pistolAt) this.pistolAt = target.clone(); this.pistolAt.lerp(target, 1 - Math.exp(-dt * 20)); this.pistol.lookAt(this.pistolAt); this.pistolKick *= Math.exp(-dt * 12); this.pistol.children[0].position.z = -.16 * this.pistolKick; this.pistol.children[0].rotation.x = -.35 * this.pistolKick; this.pistolMat.emissiveIntensity = 1.3 + 5 * this.pistolKick;
+  }
   /** Turn the minigun toward a world point (or straight ahead), spin the barrels, and show their heat. */
   aimGun(dt, target, firing, heat, charge = 0, kick = 0) {
     if (!this.turret) return; const T = this.turret, k = 1 - Math.exp(-dt * 12); let y = 0, x = 0;
@@ -535,6 +548,7 @@ export class Dragon {
       b['wb' + S].rotation.set(0, sg * -c * 2.02, sg * (lag * .5)); b['wc' + S].rotation.set(0, sg * c * 1.72, sg * lag);
       for (let i = 1; i <= 4; i++) b['w' + i + S].rotation.set(0, sg * c * [.62, .32, .04, -.3][i - 1], sg * (lag * .6 - c * .05 * i));
     }
+    if (this.pistol) { const u = this.armUp = k(this.armUp, this.armTo * (1 - D), 14); if (u > .01) { b.fuR.rotation.x += (-1.15 - b.fuR.rotation.x) * u; b.flR.rotation.x += (-.35 - b.flR.rotation.x) * u; b.ffR.rotation.x += (.5 - b.ffR.rotation.x) * u; } }
     this.blink -= dt; if (this.blink < -.16) this.blink = 1.5 + Math.random() * 4; const shut = this.blink < 0 ? Math.sin(-this.blink / .16 * Math.PI) : 0, mad = this.battle * .3 + (this.act ? .1 : 0);
     for (const [lid, m] of this.lids) lid.rotation.set(-.62 + mad * 1.1 + Math.max(shut * 1.5, D * 1.7), 0, m * mad * .8);
     this.eyeMat.emissiveIntensity = (.45 + this.battle * .5 + this.charge * 1.5) * (1 - D);
