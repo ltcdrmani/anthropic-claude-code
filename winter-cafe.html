@@ -460,7 +460,7 @@ const CHARACTERS = {
 const CHARACTER_ORDER = ['karen','lola','karen','gus'];
 const charactersOn = day => day<2?[]:[0,1].slice(0,day<5?1:2).map(k=>CHARACTER_ORDER[(day-2+k)%CHARACTER_ORDER.length]);
 
-const VIP_PATIENCE = 1.5, VIP_PAY = 2;
+const VIP_PATIENCE = 1.5, VIP_PAY = 3, GUEST_PAY = .6;   // pay = menu price and tip, times this
 const HEARTS = 3;                          // guests who may leave hungry before the day is lost
 const difficulty = day => ({              // the family-friendly ramp
   guests:      Math.min(6 + (day-1), 15),
@@ -1308,7 +1308,7 @@ const megaSource=()=>megaFood()==='cocoa'?'cocoa machine':'Cookies bin';
 const megaReady=()=>!!G.mega&&G.mega.n>=MEGA_SIZE&&G.mega.baked>=(FOODS[G.mega.kind].bake||0);
 const megaOn=food=>G.mega&&megaFood()===food&&G.megaMode&&G.mega.n<MEGA_SIZE&&megaGuest()?.state==='waiting';
 function finish(g){
-  const st=G.stats, v=g.vip, w=G.cfg.weather, mult=v?VIP_PAY:1, onCall=g.call>0, said=g.who&&g.who.answers[g.answer];
+  const st=G.stats, v=g.vip, w=G.cfg.weather, mult=v?VIP_PAY:GUEST_PAY, onCall=g.call>0, said=g.who&&g.who.answers[g.answer];
   const full=g.items.reduce((s,o)=>s+FOODS[o.id].price+(o.top?TOPPING_PRICE:0),0), base=said?.free?0:Math.round(full*(g.deal?1-v.haggle.off:1)*mult), time=g.max-g.left;
   const times=(said?.tip??1)*mult*(g.deal===false?.5:1)*(G.rush>0?RUSH.tipTimes:1)*(g.treat?v.healthy.tipTimes:1)*(onCall?v.call.tipTimes:1)*(w?.tipTimes||1);
   const tip=Math.round(full*.5*g.left/g.max*(1+.25*lvl('tipjar'))*times)+(g.treat?v.healthy.bonus:0)+(said?.tip===0?0:w?.tipBonus||0);
