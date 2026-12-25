@@ -15,6 +15,7 @@ There is no build step. Serve this folder with any static server and open `index
 | `js/world.js` | Terrain, the railgun's pull, sky, water, forest, floating mountains, wildlife |
 | `js/chests.js` | Treasure chests |
 | `js/fx.js`, `js/audio.js` | Attack effects; synthesised music and sound |
+| `js/base.js` | The dragons' home and the training yard: court, nests, targets, rings |
 | `js/look.js` | Finishing pass on computers: soft shade, sunbeams, colour |
 | `js/main.js`, `js/ui.js` | Game loop, controls, camera, panels |
 | `vendor/three.js` | Three.js 0.188.0 with its post-processing passes, bundled (MIT) |

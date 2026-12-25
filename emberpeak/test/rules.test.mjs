@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { FORMS } from '../js/forms.js';
 import { TYPES, TYPE, statsOf, stageOf, movesOf, formOf, BOSSES } from '../js/data.js';
 import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, slay, GUN, TITAN } from '../js/combat.js';
-import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest, ownAll, evolve } from '../js/state.js';
+import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest, ownAll, evolve, trained } from '../js/state.js';
 
 const mid = () => .5;
 const count = t => TYPES.filter(x => x.tier === t).length;
@@ -149,4 +149,11 @@ test('evolving climbs the stages, then four forms, each stronger, and is saved',
   const s = fresh(); s.pending = 'fire'; const d = hatch(s, 'Ember'), names = []; let was = statsOf(d).power;
   for (let n; (n = evolve(s));) { names.push(n); assert.ok(statsOf(d).power > was); was = statsOf(d).power; }
   assert.deepEqual(names, ['Guardian', 'Ancient', 'Mythic', 'Titan', 'Celestial', 'Eternal']); assert.equal(clean(JSON.parse(JSON.stringify(s))).dragons[0].evo, 4);
+});
+
+test('training raises a skill for good, stops at the top, and is saved', () => {
+  const s = fresh(); s.pending = 'fire'; const d = hatch(s, 'Ember'), was = statsOf(d); assert.deepEqual(trained(s, 'power', 0), { from: 0, to: 0, crystals: 0 }); assert.equal(d.train, undefined);
+  assert.equal(trained(s, 'power', 3).to, 3); assert.ok(statsOf(d).power > was.power); assert.equal(statsOf(d).hp, was.hp); for (let i = 0; i < 5; i++) trained(s, 'power', 3); trained(s, 'health', 1);
+  const c = clean(JSON.parse(JSON.stringify(s))).dragons[0]; assert.equal(c.train.power, 10); assert.equal(c.train.health, 1); assert.equal(c.train.speed, 0); assert.ok(statsOf(c).hp > was.hp);
+  assert.equal(clean({ v: 1, dragons: [{ id: 1, type: 'fire', name: 'x', level: 1, wins: 0, train: { power: 999, dodge: 'a' } }] }).dragons[0].train.power, 10);
 });

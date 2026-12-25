@@ -1,6 +1,6 @@
 // The save file: collection, levels, diamonds (stored as `crystals`). Stored in this browser, and in the player's
 // claude.ai account when the page runs there.
-import { TYPE, TYPES, STAGES, EVO, stageOf, statsOf, STORE } from './data.js';
+import { TYPE, TYPES, STAGES, EVO, DRILLS, TRAIN_MAX, stageOf, statsOf, STORE } from './data.js';
 
 const KEY = STORE ? 'dragonmaster.save.v1' : 'emberpeak.save.v1';   // the first name of the game; changing it would lose saves
 export const GIFT = STORE ? 150 : 1_000_000;
@@ -16,7 +16,8 @@ export function clean(raw) {
   s.wins = Math.floor(num(raw.wins, 0)); s.at = num(raw.at, 0);
   for (const d of Array.isArray(raw.dragons) ? raw.dragons : [])
     if (d && Object.hasOwn(TYPE, d.type)) s.dragons.push({ id: num(d.id, 0), type: d.type, name: cleanName(d.name, d.type),
-      level: Math.max(1, Math.floor(num(d.level, 1))), wins: Math.floor(num(d.wins, 0)), ...(num(d.evo, 0) >= 1 ? { evo: Math.min(EVO.length, Math.floor(d.evo)) } : {}) });
+      level: Math.max(1, Math.floor(num(d.level, 1))), wins: Math.floor(num(d.wins, 0)), ...(num(d.evo, 0) >= 1 ? { evo: Math.min(EVO.length, Math.floor(d.evo)) } : {}),
+      ...(d.train && typeof d.train === 'object' ? { train: Object.fromEntries(DRILLS.map(q => [q.id, Math.min(TRAIN_MAX, Math.floor(num(d.train[q.id], 0)))])) } : {}) });
   s.nextId = Math.max(num(raw.nextId, 1), 1, ...s.dragons.map(d => d.id + 1));
   s.active = s.dragons.some(d => d.id === raw.active) ? raw.active : s.dragons[0]?.id ?? null;
   s.pending = Object.hasOwn(TYPE, raw.pending ?? '') ? raw.pending : null;
@@ -47,6 +48,12 @@ export const evolveCost = d => STORE ? stageOf(d) < 2 ? [120, 250][stageOf(d)] :
 export function evolve(s) {
   const d = active(s), cost = evolveCost(d), n = stageOf(d); if (s.crystals < cost || (n === 2 && (d.evo || 0) >= EVO.length)) return null;
   s.crystals -= cost; if (n < 2) d.level = STAGES[n + 1].from; else d.evo = (d.evo || 0) + 1; return n < 2 ? STAGES[n + 1].name : EVO[d.evo - 1].name;
+}
+
+/** A finished drill. `medal` is 0 to 3, and raises that skill of the active dragon by as many levels. */
+export function trained(s, id, medal) {
+  const d = active(s), from = d.train?.[id] || 0, to = Math.min(TRAIN_MAX, from + medal), crystals = [0, 10, 20, 35][medal] * (STORE ? 1 : 500);
+  if (medal) d.train = { ...d.train, [id]: to }; s.crystals += crystals; return { from, to, crystals };
 }
 
 /** The owner's collection: one of every dragon not owned yet, at the active dragon's level. Returns how many joined. */

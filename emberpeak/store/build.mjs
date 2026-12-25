@@ -18,6 +18,6 @@ await cp(new URL('fonts/', import.meta.url), new URL('fonts/', out), { recursive
 await cp(new URL('icon.png', import.meta.url), new URL('icon.png', out)).catch(() => console.warn('no icon.png yet'));
 await cp(new URL('vendor/three.LICENSE.txt', src), new URL('three.LICENSE.txt', out));
 // Stop the build if anything meant only for the owner slipped through.
-const game = await readFile(new URL('game.js', out), 'utf8'), bad = ['Hacker mode', 'data-hack', 'Hack the bank', 'crashed', 'onehit', 'World Orbit', 'Orbital Railgun charging', 'Infinity Blaster', 'KICKED', 'Teleported to the', '1000000,', 'nfinite health', 'nfinite damage', 'Orbital Railgun', 'Mind Control', 'Time Stop', 'Time is paused', ...(test ? [] : ['__ember'])].filter(w => game.includes(w));
+const game = await readFile(new URL('game.js', out), 'utf8'), bad = ['Hacker mode', 'data-hack', 'Hack the bank', 'crashed', 'onehit', 'World Orbit', 'Orbital Railgun charging', 'Infinity Blaster', 'KICKED', 'Fighting hacks', 'Instant win', 'Life steal', 'Teleported to the', '1000000,', 'nfinite health', 'nfinite damage', 'Orbital Railgun', 'Mind Control', 'Time Stop', 'Time is paused', ...(test ? [] : ['__ember'])].filter(w => game.includes(w));
 if (bad.length) throw new Error('Owner-only code is still in the build: ' + bad.join(', '));
 console.log(`${out.pathname}: game.js ${(game.length / 1e6).toFixed(2)} MB, clean`);

@@ -6,6 +6,8 @@ import { Skin, part, sculpt, arc } from './sculpt.js';
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const EDGE = 584, SIZE = EDGE * 2 + 272, SKY_EDGE = EDGE + 58, AREA = ((EDGE + 20) / 312) ** 2, LAKE = { x: -20, z: -150, r: 58 };
+/** The dragons' home: level ground where nothing wild grows. */
+export const BASE = { x: 0, z: 74, r: 44 };
 const SEG = globalThis.matchMedia?.('(pointer:coarse)').matches ? 360 : 480, CELL = SIZE / SEG, FOG = new THREE.Color(0x6fa8b4), FOGD = .0027;
 
 let seed = 1337; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -22,6 +24,7 @@ function shape(x, z) {
   h = lerp(h, 1.6, 1 - ss(LAKE.r + 8, LAKE.r + 44, d)); h = lerp(h, -7, 1 - ss(LAKE.r - 18, LAKE.r + 2, d));
   const behind = ss(.05, .5, -dz / (Math.hypot(dx, dz) + 1e-3));
   h += behind * ss(LAKE.r + 1, LAKE.r + 11, d) * (1 - ss(150, 230, d)) * (33 + 13 * noise(x * .035, z * .035) + 9 * noise(x * .11, z * .11));
+  h = lerp(h, 4, 1 - ss(BASE.r + 3, BASE.r + 30, Math.hypot(x - BASE.x, z - BASE.z)));
   const rim = ss(EDGE - 6, EDGE + 95, r + (noise(a * 5 + 20, 3) - .5) * 40);
   h += rim * (1 - .5 * ss(-120, -260, z)) * (58 + 95 * Math.pow(1 - Math.abs(noise(x * .013 + 5, z * .013) - .5) * 2, 2) + 16 * noise(x * .06, z * .06));
   return h;
@@ -56,6 +59,8 @@ const PROJ = `vec4 mvPosition=vec4(transformed,1.);
  gl_Position=projectionMatrix*mvPosition;`;
 const pulled = s => { s.uniforms.uHole = hole; s.uniforms.uGrow = grow; s.vertexShader = VAC + '\n' + s.vertexShader.replace('#include <project_vertex>', PROJ); };
 const trunks = new Map(), tk = (x, z) => Math.floor(x / 16) + ',' + Math.floor(z / 16);
+/** Something solid to walk around. */
+export function block(x, z, r) { const k = tk(x, z); (trunks.get(k) || trunks.set(k, []).get(k)).push([x, z, r]); }
 /** Slide a walker of radius r out of tree trunks. */
 export function pushOut(p, r) {
   if (hole.value.w > 0) return;                  // no trunks while the railgun has the valley
@@ -107,7 +112,7 @@ export class World {
     const g = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, H[i]); g.computeVertexNormals();
     // height + grass density, read by the grass and the water shaders
     const d = new Uint16Array(N * N * 4), toH = THREE.DataUtils.toHalfFloat; const nn = g.attributes.normal;
-    for (let i = 0; i < N * N; i++) { const x = p.getX(i), z = p.getZ(i), h = H[i]; const k = ss(.8, .92, nn.getY(i)) * ss(.5, 1.5, h) * (1 - ss(34, 52, h)) * ss(.24, .42, fbm(x * .03 + 9, z * .03, 2) + .12); d.set([toH(h), toH(k), toH(nn.getY(i)), toH(1)], i * 4); }
+    for (let i = 0; i < N * N; i++) { const x = p.getX(i), z = p.getZ(i), h = H[i]; const k = ss(.8, .92, nn.getY(i)) * ss(.5, 1.5, h) * (1 - ss(34, 52, h)) * ss(.24, .42, fbm(x * .03 + 9, z * .03, 2) + .12) * ss(BASE.r - 3, BASE.r, Math.hypot(x - BASE.x, z - BASE.z)); d.set([toH(h), toH(k), toH(nn.getY(i)), toH(1)], i * 4); }
     const t = this.hTex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 });
     m.onBeforeCompile = s => { s.uniforms.uTime = time; s.uniforms.uH = { value: t };
@@ -174,7 +179,7 @@ ${VAC} attribute vec4 aO; uniform float uTime; uniform vec3 uC; uniform vec4 uP;
     const o = new THREE.Object3D(), c = new THREE.Color();
     for (const L of cells.values()) { const m = new THREE.InstancedMesh(geo, mat, L.length); L.forEach((t, i) => { o.position.set(t.x, t.y, t.z); o.rotation.set(t.rx || 0, t.r ?? 0, t.rz || 0); o.scale.set(t.s, t.sy ?? t.s, t.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (t.c !== undefined) m.setColorAt(i, c.set(t.c)); }); m.castShadow = shadow; m.receiveShadow = shadow; if (shadow) m.customDepthMaterial = this.depthMat ??= (() => { const q = new THREE.MeshDepthMaterial(); q.onBeforeCompile = pulled; q.customProgramCacheKey = () => 'pulled'; return q; })(); m.computeBoundingSphere(); this.scene.add(m); if (far) this.far.push([m, far]); }
   }
-  spots(n, test, tries = n * 14) { const a = []; while (a.length < n && tries-- > 0) { const r = Math.sqrt(rnd()) * (EDGE + 20), t = rnd() * 6.283, x = Math.cos(t) * r, z = Math.sin(t) * r, y = height(x, z); if (test(x, y, z, r)) a.push({ x, y, z, r: rnd() * 6.28, s: 1 }); } return a; }
+  spots(n, test, tries = n * 14) { const a = []; while (a.length < n && tries-- > 0) { const r = Math.sqrt(rnd()) * (EDGE + 20), t = rnd() * 6.283, x = Math.cos(t) * r, z = Math.sin(t) * r, y = height(x, z); if (Math.hypot(x - BASE.x, z - BASE.z) > BASE.r + 3 && test(x, y, z, r)) a.push({ x, y, z, r: rnd() * 6.28, s: 1 }); } return a; }
 
   /** Plant material: vertex colour, soft sway, and glow stored in vertex-colour alpha (as attribute aG). */
   plantMat({ sway = .02, map = null, back = .5, rough = .8, grain = '' } = {}) {

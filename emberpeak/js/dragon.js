@@ -541,7 +541,7 @@ export class Dragon {
 
   update(dt, { speed = 0, turn = 0, battle = false, guard = false, dead = false, air = 0, climb = 0 } = {}) {
     const k = (a, b, r) => a + (b - a) * (1 - Math.exp(-r * dt)), b = this.b, s = this.scale, T = this.phase += dt;
-    this.speed = k(this.speed, speed, 8); this.turn = k(this.turn, clamp(turn, -1.2, 1.2), 5); this.battle = k(this.battle, battle ? 1 : 0, 4); this.guard = k(this.guard, guard ? 1 : 0, 12); this.dead = k(this.dead, dead ? 1 : 0, 3.2); this.air = k(this.air, air, 5);
+    this.speed = k(this.speed, speed, 8); this.turn = k(this.turn, clamp(turn, -1.2, 1.2), 5); this.battle = k(this.battle, battle ? 1 : 0, 4); this.guard = k(this.guard, guard ? 1 : 0, 12); this.dead = k(this.dead, +dead, 3.2); this.air = k(this.air, air, 5);
     this.effort = k(this.effort, climb, 3); this.wing += dt * lerp(1.6, 3.2 + 4.4 * this.effort, this.air); this.flash = k(this.flash, 0, 9); for (const m of this.mats) if (m.userData.u?.uFlash) m.userData.u.uFlash.value = this.flash;
     const v = this.speed / s, run = clamp((v - 3.5) / 7), move = clamp(v / 1.6) * (1 - this.dead) * (1 - this.air); this.gait += dt * v * lerp(1.55, .95, run);
     let lunge = 0, rear = 0, jaw = .03 + .03 * Math.sin(T * 1.3), neck = 0, flap = 0, swipe = 0, charge = 0, recoil = 0;

@@ -18,9 +18,10 @@ if (/\/emberpeak$/.test(location.pathname)) { const b = document.createElement('
 <div id="hud" hidden>
   <section id="me" class="plate"><h2 id="meName"></h2><p id="meSub"></p><div class="bar"><i id="meHp"></i><i id="meShield"></i></div><p class="nums"><span id="meHpN"></span><span id="mePow"></span></p><p id="meSt" class="st"></p></section>
   <section id="foe" class="plate" hidden><h2 id="foeName"></h2><p id="foeSub"></p><div class="bar"><i id="foeHp"></i><i id="foeShield"></i></div><p class="nums"><span id="foeHpN"></span><span id="foePow"></span></p><p id="foeSt" class="st"></p></section>
+  <section id="drill" class="plate" hidden><h2 id="drillName"></h2><p id="drillNum" role="status"></p><div class="bar"><i id="drillBar"></i></div></section>
   <nav id="menu" aria-label="Game menu">
     <span id="gems" title="Diamonds"></span>
-    <button id="bEggs"></button><button id="bNest"></button><button id="bSound"></button>
+    <button id="base"></button><button id="bTrain"></button><button id="bEggs"></button><button id="bNest"></button><button id="bSound"></button>
   </nav>
   <canvas id="map" width="150" height="150" aria-label="Map of nearby dragons"></canvas>
   <p id="hint" role="status"></p>
