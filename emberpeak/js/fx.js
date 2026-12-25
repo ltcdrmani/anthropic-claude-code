@@ -19,6 +19,7 @@ const F = {
   veil: `float n=ns(vec2(vU.x*8.+uTime*1.4,vU.y*.8)); float e=smoothstep(1.,.15,vU.y)*smoothstep(0.,.06,vU.y); float s=smoothstep(0.,.1,vU.x)*smoothstep(1.,.9,vU.x); gl_FragColor=vec4(mix(a,b,vU.y+n*.4)*1.3,(.25+n*.8)*e*s*k);`,
 };
 const unit = { cyl: new THREE.CylinderGeometry(1, 1, 1, 20, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), orb: new THREE.SphereGeometry(1, 28, 20), cone: new THREE.CylinderGeometry(1, .28, 1, 32, 12, true).translate(0, .5, 0), spike: new THREE.ConeGeometry(1, 1, 5).translate(0, .5, 0), rock: new THREE.IcosahedronGeometry(1, 1), plane: new THREE.PlaneGeometry(1, 1, 24, 1), shard: new THREE.ConeGeometry(.16, 1.5, 4).rotateX(Math.PI / 2) };
+const orbitGeo = new THREE.TorusGeometry(1, .012, 6, 72).rotateX(Math.PI / 2);
 const flat = (r0, r1, seg = 56) => { const g = new THREE.BufferGeometry(), p = [], u = [], ix = []; for (let i = 0; i <= seg; i++) { const a = i / seg * 6.2832; for (let j = 0; j < 2; j++) { const r = j ? r1 : r0; p.push(Math.cos(a) * r, 0, Math.sin(a) * r); u.push(i / seg, j ? 1 : 0); } if (i < seg) { const q = i * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
 unit.ring = flat(.78, 1); unit.disc = flat(.3, 1); unit.wide = flat(.24, 1, 96);
 { const g = new THREE.BufferGeometry(), p = [], u = [], ix = [], n = 16; for (let i = 0; i <= n; i++) { const a = -1.1 + i / n * 2.2, w = .16 * Math.sin(i / n * Math.PI); for (const s of [-1, 1]) { p.push(Math.sin(a) * (1 + s * w), Math.cos(a) * (1 + s * w), 0); u.push(i / n, s > 0 ? 1 : 0); } if (i < n) { const q = i * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals(); unit.slash = g; }
@@ -99,6 +100,17 @@ export class FX {
     const L = from.distanceTo(to), d = to.clone().sub(from).normalize(), m = this.mesh('beam', 'cyl', 0xfff4d0, 0xffa030); m.position.copy(from); m.lookAt(to); this.add(m, .09, f => { m.scale.set(.16 * (1 - f * .6), .16 * (1 - f * .6), L); m.material.uniforms.k.value = .9 * (1 - f); });
     this.emit(from, 3, { c: 0xfff0b0, c2: 0xff9020, speed: 9, dir: d, spread: .3, size: .6, life: .12 }); this.emit(to, 9, { c: 0xfff0c0, c2: 0xff7a18, speed: 11, size: .55, life: .4, grav: 9 });
   }
+  /** Six small planets on three tilted orbits around a glowing star. Unit sized; `spin(dt)` turns it. */
+  orbit() {
+    const g = new THREE.Group(), star = this.mesh('orb', 'orb', 0xfff4c0, 0xffa020), rings = []; star.scale.setScalar(.2); g.add(star);
+    [[0x40a0ff, 0xff6a30], [0xffd070, 0x9a60ff], [0x50e0a0, 0xff5080]].forEach((cs, i) => {
+      const o = new THREE.Group(), line = new THREE.Mesh(orbitGeo, new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); o.rotation.set(.35 + i * 1.05, i * .9, 0); o.add(line); const q = new THREE.Group(); o.add(q);
+      cs.forEach((c, j) => { const m = new THREE.Mesh(unit.orb, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .55, roughness: .45 })), a = j * Math.PI + i; m.position.set(Math.cos(a), 0, Math.sin(a)); m.scale.setScalar(.12 + .03 * ((i + j) % 3)); q.add(m); if (j === i % 2) { const b = new THREE.Mesh(unit.ring, new THREE.MeshBasicMaterial({ color: 0xffe8b0, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false })); b.scale.setScalar(1.9); b.rotation.x = .5; m.add(b); } });
+      rings.push([q, 1.6 + i * .5]); g.add(o);
+    });
+    g.star = star; g.spin = dt => { for (const [q, v] of rings) q.rotation.y += v * dt; g.rotation.y += dt * .5; }; return g;
+  }
+  drop(g) { g.removeFromParent(); g.traverse(m => m.material?.dispose()); }
   /** A pistol laser: one straight red line that is there at once and fades, with a scorch of sparks where it ends. */
   laser(from, to) {
     const L = from.distanceTo(to), g = new THREE.Group(), core = this.mesh('beam', 'cyl', 0xffffff, 0xff5060), halo = this.mesh('beam', 'cyl', 0xff3048, 0xff0018); g.add(core, halo); g.position.copy(from); g.lookAt(to); const d = to.clone().sub(from).normalize();
