@@ -453,6 +453,9 @@ const STORE = {
     { id:'oven',   name:'Turbo oven',      text:'Oven bakes 20% faster',        prices:[180,430,800] },
     { id:'chairs', name:'Comfy armchairs', text:'Guests wait 12% longer',       prices:[210,480,860] },
     { id:'tipjar', name:'Golden tip jar',  text:'Tips are 25% bigger',          prices:[250,570,1000] },
+    { id:'pot2',     name:'Second pot',     text:'Simmer two pots at once',        prices:[340] },
+    { id:'griddle2', name:'Second griddle', text:'More stove: two pans at once',   prices:[360] },
+    { id:'oven2',    name:'Third oven',     text:'Bake three things at once',      prices:[480] },
     { id:'plates', name:'Bigger board',    text:'Two extra plates',             prices:[390] },
   ],
 };
@@ -836,6 +839,9 @@ const RAW_ART = {
 
 const STORE_ART = {      // 100 x 100, tools on the store shelves
   oven:`<rect x="10" y="16" width="80" height="76" rx="9" fill="#b5342f"/><rect x="10" y="16" width="80" height="76" rx="9" fill="url(#gBox)"/><rect x="20" y="40" width="60" height="40" rx="7" fill="url(#gOven)" stroke="url(#gBrass)" stroke-width="5"/><path d="M56 42L42 62H51L46 79L62 56H52Z" fill="#ffe27a"/><circle cx="26" cy="27" r="5" fill="#f3b93b"/><circle cx="42" cy="27" r="5" fill="#f3b93b"/><path d="M58 27H78" stroke="#ffe09a" stroke-width="5" stroke-linecap="round"/>`,
+  pot2:`<path d="M12 44H70V74Q70 88 56 88H26Q12 88 12 74Z" fill="#416e9b"/><path d="M12 44H70V74Q70 88 56 88H26Q12 88 12 74Z" fill="url(#gCyl)"/><path d="M11 54H4M71 54H78" stroke="#2f5275" stroke-width="8" stroke-linecap="round"/><ellipse cx="41" cy="44" rx="29" ry="9" fill="#6d97c1"/><ellipse cx="41" cy="45" rx="24" ry="6.500" fill="#e0893a"/><path d="M30 32q-6 -8 0 -15M46 32q-6 -8 0 -15" stroke="#fff8" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M80 4V28M68 16H92" stroke="#58b368" stroke-width="8" stroke-linecap="round"/>`,
+  griddle2:`<path d="M16 50H78L92 80H4Z" fill="#23272e" stroke="#8b95a3" stroke-width="4" stroke-linejoin="round"/><path d="M4 81H92V88H4Z" fill="#4b5461"/><path d="M34 54L27 76M48 54V76M62 54L69 76" stroke="#4b5461" stroke-width="4"/><ellipse cx="47" cy="63" rx="20" ry="8" fill="#a5642f"/><ellipse cx="47" cy="60" rx="20" ry="8" fill="#efc071"/><path d="M34 44q-6 -8 0 -15M52 44q-6 -8 0 -15" stroke="#fff8" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M80 4V28M68 16H92" stroke="#58b368" stroke-width="8" stroke-linecap="round"/>`,
+  oven2:`<rect x="8" y="30" width="72" height="62" rx="8" fill="#b5342f"/><rect x="8" y="30" width="72" height="62" rx="8" fill="url(#gBox)"/><rect x="17" y="48" width="54" height="36" rx="7" fill="url(#gOven)" stroke="url(#gBrass)" stroke-width="5"/><path d="M29 76H59" stroke="#2a120a" stroke-width="3"/><ellipse cx="44" cy="70" rx="13" ry="7" fill="#e3a558"/><path d="M26 41H62" stroke="url(#gSteel)" stroke-width="6" stroke-linecap="round"/><path d="M80 4V28M68 16H92" stroke="#58b368" stroke-width="8" stroke-linecap="round"/>`,
   stove:`<rect x="12" y="66" width="76" height="26" rx="7" fill="#4b5461"/><rect x="12" y="66" width="76" height="26" rx="7" fill="url(#gBox)"/><path d="M50 8Q78 34 72 52Q68 68 50 68T28 52Q26 40 36 30Q38 42 44 42Q40 24 50 8Z" fill="#ee7a24"/><path d="M50 34Q64 48 60 58Q57 66 50 66T40 58Q38 50 50 34Z" fill="#ffd34e"/><circle cx="28" cy="80" r="5" fill="#f3b93b"/><circle cx="72" cy="80" r="5" fill="#f3b93b"/>`,
   warmer:`<path d="M50 4V26" stroke="#5b3017" stroke-width="5"/><path d="M22 52Q24 24 50 24T78 52Z" fill="#c9372f"/><path d="M26 54H74L90 90H10Z" fill="#ffd98a" fill-opacity=".55"/><ellipse cx="50" cy="53" rx="28" ry="6" fill="#fff0bd"/><ellipse cx="50" cy="90" rx="38" ry="7" fill="#e7e0d2"/><g transform="translate(30 55) scale(.34)">${MAN('#b9692f','#7f411a')}</g>`,
   taps:`<rect x="16" y="14" width="68" height="22" rx="10" fill="#e0a83c"/><path d="M40 34H62V56Q62 64 70 64V74H54Q42 72 40 56Z" fill="#e0a83c"/><path d="M50 14V4M34 5H66" stroke="#b5342f" stroke-width="8" stroke-linecap="round"/><path d="M62 78Q72 90 62 95Q52 90 62 78Z" fill="#6a3418"/><path d="M12 52H28M8 64H26M14 76H28" stroke="#fff3d6" stroke-width="5" stroke-linecap="round"/>`,
@@ -971,24 +977,33 @@ function binArt(id,w,h){          // a well sunk into the counter's front edge
    <path d="M${w*.06} 5H${w*.94}L${w} ${h-lip+4}H0Z" fill="url(#gRim)"/><path d="M${w*.09} 12H${w*.91}L${w*.96} ${h-lip}H${w*.04}Z" fill="url(#gWell)"/>
    <g clip-path="url(#${c})">${heap}<path d="M${w*.05} 8H${w*.95}V${h*.42}H${w*.05}Z" fill="url(#gFade)"/><path d="M${w*.09} 12L${w*.04} ${h-lip}H${w*.12}L${w*.15} 12Z" fill="#1c0a04" fill-opacity=".4"/></g><path d="M${w*.04} ${h-lip+1}H${w*.96}" stroke="#ffe2b5" stroke-width="3"/></svg>`;
 }
+/* the cooking spots you own. Extra ones (pot2, griddle2, oven2) are bought in the store */
+const SPOTS={ pot:['pot','pot2'], griddle:['griddle','griddle2'], oven:['oven0','oven1','oven2'] };
+const EXTRA=['pot2','griddle2','oven2'];
+const spots=kind=>SPOTS[kind].filter(id=>!EXTRA.includes(id)||lvl(id)>0);
+const allSpots=()=>Object.keys(SPOTS).flatMap(spots);
+const freeSpot=kind=>spots(kind).find(id=>!G.st[id]);
+const kindOf=id=>id.replace(/\d$/,'');
 function rangeRects(w,h){         // slots inside the cooking range, shared by art and hit areas
-  const tall=h>w*1.25, cy=h*(tall?.33:.42), oh=h-cy-14;
-  const s={ pot:[6,0,w/2-9,cy-6], griddle:[w/2+3,0,w/2-9,cy-6] };
-  if(tall){ s.oven0=[18,cy+22,w-36,oh/2-18]; s.oven1=[18,cy+oh/2+14,w-36,oh/2-18]; }
-  else { s.oven0=[16,cy+24,w/2-22,oh-30]; s.oven1=[w/2+6,cy+24,w/2-22,oh-30]; }
+  const tall=h>w*1.25, pots=spots('pot'), grids=spots('griddle'), ovens=spots('oven'), extra=pots.length+grids.length>2, s={};
+  const cy=h*(tall?(extra?.46:.33):.42), oh=h-cy-14;
+  if(tall){ const n=extra?2:1, H=cy/n; pots.forEach((id,i)=>s[id]=[6,i*H,w/2-9,H-6]); grids.forEach((id,i)=>s[id]=[w/2+3,i*H,w/2-9,H-6]); }
+  else { const top=[...pots,...grids], c=w/top.length; top.forEach((id,i)=>s[id]=[i*c+(i?3:6),0,c-9,cy-6]); }
+  if(!tall){ const c=w/ovens.length; ovens.forEach((id,i)=>s[id]=[i*c+(i?6:16),cy+24,c-22,oh-30]); }
+  else if(ovens.length<3||oh/3>105){ const c=oh/ovens.length; ovens.forEach((id,i)=>s[id]=[18,cy+22+i*(c-4),w-36,c-22]); }
+  else { s.oven0=[18,cy+22,w-36,oh/2-18]; s.oven1=[14,cy+oh/2+14,w/2-22,oh/2-18]; s.oven2=[w/2+8,cy+oh/2+14,w/2-22,oh/2-18]; }
   return {cy,s};
 }
+const potArt=([x,y,w,hh])=>{ const c=x+w/2, r=Math.min(w*.36,72), H=hh+6, d=`<path d="M${c-r} ${H*.46}H${c+r}V${H*.76}Q${c+r} ${H*.88} ${c+r*.7} ${H*.88}H${c-r*.7}Q${c-r} ${H*.88} ${c-r} ${H*.76}Z"`;
+  return `<g transform="translate(0 ${y})"><ellipse cx="${c}" cy="${H*.86}" rx="${r*1.020}" ry="13" fill="#1b1f25"/>${d} fill="#416e9b"/>${d} fill="url(#gCyl)"/><path d="M${c-r} ${H*.55}h${-r*.18}M${c+r} ${H*.55}h${r*.18}" stroke="#2f5275" stroke-width="11" stroke-linecap="round"/><ellipse cx="${c}" cy="${H*.46}" rx="${r}" ry="${Math.min(18,r*.27)}" fill="#6d97c1"/><ellipse cx="${c}" cy="${H*.47}" rx="${r*.86}" ry="${Math.min(13,r*.2)}" fill="#29415a"/></g>`; };
+const gridArt=([x,y,w,hh])=>{ const H=hh+6; return `<g transform="translate(0 ${y})"><path d="M${x+12} ${H*.70}H${x+w-12}L${x+w-3} ${H*.93}H${x+3}Z" fill="#23272e" stroke="#79828f" stroke-width="4"/><path d="M${x+w*.28} ${H*.73}L${x+w*.24} ${H*.9}M${x+w*.5} ${H*.73}V${H*.9}M${x+w*.72} ${H*.73}L${x+w*.76} ${H*.9}" stroke="#454d58" stroke-width="5"/></g>`; };
 function rangeArt(w,h){
-  const {cy,s}=rangeRects(w,h), [px,,pw]=s.pot, [gx,,gw]=s.griddle, st=cy*.62;
+  const {cy,s}=rangeRects(w,h), st=(s.pot[3]+6)*.62;
   const win=([x,y,a,b])=>`<rect x="${x}" y="${y}" width="${a}" height="${b}" rx="16" fill="#1d1410" stroke="#1c0a04" stroke-opacity=".5" stroke-width="15"/><rect x="${x}" y="${y}" width="${a}" height="${b}" rx="16" fill="#1d1410" stroke="url(#gBrass)" stroke-width="7"/><rect x="${x+8}" y="${y+8}" width="${a-16}" height="${b-16}" rx="10" fill="url(#gOven)"/><path d="M${x+10} ${y+b*.72}H${x+a-10}M${x+10} ${y+b*.80}H${x+a-10}" stroke="#2a120a" stroke-width="5"/><path d="M${x+8} ${y+8}H${x+a-8}V${y+b*.34}H${x+8}Z" fill="url(#gFade)"/><rect x="${x+8}" y="${y+8}" width="${a-16}" height="${b-16}" rx="10" fill="url(#gGlass)"/><rect x="${x+a*.2}" y="${y-13}" width="${a*.6}" height="11" rx="5.5" fill="#1c0a04" fill-opacity=".45"/><rect x="${x+a*.2}" y="${y-17}" width="${a*.6}" height="11" rx="5.5" fill="url(#gSteel)"/>`;
-  const r=Math.min(pw*.36,72);
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><ellipse cx="${w/2+12}" cy="${h-4}" rx="${w*.57}" ry="26" fill="url(#gShade)"/>
    <path d="M${w*.06} ${st}H${w*.94}L${w} ${cy}H0Z" fill="#454d58"/><path d="M0 ${cy}H${w}V${h-22}Q${w} ${h-6} ${w-18} ${h-6}H18Q0 ${h-6} 0 ${h-22}Z" fill="url(#gRed)"/><path d="M0 ${cy}H${w}V${h-22}Q${w} ${h-6} ${w-18} ${h-6}H18Q0 ${h-6} 0 ${h-22}Z" fill="url(#gBox)"/><rect y="${cy+8}" width="${w}" height="16" fill="url(#gFade)"/><rect y="${cy-4}" width="${w}" height="14" rx="4" fill="url(#gBrass)"/><path d="M4 ${cy-2}H${w-4}" stroke="#fff6d8" stroke-width="2.5"/>
-   ${win(s.oven0)}${win(s.oven1)}
-   <ellipse cx="${px+pw/2}" cy="${cy*.86}" rx="${r*1.02}" ry="13" fill="#1b1f25"/>
-   <path d="M${px+pw/2-r} ${cy*.46}H${px+pw/2+r}V${cy*.76}Q${px+pw/2+r} ${cy*.88} ${px+pw/2+r*.7} ${cy*.88}H${px+pw/2-r*.7}Q${px+pw/2-r} ${cy*.88} ${px+pw/2-r} ${cy*.76}Z" fill="#416e9b"/><path d="M${px+pw/2-r} ${cy*.46}H${px+pw/2+r}V${cy*.76}Q${px+pw/2+r} ${cy*.88} ${px+pw/2+r*.7} ${cy*.88}H${px+pw/2-r*.7}Q${px+pw/2-r} ${cy*.88} ${px+pw/2-r} ${cy*.76}Z" fill="url(#gCyl)"/>
-   <path d="M${px+pw/2-r} ${cy*.55}h-13M${px+pw/2+r} ${cy*.55}h13" stroke="#2f5275" stroke-width="11" stroke-linecap="round"/><ellipse cx="${px+pw/2}" cy="${cy*.46}" rx="${r}" ry="${Math.min(18,r*.27)}" fill="#6d97c1"/><ellipse cx="${px+pw/2}" cy="${cy*.47}" rx="${r*.86}" ry="${Math.min(13,r*.2)}" fill="#29415a"/>
-   <path d="M${gx+12} ${cy*.70}H${gx+gw-12}L${gx+gw-3} ${cy*.93}H${gx+3}Z" fill="#23272e" stroke="#79828f" stroke-width="4"/><path d="M${gx+gw*.28} ${cy*.73}L${gx+gw*.24} ${cy*.9}M${gx+gw*.5} ${cy*.73}V${cy*.9}M${gx+gw*.72} ${cy*.73}L${gx+gw*.76} ${cy*.9}" stroke="#454d58" stroke-width="5"/>${pips(w-20,cy+3,lvl('oven'))}${pips(20+Math.max(0,lvl('stove')-1)*24,cy+3,lvl('stove'))}</svg>`;
+   ${spots('oven').map(id=>win(s[id])).join('')}
+   ${spots('pot').map(id=>potArt(s[id])).join('')}${spots('griddle').map(id=>gridArt(s[id])).join('')}${pips(w-20,cy+3,lvl('oven'))}${pips(20+Math.max(0,lvl('stove')-1)*24,cy+3,lvl('stove'))}</svg>`;
 }
 const LIQUID = { cocoa:['#5b2f1a','#5b2f1a'], tea:['#6e9f55','#c9992f'], cider:['#d98a2b','#c06f16'], masala:['#b4733c','#b4733c'], badam:['#f3cf69','#f0c95c'], kaapi:['#5d3218','#6b3d20'] };   // tank, stream
 const pips=(x,y,n)=>Array.from({length:n},(_,i)=>`<path transform="translate(${x-i*24} ${y})" d="M0 -11L3.200 -3.500 11 -3 5 2.500 7 10 0 6-7 10-5 2.500-11 -3-3.200 -3.500Z" fill="#ffd34e" stroke="#8a5208" stroke-width="1.500"/>`).join('');   // upgrade stars on equipment
@@ -1068,10 +1083,10 @@ const Sound = {
   mix(){ if(!this.ctx) return; const t=this.ctx.currentTime; this.fx.gain.setTargetAtTime(this.on&&this.fxOn?1:0,t,.02);
     this.windG?.gain.setTargetAtTime(G.phase==='play'&&!G.paused&&weatherOn(G.day)==='blizzard'?.16:0,t,.8);
     this.music.gain.setTargetAtTime(this.on&&this.musicOn?(G.paused?.35:1):0,t,.25); },
-  cooking(){ if(!this.ctx) return; const live=G.phase==='play'&&!G.paused, g=live&&G.st.griddle, p=live&&G.st.pot, t=this.ctx.currentTime;
+  cooking(){ if(!this.ctx) return; const live=G.phase==='play'&&!G.paused, on=k=>live&&spots(k).map(id=>G.st[id]).filter(Boolean), pick=k=>on(k)&&(on(k).find(s=>s.phase==='cook')||on(k).find(s=>s.phase!=='burnt')), g=pick('griddle'), p=pick('pot'), t=this.ctx.currentTime;
     const v=g&&g.phase!=='burnt'?(g.phase==='cook'?.2:.09):0; if(v!==this.fryV){ this.fryV=v; this.fryG.gain.setTargetAtTime(v,t,.12); }
-    const o=live?['oven0','oven1'].filter(k=>G.st[k]&&G.st[k].phase!=='burnt').length:0, ov=o?.12+o*.05:0; if(ov!==this.bakeV){ this.bakeV=ov; this.bakeG.gain.setTargetAtTime(ov,t,.25); }
-    if(g&&g.phase==='cook'&&!g.flipped&&g.t>=cookTime(g.food)*.5){ g.flipped=true; this.flip(); }
+    const o=live?spots('oven').filter(k=>G.st[k]&&G.st[k].phase!=='burnt').length:0, ov=o?.12+o*.05:0; if(ov!==this.bakeV){ this.bakeV=ov; this.bakeG.gain.setTargetAtTime(ov,t,.25); }
+    for(const x of on('griddle')||[]) if(x.phase==='cook'&&!x.flipped&&x.t>=cookTime(x.food)*.5){ x.flipped=true; this.flip(); }
     if(p&&p.phase==='cook'&&t>(this.blub||0)){ this.blub=t+.22+Math.random()*.4; const f=120+Math.random()*110; this.note(f,0,.09,'sine',.15,f*2.1); if(Math.random()<.5) this.drop(.07,f*1.7,.08); this.tick(.03,900,.05,.05); } },
   blah(){ if(!this.ctx) return; const t=this.ctx.currentTime; if(t<(this.blahAt||0)) return; this.blahAt=t+3.6; [0,.28,.56].forEach((d,i)=>{ const f=185-i*14; this.note(f,d,.17,'triangle',.07,f*.72); this.note(f*2.6,d,.1,'sine',.025,f*1.7); }); },
   note(f,at,len,type='triangle',vol=.14,slide){ const c=this.ctx; if(!c||!this.on||!this.fxOn) return; const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;
@@ -1228,7 +1243,7 @@ function build(){
   h+=`<div class="layer" id="ctr" style="top:${L.D}px;height:${L.H-L.D}px">${sprite('bg.counter',L.W,L.H-L.D)}</div>`;
   h+=`<div style="${pos(L.range)};pointer-events:none">${sprite('station.range',L.range.w,L.range.h)}</div><div style="${pos(L.drinks)};pointer-events:none">${sprite('station.drinks',L.drinks.w,L.drinks.h)}</div>`;
   const rr=rangeRects(L.range.w,L.range.h).s;
-  for(const id of ['pot','griddle','oven0','oven1']){ const [x,y,w,hh]=rr[id]; h+=`<button class="cook" id="s-${id}" data-act="cook" data-id="${id}" style="${pos({x:L.range.x+x,y:L.range.y+y,w,h:hh})}"></button>`; }
+  for(const id of allSpots()){ const [x,y,w,hh]=rr[id]; h+=`<button class="cook" id="s-${id}" data-act="cook" data-id="${id}" style="${pos({x:L.range.x+x,y:L.range.y+y,w,h:hh})}"></button>`; }
   tapList().forEach((id,i,all)=>h+=`<button class="tap" id="s-${id}" data-act="pour" data-id="${id}" style="${pos({x:L.drinks.x+i*L.drinks.w/all.length,y:L.drinks.y,w:L.drinks.w/all.length,h:L.drinks.h})}"></button>`);
   L.plates.forEach((p,i)=>h+=`<button class="plate" id="p-${i}" data-act="plate" data-id="${i}" style="${pos(p)}"></button>`);
   h+=`<button id="mega" data-act="mega" style="${pos(L.mega)}" hidden></button><button id="mode" data-act="mode" hidden></button>`;
@@ -1288,7 +1303,7 @@ function loadOwned(o){ const out={}; for(const w of allWares()){ const n=Math.fl
 
 function startDay(){
   G.cfg=dayPlan(G.day); G.dawn=G.coins; G.streak=0; G.rush=0; G.dino=null; G.inflight=0; G.flight={}; G.stats=freshStats(); G.guests=[]; G.plates=Array(plateCount()).fill(null); G.sel=-1; G.dirty=0; G.mega=null; G.clock=0; G.spawnIn=3; G.endIn=0; G.failIn=0;
-  G.st={oven0:null,oven1:null,pot:null,griddle:null}; tapList().forEach(t=>G.st[t]=null);
+  G.st=Object.fromEntries(allSpots().map(id=>[id,null])); tapList().forEach(t=>G.st[t]=null);
   G.queue=makeQueue(); G.total=G.queue.length; const can=notesFor(G.day,G.queue).filter(n=>n.id!==G.note?.def.id); G.note={def:rnd(can),state:'open',pay:noteReward(G.day)}; G.phase='play'; G.paused=false; overlay.innerHTML='';
   build(); showMorning(true); Sound.mix(); hint(G.day===1?'Doors open! Check each bubble, make the food, then tap the food to serve it.':`Day ${G.day}. Doors open!`,4);
 }
@@ -1383,9 +1398,9 @@ const cleanLeft=()=>Math.max(0,dishTotal()-G.dirty-G.plates.filter(Boolean).leng
 function soil(){ G.dirty++; Sound.stackDish(); renderSink(); if(G.dirty===3&&G.day<3&&!G.stats.washed) hint('Dirty dishes are piling up. Tap the sink to wash them!',4); }
 function put(food,top=null){ const i=G.plates.findIndex(p=>!p); if(i<0||!cleanLeft()) return false; G.plates[i]={id:food,top,fresh:true,n:++G.uid}; G.sel=i; renderPlates(); return true; }
 function collect(id,quiet){ const s=G.st[id]; if(put(s.food)){ G.st[id]=null; Sound.plated(s.food); renderStation(id); return true; } if(!quiet){ Sound.nope(); } if(!cleanLeft()&&G.dirty){ hint('No clean dishes! Tap the sink to wash some.'); if(!quiet) shake('sink'); } else hint('All your plates are full. Serve one or bin one.'); return false; }
-function startCook(food){
-  const where=FOODS[food].station==='oven'?(!G.st.oven0?'oven0':!G.st.oven1?'oven1':null):(!G.st[FOODS[food].station]?FOODS[food].station:null);
-  if(!where){ Sound.nope(); hint({oven:'The oven is full.',pot:'The pot is busy.',griddle:'The griddle is busy.'}[FOODS[food].station]); shake('s-'+(FOODS[food].station==='oven'?'oven0':FOODS[food].station)); return; }
+function startCook(food,at){
+  const kind=FOODS[food].station, where=at||freeSpot(kind);
+  if(!where){ Sound.nope(); const many=spots(kind).length>1; hint(kind==='oven'?'The ovens are full.':many?`Both ${kind}s are busy.`:`The ${kind} is busy.`); shake('s-'+spots(kind)[0]); return; }
   G.st[where]={food,phase:'cook',t:0}; Sound.prep(food); renderStation(where);
 }
 const same=(p,o)=>p&&p.id===o.id&&p.top===o.top;
@@ -1441,7 +1456,7 @@ const ACT={
     if(k<0){ Sound.nope(); const f=Object.keys(FOODS).filter(f=>tops(f).includes(b.top)&&hasFood(f)).map(f=>FOODS[f].name); return hint(`${cap(TOPPINGS[b.top])} go${/s$/.test(TOPPINGS[b.top])?'':'es'} on ${f.join(' or ')}. Put one on a plate first.`); }
     if(G.plates[k].top){ Sound.nope(); return hint('That one already has a topping.'); }
     G.plates[k].top=b.top; G.plates[k].fresh=true; G.sel=k; Sound.topping(b.top); renderPlates(); },
-  cook(id){ const s=G.st[id]; if(!s){ if(id==='pot') return startCook(CAFE.pot); if(id==='griddle') return startCook(CAFE.griddle); return hint(`Tap ${CAFE.oven} to start baking.`); }
+  cook(id){ const s=G.st[id]; if(!s){ if(kindOf(id)==='pot') return startCook(CAFE.pot,id); if(kindOf(id)==='griddle') return startCook(CAFE.griddle,id); return hint(`Tap ${CAFE.oven} to start baking.`); }
     if(s.phase==='cook') return hint('Not ready yet...');
     if(s.phase==='burnt'){ G.st[id]=null; Sound.tap(); return renderStation(id); }
     collect(id); },
@@ -1550,12 +1565,12 @@ const wisps=(food,dark)=>HOT_FOOD.has(food)?`<span class="wisps ${STEAMY[food]?'
 const SIZZLE=`<span class="sizz">${Array.from({length:9},(_,i)=>`<i style="--x:${[-46,38,-22,52,-60,14,-8,60,-34][i]}px;--h:${-[34,44,56,26,30,62,40,38,50][i]}px;left:${[24,64,40,78,18,55,47,84,32][i]}%;animation-delay:${-i*.13}s"></i>`).join('')}</span>`;
 function renderStation(id){
   const e=$('#s-'+id), s=G.st[id], [w,h]=zone(id); e.className=(isTap(id)?'tap':'cook')+(s?.phase==='ready'?' ready':s?.phase==='cook'?' cooking':'');
-  const names={oven0:'Oven, left shelf',oven1:'Oven, right shelf',pot:'Soup pot',griddle:'Griddle',cocoa:'Cocoa machine',tea:'Tea machine',cider:'Cider machine',masala:'Chai machine',badam:'Badam milk machine',kaapi:'Kaapi machine'};
+  const names={oven0:'First oven',oven1:'Second oven',oven2:'Third oven',pot:'Pot',pot2:'Second pot',griddle:'Griddle',griddle2:'Second griddle',cocoa:'Cocoa machine',tea:'Tea machine',cider:'Cider machine',masala:'Chai machine',badam:'Badam milk machine',kaapi:'Kaapi machine'};
   e.setAttribute('aria-label',names[id]+(s?`: ${FOODS[s.food].name} ${s.phase==='cook'?'cooking':s.phase}`:''));
   if(isTap(id)){ const cw=Math.min(w*(tapList().length>2?.86:.62),120), ch=cw*100/120;
     e.innerHTML=s?`${s.phase==='cook'?`<span class="pour" style="left:${w/2-6}px;top:${h*.55}px;height:${h*.2}px;background:${LIQUID[id][1]}"></span>`:''}<span class="food" style="left:${(w-cw)/2}px;top:${h*.9-ch}px;width:${cw}px;height:${ch}px">${sprite('food.'+id)}${wisps(id)}</span><span class="meter" style="left:16%;width:68%;top:${h*.9}px"><i></i></span>`:''; return; }
   if(!s){ e.innerHTML=''; return; }
-  const pot=id==='pot', grid=id==='griddle', fw=Math.min(w*(grid?.72:.62),h*.95,150), fh=fw*100/120, ty=pot?h*.44-fh*.72:grid?h*.90-fh:h*.76-fh;
+  const pot=kindOf(id)==='pot', grid=kindOf(id)==='griddle', fw=Math.min(w*(w<150?.84:grid?.72:.62),h*.95,150), fh=fw*100/120, ty=pot?h*.44-fh*.72:grid?h*.90-fh:h*.76-fh;
   const show=!(pot&&s.phase==='cook');
   e.innerHTML=(show?`<span class="food ${s.phase==='cook'?'raw':s.phase}" style="left:${(w-fw)/2}px;top:${ty}px;width:${fw}px;height:${fh}px">${sprite('food.'+s.food)}${s.phase==='cook'&&!grid?'':wisps(s.food,s.phase==='burnt')}</span>`
       :`<span class="simmer" style="left:${w/2-Math.min(w*.36,72)*.84}px;top:${h*.47-Math.min(13,w*.072)}px;width:${Math.min(w*.36,72)*1.68}px;height:${Math.min(26,w*.144)}px"><i></i><i></i><i></i><i></i><i></i></span><span class="food" style="left:${w/2-55}px;top:${h*.46-30}px;width:110px;height:60px">${wisps('soup')}</span>`)
@@ -1606,7 +1621,7 @@ function flyCoins(x,y,list){ const flight=G.flight, still=matchMedia('(prefers-r
     const at=(a,b,k,o=1)=>({transform:`translate(-50%,-50%) translate(${a}px,${b}px) scale(${k})`,opacity:o}), ms=1250+i*220;
     if(!still) e.animate([{...at(0,20,.4,0),offset:0},{...at(0,-14,1.15),offset:.16},{...at(0,-10,1),offset:.55},{...at(dx*.45,dy*.75,.85),offset:.8},{...at(dx,dy,.45,.9),offset:1}],{duration:ms,easing:'ease-in-out',fill:'both'}); else e.style.transform='translate(-50%,-50%)';
     setTimeout(()=>{ e.remove(); if(G.flight!==flight) return; G.inflight-=v; renderHud(); Sound.note(1568+i*200,0,.14,'sine',.1); const c=$('#hud .coin'); if(!still) c?.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:220}); },ms); }); }
-function renderAll(){ renderHud(); Object.keys(G.st).forEach(renderStation); renderPlates(); renderMega(); renderNote(); renderDino(); stage.classList.toggle('paused',G.paused||G.phase!=='play'); }
+function renderAll(){ renderHud(); Object.keys(G.st).filter(id=>$('#s-'+id)).forEach(renderStation); renderPlates(); renderMega(); renderNote(); renderDino(); stage.classList.toggle('paused',G.paused||G.phase!=='play'); }
 function renderFrame(){
   Sound.cooking();
   G.plates.forEach((p,i)=>{ $('#p-'+i)?.classList.toggle('wanted',!!p&&!!whoWants(p)); });
