@@ -127,3 +127,5 @@ body:not(.fighting) #mind{display:none}
 #powers{background:linear-gradient(120deg,#d08a10,#a02c60)!important;color:#fff}.training #powers{display:none}
 
 @media(pointer:fine) and (min-height:481px){body:has(#powers) #hint{bottom:calc(306px + var(--b))}}
+.pows .pwGold{background:linear-gradient(130deg,#c89a10,#6a4804)}.pows .pwSlam{background:linear-gradient(130deg,#b8602c,#54240c)}.pows .pwRain{background:linear-gradient(130deg,#d03870,#3050c0)}.pows .pwSaw{background:linear-gradient(130deg,#6a7a88,#2a343e)}.pows .pwConf{background:linear-gradient(130deg,#8a3cc8,#3c1470)}.pows .pwBomb{background:linear-gradient(130deg,#a8281c,#301014)}.pows .pwFog{background:linear-gradient(130deg,#4a8c1c,#1c480c)}.pows .pwShow{background:linear-gradient(130deg,#2850b8,#501c80)}
+.elems{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 8px}.elems button{min-height:44px;padding:0 13px;border:0;border-radius:5px 15px;background:var(--d);color:#fff;font-weight:800;box-shadow:inset 0 0 0 2px #ffffff26}.elems button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--c),0 0 14px -2px var(--c)}.elAbout{margin:0 0 9px;font-size:16px}
