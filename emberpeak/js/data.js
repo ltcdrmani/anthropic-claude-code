@@ -204,7 +204,7 @@ export function statsOf(d) {
 
 /** The four buttons, plus the Divine dragon's railgun. `range` is the reach beyond the two bodies; `cd` is seconds between uses. */
 /** The player's buttons: Sky Plasma takes the place of Claw, which wild dragons still use. */
-export const SKY = { key: 'sky', name: 'Sky Plasma', cd: 15 };
+export const SKY = { key: 'sky', name: 'Sky Plasma', cd: STORE ? 15 : 5 };
 export const playerMoves = type => movesOf(type).map(m => m.key === 'claw' ? SKY : m);
 export function movesOf(type) {
   const t = TYPE[type], god = !STORE && t.tier === 'god';
@@ -213,7 +213,7 @@ export function movesOf(type) {
     { key: 'breath', name: t.breath, mult: 1.55, cd: 2.6, range: 17 },
     { key: 'guard', name: 'Guard', mult: god ? 1 : 0, cd: 3, range: 30 },
     { key: 'special', name: t.special.name, mult: 2.9 * (t.special.pow || 1), cd: 7, range: 22 },
-    ...(!STORE && god ? [{ key: 'rail', name: 'Orbital Railgun', mult: 9, cd: 10, range: 400 }] : []),
+    ...(!STORE && god ? [{ key: 'rail', name: 'Orbital Railgun', mult: 9, cd: 5, range: 400 }] : []),
   ];
 }
 

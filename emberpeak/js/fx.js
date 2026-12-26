@@ -112,6 +112,8 @@ export class FX {
   }
   drop(g) { g.removeFromParent(); g.traverse(m => m.material?.dispose()); }
   /** A pistol laser: one straight red line that is there at once and fades, with a scorch of sparks where it ends. */
+  /** A plain red ray beside the pistol's main shot. */
+  ray(from, to) { const L = from.distanceTo(to), m = this.mesh('beam', 'cyl', 0xffd0d8, 0xff2038); m.position.copy(from); m.lookAt(to); this.add(m, .24, f => { const e = (1 - f) ** .8 * .16; m.scale.set(e, e, L); m.material.uniforms.k.value = .8 * (1 - f); }); }
   laser(from, to, s = 1) {
     const L = from.distanceTo(to), g = new THREE.Group(), core = this.mesh('beam', 'cyl', 0xffffff, 0xff5060), halo = this.mesh('beam', 'cyl', 0xff3048, 0xff0018); g.add(core, halo); g.position.copy(from); g.lookAt(to); const d = to.clone().sub(from).normalize();
     this.add(g, .26, f => { const e = (1 - f) ** .8; core.scale.set(.13 * s * e, .13 * s * e, L); halo.scale.set(.42 * s * e, .42 * s * e, L); halo.material.uniforms.k.value = .55 * e; }); this.emit(from, 6, { c: 0xffd0d0, c2: 0xff2030, speed: 7, dir: d, spread: .3, size: .5, life: .16 });

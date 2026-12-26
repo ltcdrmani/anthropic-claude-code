@@ -85,7 +85,7 @@ test('all rival gods are bosses: wounded by infinity, never eggs or ordinary riv
   for (const type of Object.keys(BOSSES)) { const b = fighter({ type, level: 7 }), r = shoot(fighter({ type: 'divine', level: 1 }), b, 1, mid); assert.ok(b.boss && !r.ko && b.hp > 0 && !TYPES.includes(TYPE[type])); assert.equal(stageOf({ type, level: 1 }), 2); }
 });
 test('the head gun cuts down the Dark God through his shield, and anything else in one round', () => {
-  const b = fighter({ type: 'darkgod', level: 9 }); b.wardUntil = 1e9; let n = 0; while (b.hp > 0) { assert.ok(slay(b).dmg > 0); n++; } assert.ok(n >= 48 && n <= 52);
+  const b = fighter({ type: 'darkgod', level: 9 }); b.wardUntil = 1e9; let n = 0; while (b.hp > 0) { assert.ok(slay(b).dmg > 0); n++; } assert.ok(n >= 32 && n <= 35);
   const p = fighter({ type: 'phoenix', level: 50 }); assert.ok(slay(p).ko && p.hp === 0);
 });
 test('the owner gets one of every dragon, once, and the save keeps them', () => {
@@ -156,4 +156,9 @@ test('training raises a skill for good, stops at the top, and is saved', () => {
   assert.equal(trained(s, 'power', 3).to, 3); assert.ok(statsOf(d).power > was.power); assert.equal(statsOf(d).hp, was.hp); for (let i = 0; i < 5; i++) trained(s, 'power', 3); trained(s, 'health', 1);
   const c = clean(JSON.parse(JSON.stringify(s))).dragons[0]; assert.equal(c.train.power, 10); assert.equal(c.train.health, 1); assert.equal(c.train.speed, 0); assert.ok(statsOf(c).hp > was.hp);
   assert.equal(clean({ v: 1, dragons: [{ id: 1, type: 'fire', name: 'x', level: 1, wins: 0, train: { power: 999, dodge: 'a' } }] }).dragons[0].train.power, 10);
+});
+test('upgraded moves hit three times as hard, wait half as long, and Guard throws hits back', () => {
+  const mk = up => fighter({ type: 'fire', level: 12 }, up), foe = () => fighter({ type: 'tide', level: 40 }), a = hit(mk(false), foe(), 'breath', 0, { rnd: mid }).dmg, b = hit(mk(true), foe(), 'breath', 0, { rnd: mid }).dmg; assert.ok(Math.abs(b / a - 3) < .05);
+  const p = mk(true), q = mk(false); use(p, 'special', 0); use(q, 'special', 0); assert.equal(p.cd.special * 2, q.cd.special);
+  p.hp = 100; use(p, 'guard', 0); const h = p.hp, e = foe(), r = hit(e, p, 'claw', 3, { rnd: mid }); assert.ok(h > 100 && p.hp === h && r.guarded && e.hp < e.max);
 });

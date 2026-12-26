@@ -107,7 +107,7 @@ const GROW = STORE ? { size: 1.13, power: 1.07, most: 1.7, steps: 4 } : { size: 
 /** Strength lives on the dragon's data where the battle rules see it, but hidden from the save. */
 function boost() { for (const d of S.dragons) Object.defineProperty(d, 'boost', { value: d.id === S.active ? GROW.power ** grown : 1, configurable: true, enumerable: false }); }
 /** After growing or evolving in a fight: full health at the new strength. */
-function refit() { if (P.f && P.f.max !== Infinity) { const s = K.fighter(P.data); P.f.max = P.f.hp = s.max; P.f.power = s.power; if (!STORE && battle?.r.f.boss) { P.f.floor = Math.ceil(s.max * .15); P.f.was = undefined; } if (M.f) { M.f.max = s.max; M.f.power = s.power; } } }
+function refit() { if (P.f && P.f.max !== Infinity) { const s = K.fighter(P.data, !STORE); P.f.max = P.f.hp = s.max; P.f.power = s.power; if (!STORE && battle?.r.f.boss) { P.f.floor = Math.ceil(s.max * .15); P.f.was = undefined; } if (M.f) { M.f.max = s.max; M.f.power = s.power; } } }
 /** The Evolve button: the next growth stage at once, and past Ancient four more forms, each with its own colours, crystals and strength. */
 let evolveAt = 0;
 function evolve() {
@@ -117,7 +117,7 @@ function evolve() {
   hint(`${d.name} evolved into ${/^[AE]/.test(name) ? 'an' : 'a'} ${name} dragon!`, 5);
 }
 // Dodge: a quick dash the way you are steering, or sideways in a fight. Nothing can hit you while it lasts.
-const DODGE = { cd: 1.1, time: .4, safe: .6, dist: 11 }; let dodgeAt = 0, dodgeSide = 1;
+const DODGE = STORE ? { cd: 1.1, time: .4, safe: .6, dist: 11 } : { cd: .8, time: .4, safe: .75, dist: 18 }; let dodgeAt = 0, dodgeSide = 1;
 function dodge() {
   if (mode !== 'play' || !P || P.dying || battle?.over || rail || P.sky || now < dodgeAt || train?.over || (!STORE && battle?.mind) || (P.f && K.on(P.f, 'stun', now))) return; const x = (keys.has('d') || keys.has('arrowright')) - (keys.has('a') || keys.has('arrowleft')) + stick.x, y = (keys.has('w') || keys.has('arrowup')) - (keys.has('s') || keys.has('arrowdown')) - stick.y; let a = P.yaw;
   if (Math.hypot(x, y) > .2) a = view.yaw + Math.atan2(-x, y); else if (battle || train) { dodgeSide = -dodgeSide; a += dodgeSide * 1.45; } const e = wrap(a - P.yaw); P.dodge = { t: 0, x: Math.sin(a), z: Math.cos(a), l: DODGE.dist * Math.max(1, Math.sqrt(P.size)), roll: Math.abs(e) < .3 ? 0 : -Math.sign(e) }; dodgeAt = now + DODGE.cd * (1 - .05 * (P.data.train?.dodge || 0)); P.safe = now + DODGE.safe; if (P.f) P.f.dodgeUntil = now + DODGE.safe;
@@ -133,7 +133,7 @@ function growTo(n) {
   if (!P || P.dying || mode !== 'play' || battle?.over || rail || now < growAt) return; if (STORE && battle) return hint('Finish the fight first.', 2); if (n > GROW.steps) { if (!STORE) return hint('You cannot get any stronger than this.', 3); n = 0; } growAt = now + .8; const up = n > grown; grown = n; $('small').hidden = !n; boost();
   P.size = big(); M.size = MINI * big(); for (const b of [P, M]) { b.body(); fx.nova(b.center, 0xffe9a0, 0xffa020, Math.min(30, 5 * b.size)); }
   refit();
-  P.dragon.play('roar', 1.2); snd.sfx('roar', Math.max(.35, 1 / Math.sqrt(big()))); snd.sfx('holy'); const st = K.fighter(P.data);
+  P.dragon.play('roar', 1.2); snd.sfx('roar', Math.max(.35, 1 / Math.sqrt(big()))); snd.sfx('holy'); const st = K.fighter(P.data, !STORE);
   hint(!up ? `${P.data.name} is back to normal size.` : `${P.data.name} grew! ${big() < GROW.most ? '' : 'Biggest size, still getting stronger. '}${big().toFixed(1)} times the size${st.max === Infinity ? '.' : `, ${grown < 6 ? (GROW.power ** grown).toFixed(1) : fmt(GROW.power ** grown)} times as strong.`}`, 4);
 }
 /** The owner's crown floats above the player's head, whatever body they are wearing. */
@@ -227,7 +227,7 @@ function morph(type) {
   const was = [P, M], d = formOf(St.active(S), type); setPlayer(d);
   for (const [i, b] of [P, M].entries()) { const o = was[i]; b.pos.copy(o.pos); b.yaw = o.yaw; for (const k of ['fly', 'vy', 'v', 'air', 'gun', 'titanAt', 'skyAt', 'snipeAt', 'slayAt', 'laserAt', 'megaAt', 'railAt']) b[k] = o[k]; b.dragon.group.position.copy(b.pos); }
   const o = was[0].f; P.part = was[0].part ?? 1;
-  if (o) { P.part = o.max === Infinity ? P.part : o.hp / o.max; const f = P.f = K.fighter(d); if (f.max !== Infinity) f.hp = Math.max(1, Math.round(f.max * P.part)); if (!STORE && battle?.r.f?.boss && f.max !== Infinity) { f.floor = Math.ceil(f.max * .15); f.hp = Math.max(f.hp, f.floor); } for (const k of ['cd', 'st', 'poison', 'burnBy', 'poisonBy', 'guardUntil', 'revived', 'next']) f[k] = o[k]; M.f = miniFighter(); if (was[1].f) M.f.cd = was[1].f.cd; }
+  if (o) { P.part = o.max === Infinity ? P.part : o.hp / o.max; const f = P.f = K.fighter(d, !STORE); if (f.max !== Infinity) f.hp = Math.max(1, Math.round(f.max * P.part)); if (!STORE && battle?.r.f?.boss && f.max !== Infinity) { f.floor = Math.ceil(f.max * .15); f.hp = Math.max(f.hp, f.floor); } for (const k of ['cd', 'st', 'poison', 'burnBy', 'poisonBy', 'guardUntil', 'revived', 'next']) f[k] = o[k]; M.f = miniFighter(); if (was[1].f) M.f.cd = was[1].f.cd; }
   intent = goal = null; wingsUi(); const t = TYPE[type], L = t.look; for (const b of [P, M]) { fx.nova(b.center, L.tip, L.glow, 6 * b.size * b.dragon.scale); fx.burst(b.center(), 0xffffff, L.glow, 1.5 * b.size); b.dragon.play('roar', 1.2); } snd.sfx('holy'); snd.sfx('roar', 1.6 / P.dragon.scale); hint(d === St.active(S) ? `${d.name} is back in its own body.` : `${d.name} morphed into ${type in BOSSES ? `the ${t.name}` : `a${/^[AEIOU]/.test(t.name) ? 'n' : ''} ${t.name} dragon`}.`, 4);
 }
 /** The rival gods wait somewhere near the player, and come back a minute after they fall. All but the Dark God go hunting. */
@@ -341,7 +341,7 @@ function stopDrill() { clearDrill(); if (P.fly) place(BASE.x, BASE.z - 6, 0); hi
 
 // ---------- battle ----------
 function begin(r) {
-  if (battle || train || rail || r.orb || mode !== 'play') return; battle = { r, act: null, next: now + 1.3, start: now, over: false }; P.f = K.fighter(P.data); if (M) M.f = miniFighter(); if (mintent) mintent.r = r; r.f = K.fighter(r.data); if (!STORE && r.f.boss) P.f.floor = P.f.max === Infinity ? 0 : Math.ceil(P.f.max * .15); chase = null; goal = null; snd.play('battle'); r.dragon.play('roar', 1.1); snd.sfx('roar', 1.1 / Math.sqrt(r.dragon.scale)); $('foe').hidden = false; $('copy').querySelector('span').textContent = `Copy ${r.data.name}`; $('copy').ariaLabel = `Morph into ${r.data.name}`; $('flee').hidden = false; document.body.classList.add('fighting'); hint(r.f.boss ? STORE ? `The ${r.data.name} is far stronger than a wild dragon. Watch for red rings, and Guard!` : `The ${r.data.name} survives infinite damage. Watch for red rings, and keep hitting him!` : !STORE && isGod(P.data) ? 'Every move does infinite damage.' : 'Use your four attacks. Guard when the red warning appears.', 5); view.orbit = 0;
+  if (battle || train || rail || r.orb || mode !== 'play') return; battle = { r, act: null, next: now + 1.3, start: now, over: false }; P.f = K.fighter(P.data, !STORE); if (M) M.f = miniFighter(); if (mintent) mintent.r = r; r.f = K.fighter(r.data); if (!STORE && r.f.boss) P.f.floor = P.f.max === Infinity ? 0 : Math.ceil(P.f.max * .15); chase = null; goal = null; snd.play('battle'); r.dragon.play('roar', 1.1); snd.sfx('roar', 1.1 / Math.sqrt(r.dragon.scale)); $('foe').hidden = false; $('copy').querySelector('span').textContent = `Copy ${r.data.name}`; $('copy').ariaLabel = `Morph into ${r.data.name}`; $('flee').hidden = false; document.body.classList.add('fighting'); hint(r.f.boss ? STORE ? `The ${r.data.name} is far stronger than a wild dragon. Watch for red rings, and Guard!` : `The ${r.data.name} survives infinite damage. Watch for red rings, and keep hitting him!` : !STORE && isGod(P.data) ? 'Every move does infinite damage.' : 'Use your four attacks. Guard when the red warning appears.', 5); view.orbit = 0;
 }
 function endBattle() { const r = battle?.r; huntAt = now + 40; if (r) r.fly = false; battle = null; intent = null; grace = 7; if (P) P.f = null; if (M) M.f = null; mintent = null; if (r) { r.f = null; r.rage = false; r.wards = r.power = r.next = r.shove = r.dash = r.beam = r.hole = r.rays = r.bits = undefined; } $('foe').hidden = true; $('flee').hidden = true; $('warn').hidden = true; document.body.classList.remove('fighting'); snd.play('explore'); }
 function flee(msg = 'You slipped away. The rival has recovered.') { if (!battle || battle.over || battle.r.orb) return; for (const b of [P, M]) if (b) { b.titan = b.mega = null; skyEnd(b); } const r = battle.r; r.goal = r.home.clone(); r.bold = false; endBattle(); hint(msg, 4); }
@@ -358,13 +358,16 @@ function press(key) {
   if (key === 'guard' && !isGod(P.data)) { P.guardT = now + 1.2; fx.shield(P.center, 0xbfe8ff, TYPE[P.data.type].look.glow, P.dragon.height * .8, 1.2); snd.sfx('guard'); return; }
   const r = chase || [...rivals].filter(q => !q.dying).sort((a, b) => dist(a, P) - dist(b, P))[0]; if (!r) return hint(!STORE && empty ? 'The dragons are gone. Call them back from Hack (J).' : 'No rivals nearby yet. Give them a moment.', 3); intent = { key, r, mv }; chase = r; goal = null; if (dist(r, P) > 26) hint(`Running to ${r.data.name} for ${mv.name}.`, 3);
 }
-function guard(b, free) { if (!free) K.use(b.f, 'guard', now); b.guardT = now + 1.7; const L = TYPE[b.data.type].look; fx.shield(b.center, 0xd0f0ff, L.glow, b.dragon.height * .78); snd.sfx('guard'); }
+function guard(b, free) { if (!free) K.use(b.f, 'guard', now); const T = STORE ? 1.7 : K.UP.guard; b.guardT = now + T; const L = TYPE[b.data.type].look; fx.shield(b.center, STORE ? 0xd0f0ff : 0xfff0b0, STORE ? L.glow : 0xffb020, b.dragon.height * (STORE ? .78 : .95), T); if (!STORE) { fx.heal(b.center(), 30); fx.ring(b.center(), 0xfff0b0, 0xffa820, 5 * b.dragon.scale + 3, .7); } snd.sfx('guard'); }
 
 function strike(a, d, key) {
   const t = TYPE[a.data.type], L = t.look, special = key === 'special', god = isGod(a.data); K.use(a.f, key, now); a.busy = now + (key === 'claw' ? .6 : special ? 1.25 : .85);
   a.dragon.play(key === 'claw' ? 'claw' : key === 'guard' ? 'roar' : special ? 'special' : 'breath', key === 'claw' ? .62 : special || god ? 1.5 : .95); a.v = key === 'claw' ? 5 : 0; snd.attack(key, t);
   const a1 = L.crest === 'crystal' && t.id !== 'obsidian' ? L.horn : L.glow, b1 = L.tip; if (key === 'guard') a.guardT = now + 1; if (t.special.fx === 'shield' && special) fx.after(.4, () => fx.shield(a.center, L.rim ?? L.glow, L.glow, a.dragon.height * .75, 2));
-  fx.cast(key, (t.id === 'divine' || (!STORE && t.id === 'robogod' && key === 'breath')) && key !== 'claw' ? 'plasma' : t.special.kind, { m: a.mouth, b: a.center, t: d.center, yaw: () => a.yaw, size: a.dragon.scale * clamp(a.size, 1, 3) }, a1, b1, (part, first) => land(a, d, key, part, first));
+  const up = !STORE && (a === P || a === M), size = a.dragon.scale * clamp(a.size, 1, 3) * (up ? 1.9 : 1);
+  fx.cast(key, (t.id === 'divine' || (!STORE && t.id === 'robogod' && key === 'breath')) && key !== 'claw' ? 'plasma' : t.special.kind, { m: a.mouth, b: a.center, t: d.center, yaw: () => a.yaw, size }, a1, b1, (part, first) => land(a, d, key, part, first));
+  if (up && (key === 'breath' || special)) { fx.after(.75, () => { if (d.f && K.alive(d.f) && !a.dying && battle && !battle.over) fx.cast(key, key === 'breath' && t.id !== 'divine' && t.id !== 'robogod' ? 'ball' : t.special.kind, { m: a.mouth, b: a.center, t: d.center, yaw: () => a.yaw, size }, a1, b1, (part, first) => land(a, d, key, part * .5, first)); });   // upgraded: every attack comes twice, and its blast catches the dragons around the target
+    fx.after(1, () => { if (rail || mode !== 'play') return; const c = d.center(); fx.nova(() => c, a1, b1, special ? 16 : 9); sweep(r => r !== d && r.center().distanceTo(c) < (special ? 45 : 25), d, true); }); }
 }
 function land(a, d, key, part, first) {
   if (!battle || battle.over || !a.f || !d.f || !K.alive(d.f) || !K.alive(a.f) || (!STORE && paused && d === P)) return; const mine = d === P, r = K.hit(a.f, d.f, key, now, { part, first, soft: mine ? K.FURY : 1 }), p = d.center().add(V(0, d.dragon.height * .3, 0));
@@ -557,7 +560,7 @@ function wingsUi() { const f = !!P?.fly; document.body.classList.toggle('airborn
 // ---------- the mini dragon ----------
 // A half-size copy of the player's dragon that follows it. It shares the player's health, shield and level but has its own cooldowns, and cannot be hurt.
 const MINI = .5;
-function miniFighter() { const f = K.fighter(P.data), own = P.f, share = {}; for (const k of ['hp', 'shield', 'guardUntil', 'st']) share[k] = { get: () => own[k], set: v => { own[k] = v; } }; return Object.defineProperties(f, share); }
+function miniFighter() { const f = K.fighter(P.data, !STORE), own = P.f, share = {}; for (const k of ['hp', 'shield', 'guardUntil', 'st']) share[k] = { get: () => own[k], set: v => { own[k] = v; } }; return Object.defineProperties(f, share); }
 /** Choose who the attack buttons, nukes, Titan Cannon and railgun belong to: the player's dragon, the mini dragon, or both at once. */
 const NEXT = { both: 'mini', mini: 'me', me: 'both' }, uses = B => who === 'both' || (who === 'mini') === (B === M), lead = () => who === 'mini' && M ? M : P;
 function control(to, quiet) {
@@ -656,7 +659,7 @@ function megaStep(b, dt, can) {
 
 // The Orbit Cannon: a star with six planets circles over the player's back. Fired, one flies to every rival god, wherever they are,
 // hauls them back in orbit and crushes them together. With no god in the valley it takes the nearest dragon.
-const OR = { go: .8, hit: 1.9, haul: 3, crush: 4.4, end: 5.2, cd: STORE ? 25 : 6 }; let orb = null, orbAt = 0, moon = null, moonK = 0;
+const OR = { go: .8, hit: 1.9, haul: 3, crush: 4.4, end: 5.2, cd: STORE ? 25 : 5.5 }; let orb = null, orbAt = 0, moon = null, moonK = 0;
 function fireOrbit() {
   if (mode !== 'play' || !P || P.dying || battle?.over || orb || suck) return; if (rail) return hint('The railgun is still feeding.', 2); if (now < orbAt) return hint(`The Orbit Cannon is recharging: ${Math.ceil(orbAt - now)} seconds.`, 2);
   let L = STORE ? [] : rivals.filter(r => isBoss(r.data) && !r.dying); if (battle && !L.includes(battle.r)) L.push(battle.r); if (!L.length) { const t = target(150); if (t && !t.dying) L = [t]; } if (!L.length) return hint(!STORE && empty ? 'The dragons are gone. Call them back from Hack (J).' : 'No dragon to aim at yet. Give them a moment.', 3);
@@ -688,7 +691,7 @@ function orbitStep(dt) {
 
 // Control: a vortex over the player sucks up every dragon in the valley, gods too. The strongest come back out as an army that
 // follows the player and attacks whatever they fight. The rest stay inside as souls, and every soul makes the army hit harder.
-const CT = STORE ? { pull: 2.6, out: 3.1, cd: 30, show: 4, reach: 90 } : { pull: 2.6, out: 3.1, cd: 10, show: low ? 14 : 24 }; let army = [], souls = 0, suck = null, suckAt = 0, biteAt = 0;
+const CT = STORE ? { pull: 2.6, out: 3.1, cd: 30, show: 4, reach: 90 } : { pull: 2.6, out: 3.1, cd: 5, show: low ? 14 : 24 }; let army = [], souls = 0, suck = null, suckAt = 0, biteAt = 0;
 function takeControl() {
   if (mode !== 'play' || !P || P.dying || battle?.over || suck) return; if (rail || orb || titans() || skies() || megas() || P.snipe || M.snipe) return hint('Finish your attack first.', 2); if (now < suckAt) return hint(`Control is recharging: ${Math.ceil(suckAt - now)} seconds.`, 2);
   if (STORE && army.length >= CT.show) return hint('Your team is full. Remove a dragon in Team first.', 3); const L = STORE ? rivals.filter(r => !r.dying && !isBoss(r.data) && dist(r, P) < CT.reach).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, CT.show - army.length) : rivals.filter(r => !r.dying && !r.taken); if (STORE && !L.length) return hint('No wild dragon close enough.', 3); if (!L.length) return hint(!STORE && empty ? 'The dragons are gone. Call them back from Hack (J).' : 'No wild dragons right now. New ones are on the way.', 3);
@@ -735,7 +738,7 @@ let teaming = false; function teamClose() { teaming = false; ui.close(); mode = 
 
 // The Omega Gun: always at the owner's side. It charges, then fires one beam as long as the world and turns it full circle.
 // Every dragon it passes is gone, gods and shields included, near or far, on the ground or in the air.
-const OM = { fire: 1.1, turn: 3.6, end: 5.6, cd: 4 }; let om = null, omAt = 0, omCam = 0; const omGuns = new Map();
+const OM = { fire: 1.1, turn: 3.6, end: 5.6, cd: 1 }; let om = null, omAt = 0, omCam = 0; const omGuns = new Map();
 function omGun(b) {
   if (omGuns.has(b)) return omGuns.get(b); for (const [k, g] of omGuns) if (k !== P && k !== M) { scene.remove(g); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); omGuns.delete(k); }
   const g = makeOmega(); g.lift = 0; scene.add(g); omGuns.set(b, g); return g;
@@ -755,7 +758,7 @@ function omegaStep(dt) {
   const q = $('omega'); q.lastChild.style.transform = `scaleY(${clamp((omAt - now) / (OM.end + OM.cd), 0, 1).toFixed(3)})`; q.classList.toggle('on', !!om); const O = om; let power = 0;
   if (O) {
     const t0 = O.t; O.t += dt; if (rail || P.dying) { om = null; return; } power = clamp(O.t / OM.fire, 0, 1) * clamp((OM.fire + OM.turn + .3 - O.t) / .4, 0, 1); const was = O.a, f = clamp((O.t - OM.fire) / OM.turn, 0, 1); O.a = f * 6.2832; const y = O.yaw + O.a; O.dir.set(Math.sin(y), -.012, Math.cos(y)).normalize();
-    if (t0 < OM.fire && O.t >= OM.fire) { snd.sfx('sky'); snd.sfx('nuke'); hint('OMEGA GUN!', 2); for (const b of O.by) { b.dragon.play('special', OM.turn); fx.titanBeam(() => omGun(b).tip.getWorldPosition(V()), () => O.dir, OM.turn + .15, 3.4 * clamp(Math.sqrt(b.size) * b.dragon.height / 5, .6, 3), 700, [0xffffff, 0xffc030, 0x60f0ff, 0x20a0ff, 0xff70d0, 0xff2090]); } fx.ring(P.center(), 0xffffff, 0xffb030, 26, 1.1); }
+    if (t0 < OM.fire && O.t >= OM.fire) { snd.sfx('sky'); snd.sfx('nuke'); hint('OMEGA GUN!', 2); for (const b of O.by) { b.dragon.play('special', OM.turn); fx.titanBeam(() => omGun(b).tip.getWorldPosition(V()), () => O.dir, OM.turn + .15, 8 * clamp(Math.sqrt(b.size) * b.dragon.height / 5, .6, 3) * 1.7, 900, [0xffffff, 0xffa818, 0x50e8ff, 0x1890ff, 0xff60c8, 0xff1888]); } fx.ring(P.center(), 0xffffff, 0xffb030, 26, 1.1); }
     if (O.t < OM.fire) for (const b of O.by) fx.emit(omGun(b).tip.getWorldPosition(V()), 5, { c: 0xffffff, c2: Math.random() < .5 ? 0x40e8ff : 0xff40b0, speed: 4, size: .7, life: .35, r: 1.4 });
     if (!calm && O.t < OM.fire + OM.turn) { view.yaw = wrap(view.yaw + clamp(wrap(y - view.yaw), -1, 1) * Math.min(1, dt * 7)); usedYaw = now; }   // the camera turns with the beam, so it never sweeps across the lens
     if (f > 0 && was < 6.2832) { const L = lead().pos; for (const r of [...rivals]) { const a = ((Math.atan2(r.pos.x - L.x, r.pos.z - L.z) - O.yaw) % 6.2832 + 6.2832) % 6.2832; if (f === 1 || (a <= O.a + .06 && a >= was - .25)) omegaKill(r); if (om !== O) return; } }
@@ -770,7 +773,7 @@ function omegaStep(dt) {
 }
 // The Infinity Blaster: a golden cannon rises over the shoulder and fires one homing bullet. The blast does infinite damage, shields or not.
 // Mid-fight it goes for the rival; otherwise for the War God, who is dragged into view from anywhere on the map; otherwise for the nearest dragon.
-const BL = { fire: .7, end: 1.6, cd: STORE ? 18 : 2.5, reach: STORE ? 32 : 80 }; let bl = null, blAt = 0; const blGuns = new Map();
+const BL = { fire: .7, end: 1.6, cd: STORE ? 18 : 1.8, reach: STORE ? 32 : 160 }; let bl = null, blAt = 0; const blGuns = new Map();
 function blGun(b) {
   if (blGuns.has(b)) return blGuns.get(b); for (const [k, g] of blGuns) if (k !== P && k !== M) { scene.remove(g); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); blGuns.delete(k); }
   const g = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xe8b040, metalness: .75, roughness: .28 }), dark = new THREE.MeshStandardMaterial({ color: 0x1a1a22, metalness: .7, roughness: .4 }), glow = new THREE.MeshStandardMaterial({ color: 0x401470, emissive: 0x7020e0, emissiveIntensity: .55, metalness: .3, roughness: .2 });
@@ -805,7 +808,7 @@ function blasterHit(r) {
 
 // Time Stop: everything but you, your mini and your team stands still. While it lasts, each press makes every dragon near you hit itself.
 // An ordinary dragon is beaten by one blow. A god, and the dragon you are fighting, needs three.
-const TS = { hold: 12, cd: 12, reach: 130, blows: 3, gap: 1.2 }; let timeAt = 0;
+const TS = { hold: 20, cd: 6, reach: 200, blows: 2, gap: 1.2 }; let timeAt = 0;
 function timeStop() {
   if (mode !== 'play' || !P || P.dying || battle?.over) return; if (paused) return selfHit(); if (rail || suck || battle?.r.orb || battle?.mind) return hint(battle?.mind ? 'Finish Mind Control first.' : 'Finish your attack first.', 2);
   if (now < timeAt) return hint(`Time Stop is recharging: ${Math.ceil(timeAt - now)} seconds.`, 2); paused = { until: now + TS.hold, next: now + .4 }; document.body.classList.add('paused'); $('warn').hidden = true; for (const r of rivals) r.blows = 0;
@@ -831,7 +834,7 @@ function timeStep() { if (paused && (now > paused.until || rail || P?.dying)) ti
 
 // Mind Control: take over the dragon you are fighting. The move keys steer it, the attack buttons make it hit wild dragons for you,
 // and a second press before time runs out makes it join the team for good.
-const MC = { hold: 15, cd: 12, far: 110 }; let mindAt = 0;
+const MC = { hold: 25, cd: 6, far: 200 }; let mindAt = 0;
 function mindControl() {
   if (mode !== 'play' || !battle || battle.over || P.dying || rail || battle.r.orb) return battle ? null : hint('Start a fight first, then take over its mind.', 3); const r = battle.r; if (battle.mind) return mindJoin(r); if (paused) return hint('Time is paused. Wait until it moves again.', 2);
   if (now < mindAt) return hint(`Mind Control is recharging: ${Math.ceil(mindAt - now)} seconds.`, 2); battle.mind = { until: now + MC.hold, ring: 0 }; battle.act = null; r.dash = r.beam = r.shove = null; $('warn').hidden = true; intent = mintent = goal = null;
@@ -866,7 +869,7 @@ function laserStep(b, dt, can) {
   if (!want || now < b.laserAt || D.armUp < .55) return; b.laserAt = now + 1 / K.LASER.rate; D.pistolKick = 1; if (b === lead() || uses(M) !== uses(P)) snd.sfx('laser');
   const m = D.pistolTip.getWorldPosition(V()), d = at.clone().sub(m), far = Math.min(d.length(), K.LASER.reach), p = m.clone(), q = V(); d.normalize(); let struck = null;
   for (let l = 2; l < far + 1; l += .8) { p.copy(m).addScaledVector(d, l); struck = rivals.find(v => !v.dying && v.center().distanceTo(p) < v.r * .8); if (struck) break; const g = height(p.x, p.z); if (p.y <= Math.max(0, g)) break; q.copy(p); if (p.y - g < 9) pushOut(q, .1); world.pushIsles(q, .1); if (l > 5 && q.distanceToSquared(p) > 1e-4) break; }
-  fx.laser(m, p.clone(), STORE ? 1 : 2.2); if (struck && (!battle || struck === battle.r)) gunHit(struck, K.LASER.mult);
+  fx.laser(m, p.clone(), STORE ? 1 : 2.6); if (!STORE) for (const s of [1, -1]) { const o = V(d.z, 0, -d.x).multiplyScalar(s * b.size * .7); fx.ray(m.clone().add(o), p.clone().add(o)); } if (struck && (!battle || struck === battle.r)) gunHit(struck, K.LASER.mult);
 }
 
 // The head gun: hold to fire. Every round kills, and it is the one weapon that cuts through a rival god's shield. It goes for them first.
@@ -893,13 +896,13 @@ function snipeStep(b, dt, can) {
   if (t0 < SN.fire && T.t >= SN.fire) {
     const m = D.rifleTip.getWorldPosition(V()), d = T.at.clone().sub(m).normalize(), p = m.clone(), q = V();
     for (let l = 5; l < 420; l += 1.2) { p.copy(m).addScaledVector(d, l); const g = height(p.x, p.z); if (p.y <= Math.max(0, g) || rivals.some(r => !r.dying && r.center().distanceTo(p) < r.r)) break; q.copy(p); if (p.y - g < 9) pushOut(q, .2); world.pushIsles(q, .2); if (q.distanceToSquared(p) > 1e-4) break; }
-    snd.sfx('snipe'); fx.snipe(m, p.clone(), STORE ? 1 : 1.8); const inside = r => r.center().distanceTo(p) < K.SNIPE.blast; if (STORE) { if (T.r && inside(T.r)) gunHit(T.r, K.BIG.snipe); } else { if (battle && inside(battle.r)) gunHit(battle.r, Infinity); } sweep(inside, null, 'snipe');
+    snd.sfx('snipe'); fx.snipe(m, p.clone(), STORE ? 1 : 2.6); const inside = r => r.center().distanceTo(p) < K.SNIPE.blast; if (STORE) { if (T.r && inside(T.r)) gunHit(T.r, K.BIG.snipe); } else { if (battle && inside(battle.r)) gunHit(battle.r, Infinity); } sweep(inside, null, 'snipe');
   }
   if (T.t >= SN.end) b.snipe = null;
 }
 
 // Sky Plasma: leap into the air, then a plasma blast that kills everything in its path, whichever dragon fires it.
-const SK = { fire: 1.1, stop: 3, end: 3.3, r: 13, len: 300 }, skies = () => P?.sky || M?.sky, VIOLET = [0xffe6ff, 0xb020ff, 0xd060ff, 0x5010e0, 0xe080ff, 0x7020ff];
+const SK = { fire: 1.1, stop: 3, end: 3.3, r: STORE ? 13 : 32, len: STORE ? 300 : 600, w: STORE ? 4.5 : 10 }, skies = () => P?.sky || M?.sky, VIOLET = [0xffe6ff, 0xb020ff, 0xd060ff, 0x5010e0, 0xe080ff, 0x7020ff];
 function skyPlasma() {
   const on = [P, M].filter(b => b && uses(b)), able = on.filter(b => !b.sky && now >= b.skyAt); if (P.dying || (P.f && K.on(P.f, 'stun', now))) return;
   if (!able.length) return on.some(b => b.sky) ? null : hint(`Sky Plasma is recharging: ${Math.ceil(Math.min(...on.map(b => b.skyAt)) - now)} seconds.`, 2);
@@ -913,7 +916,7 @@ function skyStep(b, dt) {
   const m = b.mouth(); T.dir.copy(T.at).sub(m).normalize(); b.dragon.lookP = clamp(-Math.asin(T.dir.y) * 1.3, -.8, .9);
   if (T.t < SK.fire) for (let i = 0; i < 3; i++) { const v = V(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); fx.emit(m.clone().addScaledVector(v, 4), 1, { c: 0xf0c0ff, c2: 0x9030ff, speed: 11, dir: v.negate(), spread: .02, size: .7, life: .34, drag: 0 }); }
   if (hit(SK.fire - .2)) b.dragon.play('special', 2.2);
-  if (hit(SK.fire)) { snd.sfx('sky'); fx.titanBeam(() => b.mouth(), () => T.dir, SK.stop - SK.fire, 4.5, SK.len, VIOLET); }
+  if (hit(SK.fire)) { snd.sfx('sky'); fx.titanBeam(() => b.mouth(), () => T.dir, SK.stop - SK.fire, SK.w, SK.len, VIOLET); }
   if (T.t > SK.fire + .2 && T.t < SK.stop && T.t > SK.fire + .2 + T.n * .25) { T.n++; gunHit(T.r, K.BIG.sky); const q = V(); sweep(r => { q.copy(r.center()).sub(m); const l = q.dot(T.dir); return l > 0 && l < SK.len && q.addScaledVector(T.dir, -l).length() < SK.r; }, T.r, true); }
   if (T.t >= SK.end) skyEnd(b);
 }
@@ -943,7 +946,7 @@ let worldAt = 0, empty = false;
 function fireWorld() {
   if (mode !== 'play' || !P || P.dying || battle?.over || rail || suck) return; if (orb || titans() || skies() || megas() || P.snipe || M.snipe) return hint('Finish your attack first.', 2); if (now < worldAt) return hint(`The World Orbit is recharging: ${Math.ceil(worldAt - now)} seconds.`, 2);
   if (battle) endBattle(); fill++; const B = lead(), s = Math.sin(B.yaw), c = Math.cos(B.yaw); let top = B.pos.y; for (let d = 10; d <= 62; d += 4) top = Math.max(top, height(B.pos.x + s * d, B.pos.z + c * d));
-  const g = fx.orbit(); scene.add(g); rail = { t: 0, by: B, world: g, at: V(B.pos.x + s * 58, top + 24, B.pos.z + c * 58), got: 0, gems: 0, from: P.data.level, taken: [] }; intent = goal = chase = mintent = virus = null; spawnAt = Infinity; view.yaw = B.yaw; usedYaw = now; worldAt = now + 15;
+  const g = fx.orbit(); scene.add(g); rail = { t: 0, by: B, world: g, at: V(B.pos.x + s * 58, top + 24, B.pos.z + c * 58), got: 0, gems: 0, from: P.data.level, taken: [] }; intent = goal = chase = mintent = virus = null; spawnAt = Infinity; view.yaw = B.yaw; usedYaw = now; worldAt = now + 8;
   B.dragon.play('special', 3); snd.sfx('railcharge'); hint('World Orbit launched.', 2);
 }
 function worldOrbit(R, dt) {
@@ -951,7 +954,7 @@ function worldOrbit(R, dt) {
   g.position.copy(orbHome(R.by)).lerp(R.at, e); g.position.y += Math.sin(f * Math.PI) * 10; g.scale.setScalar((h * .4 * (1 - e) + (15 + 9 * clamp((R.t - RAIL.open) / 5, 0, 1)) * e) * (1 - crush * .95)); g.star.visible = R.t < RAIL.open; g.spin(dt * (1.5 + R.t * .6)); if (f < 1) fx.emit(g.position, 5, { c: 0xfff0c0, c2: 0xff9030, speed: 3, size: 1.2, life: .7 });
 }
 function railStep(dt) {
-  const w = $('world'); w.lastChild.style.transform = `scaleY(${clamp((worldAt - now) / 15, 0, 1).toFixed(3)})`; w.classList.toggle('on', !!rail?.world);
+  const w = $('world'); w.lastChild.style.transform = `scaleY(${clamp((worldAt - now) / 8, 0, 1).toFixed(3)})`; w.classList.toggle('on', !!rail?.world);
   if (!rail) return; const R = rail, B = R.by, t0 = R.t; R.t += dt; const hit = t => t0 < t && R.t >= t, m = B.mouth(); if (R.world) worldOrbit(R, dt);
   if (R.t < RAIL.open + .6) { B.v *= .8; B.dragon.lookP = clamp(Math.atan2(m.y - R.at.y, 50) * 1.4, -.8, .5); } else B.dragon.lookP *= .95;
   if (!R.world && R.t < RAIL.fire) for (let i = 0; i < 4; i++) { const v = V(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); fx.emit(m.clone().addScaledVector(v, 5), 1, { c: 0x70e0ff, c2: 0xffe0a0, speed: 13, dir: v.negate(), spread: .02, size: .5, life: .36, drag: 0 }); }
@@ -968,7 +971,7 @@ function railStep(dt) {
   }
   if (R.world && hit(RAIL.shut + 1.6)) { snd.sfx('win'); hint(`The whole world exploded. ${R.got} dragons are gone: ${fmt(R.gems)} diamonds.`, 5); } else if (hit(RAIL.shut + 1.6)) { snd.sfx('win'); const L = P.data.level; hint(`Swallowed ${R.got} ${R.got === 1 ? 'rival' : 'rivals'} and ${R.chests || 0} chests: ${fmt(R.gems)} diamonds.${L > R.from ? ` ${P.data.name} rose from level ${R.from} to ${L}.` : ''}`, 7); }
   if (R.t > RAIL.still) { hole.value.w = 0; grow.value = clamp((R.t - RAIL.still) / (RAIL.done - RAIL.still), 0, 1); }
-  if (R.t >= RAIL.done) { grow.value = 1; B.dragon.lookP = 0; rail = null; if (R.world) { fx.drop(R.world); empty = true; hint('The world grew back. The dragons did not. Call them back from Hack (J).', 7); if (P.stage !== stageOf(P.data)) P.body(); } else B.railAt = now + 10; spawnAt = R.world ? Infinity : now + .5; grace = 8; chestAt = chestAt.map(([, g], i) => [now + 1 + i * .4, g]); }
+  if (R.t >= RAIL.done) { grow.value = 1; B.dragon.lookP = 0; rail = null; if (R.world) { fx.drop(R.world); empty = true; hint('The world grew back. The dragons did not. Call them back from Hack (J).', 7); if (P.stage !== stageOf(P.data)) P.body(); } else B.railAt = now + 5; spawnAt = R.world ? Infinity : now + .5; grace = 8; chestAt = chestAt.map(([, g], i) => [now + 1 + i * .4, g]); }
 }
 function swallow(r) { const i = rivals.indexOf(r); if (i < 0) return; rivals.splice(i, 1); r.gone(); const w = St.win(S, r.data); rail.got++; rail.gems += w.crystals; fx.emit(rail.at, 26, { c: TYPE[r.data.type].look.glow, c2: 0xffffff, speed: 14, size: .9, life: .6 }); snd.sfx('boom', .5); }
 
@@ -1010,7 +1013,7 @@ function step(dt) {
     if (P && !rail && now > strayAt) { strayAt = now + .6; const r = rivals.find(r => !r.dying && !r.orb && !isBoss(r.data) && r !== battle?.r && r !== chase && r !== intent?.r && r !== mintent?.r && dist(r, P) > 340); if (r && around() < Q.near) { r.gone(); rivals.splice(rivals.indexOf(r), 1); spawnAt ||= now; } }
     if (P && mode === 'play' && !rail) for (const type in bossAt) { const b = boss(type); if (b?.dying) bossAt[type] = now + 60; else if (!b && !battle && now > bossAt[type] && rivals.length > 2) { summon(type, !met.has(type)); break; } }
     if (P && rivals.length < Q.rivals - army.length && !battle && now > spawnAt && spawnAt) { spawn(rivals.filter(r => !r.dying && dist(r, P) < 75).length < 4 ? 2 : false); spawnAt = now + (rivals.length < Q.near ? .5 : .2); }
-    if (P) { P.sync(dt); if (P.rest) P.dragon.group.position.y += P.rest * base.bed.top * base.bed.scale.x * (bed ? 1 : .6); dodgeLean(); $('dodge').lastChild.style.transform = `scaleY(${clamp((dodgeAt - now) / DODGE.cd, 0, 1).toFixed(3)})`; if (!STORE) crownStep(dt); world.trample = P.air > .3 ? .01 : 1.2 + P.dragon.scale; const t = battle?.r || chase; if (t && !t.dying) { P.dragon.lookY = clamp(wrap(Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z) - P.yaw), -.8, .8); } else P.dragon.lookY *= .95; P.dragon.update(dt, { speed: P.v, turn: P.turn, battle: !!battle, guard: P.guardT > now, dead: P.dying ? 1 : (P.rest || 0) * .5, air: P.air > .1 ? P.air : 0, climb: P.climb }); if (P.f && mode === 'play') { ui.plate('me', P.data, P.f, now); } else ui.plate('me', P.data, null, now); if (battle) ui.plate('foe', battle.r.data, battle.r.f, now); const A = lead(); ui.cooldowns(P.data.type, A.f, now, rail ? 'rail' : (who === 'mini' ? mintent : intent)?.key, !$('warn').hidden && !isGod(P.data), rail?.by === A ? now + 10 : who === 'both' && M ? Math.min(P.railAt, M.railAt) : A.railAt, who === 'both' && M ? Math.min(P.skyAt, M.skyAt) : A.skyAt); }
+    if (P) { P.sync(dt); if (P.rest) P.dragon.group.position.y += P.rest * base.bed.top * base.bed.scale.x * (bed ? 1 : .6); dodgeLean(); $('dodge').lastChild.style.transform = `scaleY(${clamp((dodgeAt - now) / DODGE.cd, 0, 1).toFixed(3)})`; if (!STORE) crownStep(dt); world.trample = P.air > .3 ? .01 : 1.2 + P.dragon.scale; const t = battle?.r || chase; if (t && !t.dying) { P.dragon.lookY = clamp(wrap(Math.atan2(t.pos.x - P.pos.x, t.pos.z - P.pos.z) - P.yaw), -.8, .8); } else P.dragon.lookY *= .95; P.dragon.update(dt, { speed: P.v, turn: P.turn, battle: !!battle, guard: P.guardT > now, dead: P.dying ? 1 : (P.rest || 0) * .5, air: P.air > .1 ? P.air : 0, climb: P.climb }); if (P.f && mode === 'play') { ui.plate('me', P.data, P.f, now); } else ui.plate('me', P.data, null, now); if (battle) ui.plate('foe', battle.r.data, battle.r.f, now); const A = lead(); ui.cooldowns(P.data.type, A.f, now, rail ? 'rail' : (who === 'mini' ? mintent : intent)?.key, !$('warn').hidden && !isGod(P.data), rail?.by === A ? now + 5 : who === 'both' && M ? Math.min(P.railAt, M.railAt) : A.railAt, who === 'both' && M ? Math.min(P.skyAt, M.skyAt) : A.skyAt); }
   }
   treasure(dt); fx.update(dt); camera(dt); world.update(!STORE && paused ? 0 : dt, P && mode !== 'title' ? P.pos : V(-8, 3, -30), cam.position, P ? [P.pos, ...rivals.filter(r => dist(r, P) < 90).map(r => r.pos)] : []); overlay(dt);
   if (hintT > 0 && (hintT -= dt) <= 0) $('hint').textContent = '';
