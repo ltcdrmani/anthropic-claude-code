@@ -16,6 +16,7 @@ There is no build step. Serve this folder with any static server and open `index
 | `js/chests.js` | Treasure chests |
 | `js/fx.js`, `js/audio.js` | Attack effects; synthesised music and sound |
 | `js/base.js` | The dragons' home and the training yard: court, nests, targets, rings |
+| `js/omega.js` | The Omega Gun, the owner's strongest weapon (not in the store build) |
 | `js/look.js` | Finishing pass on computers: soft shade, sunbeams, colour |
 | `js/main.js`, `js/ui.js` | Game loop, controls, camera, panels |
 | `vendor/three.js` | Three.js 0.188.0 with its post-processing passes, bundled (MIT) |
@@ -27,7 +28,7 @@ Progress is saved in the browser's local storage. On claude.ai it is also saved 
 ## Two editions
 
 This folder, served as it is, is the owner's edition with everything in it. `store/` builds the edition for other people:
-no hacker mode, no Mind Control, World Orbit or railgun, weapons and gods with normal numbers, a priced God Egg, its own save, and local fonts.
+no hacker mode, no Mind Control, World Orbit, Omega Gun, Robot God or railgun, weapons and gods with normal numbers, a priced God Egg, its own save, and local fonts.
 One constant, `STORE` in `js/data.js`, picks between them, and the build deletes the other branch and fails if any of it is left.
 
     cd store && npm install

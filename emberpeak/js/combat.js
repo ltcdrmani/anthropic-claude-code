@@ -29,18 +29,18 @@ export const WOUND = { share: .035, gap: .4, ward: 4 };   // `ward`: seconds his
 /** Hacks: `d.weak` multiplies every hit a dragon takes, and Infinity means one hit ends it, through any shield. `a.jammed` makes its attacks miss. */
 const tough = d => TYPE[d.type].might?.hp ?? 1;   // the War God also shrugs off part of the hits that take a share of his health
 function broken(d, r) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }
-function infinite(d, r, now) {
+function infinite(d, r, now, k = 1) {   // `k`: the upgraded guns take twice the share a move does
   if (d.weak === Infinity) return broken(d, r);
   if (!d.boss) { r.dmg = Infinity; d.hp = 0; d.shield = 0; r.ko = true; return r; }   // nothing, not even rebirth, survives it
   if (now < d.woundAt || now < d.wardUntil) { r.immune = true; return r; }
-  d.woundAt = now + WOUND.gap; r.dmg = Math.ceil(d.max * WOUND.share * (d.weak || 1) / tough(d)); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
+  d.woundAt = now + WOUND.gap; r.dmg = Math.ceil(d.max * WOUND.share * k * (d.weak || 1) / tough(d)); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
 }
 /** The AK-47's laser, the biggest beam in the game: seconds to recharge, beam width, length, and how far from its centre it kills. */
-export const AK = { cd: 20, w: 15, len: 700, kill: 24 };
+export const AK = { cd: STORE ? 20 : 8, w: STORE ? 15 : 24, len: 700, kill: STORE ? 24 : 40 };
 /** The laser pistol: shots a second, share of power, and reach. Hold or tap; it never overheats. */
-export const LASER = { rate: 3, mult: STORE ? .22 : 2, reach: 140 };
+export const LASER = { rate: STORE ? 3 : 8, mult: STORE ? .22 : 5, reach: STORE ? 140 : 240 };
 /** The head gun: rounds a second, reach, and the share of the Dark God each round takes. It was made to kill him, so his shield does not stop it. */
-export const SLAYER = { rate: 9, reach: 130, share: .0125 };
+export const SLAYER = { rate: STORE ? 9 : 14, reach: STORE ? 130 : 240, share: .02 };
 export function slay(d) {
   const r = { dmg: 0, revived: false, ko: false }; if (!alive(d)) return r; if (!d.boss || d.weak === Infinity) return infinite(d, r, 0);
   r.dmg = Math.ceil(d.max * SLAYER.share * (d.weak || 1) / tough(d)); d.hp = Math.max(0, d.hp - r.dmg); r.ko = d.hp === 0; return r;
@@ -94,15 +94,15 @@ export function hit(a, d, key, now, { rnd = Math.random, part = 1, soft = 1, fir
 }
 
 /** The tail sniper: seconds between shots, reach, and the radius of the blast, which kills whatever it catches. */
-export const SNIPE = { cd: STORE ? 7 : 3, reach: 300, blast: 32 };
+export const SNIPE = { cd: STORE ? 7 : 1.5, reach: STORE ? 300 : 600, blast: STORE ? 32 : 60 };
 /** The Titan Cannon: one giant bullet, then a sustained beam that lands in ticks. */
-export const TITAN = { bullet: STORE ? 1.1 : 5, beam: STORE ? .2 : 1.6, ticks: 6, cd: 18, reach: 95 };
+export const TITAN = { bullet: STORE ? 1.1 : 20, beam: STORE ? .2 : 8, ticks: 6, cd: STORE ? 18 : 6, reach: STORE ? 95 : 200, w: STORE ? 5.5 : 10, kill: STORE ? 14 : 28 };
 /** One nuclear round from the minigun: heavy, but the gun overheats. Blunted by guards and shields; infinite from the Divine dragon. */
 // One blast a second: they fill the sky, and fast full-screen flashing is a seizure risk.
-export const GUN = { rate: 1, mult: STORE ? .5 : 1.5, hot: 4, cool: 2.6, blast: 1700 };   // rounds a second, share of power, seconds to overheat, seconds to cool, blast radius
+export const GUN = { rate: 1, mult: STORE ? .5 : 8, hot: STORE ? 4 : 20, cool: STORE ? 2.6 : 1.2, blast: 1700 };   // rounds a second, share of power, seconds to overheat, seconds to cool, blast radius
 export function shoot(a, d, now, rnd = Math.random, mult = GUN.mult, pierce = false) {
   const r = { dmg: 0, guarded: false, revived: false, ko: false }; if (!alive(a) || !alive(d)) return r;
-  if (now < d.dodgeUntil) { r.immune = r.missed = r.dodged = true; return r; } if (a.jammed) { r.immune = r.missed = true; return r; } if (!STORE && (a.god || mult === Infinity || d.weak === Infinity)) return infinite(d, r, now); if (now < d.wardUntil && !pierce) { r.immune = true; return r; }
+  if (now < d.dodgeUntil) { r.immune = r.missed = r.dodged = true; return r; } if (a.jammed) { r.immune = r.missed = true; return r; } if (!STORE && (a.god || mult === Infinity || d.weak === Infinity)) return infinite(d, r, now, mult === Infinity ? 2 : 1); if (now < d.wardUntil && !pierce) { r.immune = true; return r; }
   let dmg = a.power * mult * (d.weak || 1) * (.8 + rnd() * .4); if (now < d.guardUntil) { r.guarded = true; dmg *= .2; }
   if (d.shield > 0) { const s = Math.min(d.shield, dmg); d.shield -= s; dmg -= s; }
   r.dmg = dmg; lose(d, dmg); settle(d, r); return r;

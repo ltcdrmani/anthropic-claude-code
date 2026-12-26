@@ -188,7 +188,7 @@ function plan(type, stage) {
     J['tips' + S] = [w(6.7, .3, -.9), w(5.9, 0, -2.75), w(4.5, -.25, -3.75), w(2.75, -.42, -3.85)];
     J['side' + S] = [m * .3 * W, H + .3, -1.35];
   }
-  return { L, J, P, H, W, N, TL, hs, s, stage, tEnd, scale: s.scale * (type === 'divine' ? 1.4 : type === 'darkgod' ? 1.7 : type === 'stormgod' ? 1.65 : type === 'wargod' ? 1.9 : type === 'voidgod' ? 1.7 : type === 'venomgod' ? 1.75 : TYPE[type].look.halo ? 1.7 : 1), snout: s.snout, type };
+  return { L, J, P, H, W, N, TL, hs, s, stage, tEnd, scale: s.scale * (type === 'divine' ? 1.4 : type === 'robogod' ? 1.5 : type === 'darkgod' ? 1.7 : type === 'stormgod' ? 1.65 : type === 'wargod' ? 1.9 : type === 'voidgod' ? 1.7 : type === 'venomgod' ? 1.75 : TYPE[type].look.halo ? 1.7 : 1), snout: s.snout, type };
 }
 
 // ---------- geometry ----------
@@ -399,6 +399,8 @@ function wings(p, wing, horn, skin) {
 const eyeGeo = new THREE.SphereGeometry(1, 20, 14), lidGeo = new THREE.SphereGeometry(1.09, 18, 8, 0, Math.PI * 2, 0, Math.PI * .5);
 { const p = eyeGeo.attributes.position, uv = eyeGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) * .55, p.getZ(i) > 0 ? .5 + p.getY(i) * .55 : 0); }
 
+/** The owner's upgraded guns are plated in gold; the store edition keeps plain steel. */
+const PLATE = c => STORE ? c : 0xe2a836;
 export class Dragon {
   constructor(type, stage, { detail = 1, shadow = true } = {}) {
     this.type = type; this.stage = stage; const g = this.shape = geometry(type, stage, detail), p = g.p; g.used++; this.plan = p; const L = p.L;
@@ -414,7 +416,7 @@ export class Dragon {
     const lm = new THREE.MeshStandardMaterial({ color: col(L.base).lerp(col(L.dark), .55), roughness: .6 }); this.mats.push(em, lm); this.lids = [];
     for (const m of [1, -1]) { const e = new THREE.Group(); e.position.set(m * .181 * hs, .108 * hs, .385 * hs); e.scale.setScalar(er); e.rotation.y = m * 1.12; const ball = new THREE.Mesh(eyeGeo, em), lid = new THREE.Mesh(lidGeo, lm); ball.rotation.y = -m * .12; e.add(ball, lid); this.lids.push([lid, m]); this.b.head.add(e); }
     this.mouth = new THREE.Object3D(); this.mouth.position.set(0, -.1 * hs, (g.hd.end + .12) * hs); this.b.head.add(this.mouth);
-    if (TYPE[type].look.halo) this.addHalo(hs, TYPE[type].look.halo); if (type === 'divine') { this.addHalo(hs); if (!STORE) this.addRailgun(hs, g.hd.end); }
+    if (TYPE[type].look.halo) this.addHalo(hs, TYPE[type].look.halo); if (type === 'divine') this.addHalo(hs); if (!STORE && TYPE[type].tier === 'god') this.addRailgun(hs, g.hd.end); if (!STORE && type === 'robogod') this.addRobot(hs, g.hd.end);
     this.height = (p.J.head[1] + .4 * hs) * p.scale; this.radius = 1.55 * p.scale * (type === 'divine' ? 1.05 : 1); this.reach = p.J.head[2] * p.scale;
     this.phase = Math.random() * 9; this.gait = 0; this.speed = 0; this.turn = 0; this.sprd = 0; this.jawT = 0; this.jaw = 0; this.act = null; this.dead = 0; this.guard = 0; this.flash = 0; this.charge = 0; this.lookY = 0; this.lookP = 0; this.battle = 0; this.air = 0; this.wing = 0; this.effort = 0; this.blink = 2;
   }
@@ -440,6 +442,25 @@ export class Dragon {
     g.position.set(0, .62 * hs, -.42 * hs); g.rotation.x = -.42; this.mats.push(gold); this.b.head.add(g);
   }
   /** The orbital railgun: twin rails and golden coils, held between the jaws. It slides forward to fire. */
+  addRobot(hs, end) {
+    const { J, W } = this.plan, b = this.b, std = (color, o) => { const m = new THREE.MeshStandardMaterial({ color, ...o }); this.mats.push(m); return m; }, steel = std(0xb8c4ce, { metalness: .85, roughness: .24 }), dark = std(0x20272e, { metalness: .75, roughness: .4 }), lit = std(0x083038, { emissive: 0x18c8f0, emissiveIntensity: .75, roughness: .2 }), red = std(0x380604, { emissive: 0xff2a14, emissiveIntensity: 1.8, roughness: .2 });
+    const put = (to, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; b[to].add(o); return o; }, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Z = V3(0, 0, 1), v = q => V3(...q);
+    // steel collars around the neck and tail, fitted to the body: measure the skin in a thin slice at each joint
+    const pos = this.shape.skin.attributes.position, p = V3(), q = V3(), chain = ['n1', 'n2', 'n3', 'head'], tail = ['t1', 't2', 't3', 't4', 't5', 't6'];
+    const collar = (at, dir, bone, w) => { const near = []; for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i).sub(at); const a = p.dot(dir); if (Math.abs(a) < .07 && p.lengthSq() < 1.4) { q.copy(p).addScaledVector(dir, -a); near.push(q.clone()); } } if (near.length < 8) return;
+      const c = V3(); for (const n of near) c.add(n); c.divideScalar(near.length); const r = near.map(n => n.distanceTo(c)).sort((x, y) => x - y)[near.length * .8 | 0], o = at.clone().add(c).sub(v(J[bone])), ring = new THREE.Group(); for (const [R, t, m] of [[r * 1.06, r * .13, steel], [r * 1.17, r * .045, lit]]) { const k = new THREE.Mesh(new THREE.TorusGeometry(R, t, 10, 36), m); k.scale.z = w; k.castShadow = true; ring.add(k); } ring.position.copy(o); ring.quaternion.setFromUnitVectors(Z, dir); b[bone].add(ring); };
+    for (const L of [chain, tail]) for (let i = 0; i < L.length - 1; i++) { const s = v(J[L[i]]), e = v(J[L[i + 1]]), d = e.clone().sub(s).normalize(); for (const f of L === tail ? [.5] : [.3, .8]) collar(s.clone().lerp(e, f), d, L[i], 1.7); }
+    // the reactor in the chest, joints with glowing hubs, and shoulder armour
+    const disc = (r, h) => new THREE.CylinderGeometry(r, r, h, 28), front = put('chest', disc(.3 * W, .16).rotateX(Math.PI / 2), dark, 0, -.26, .98 + .12 * W); put('chest', new THREE.TorusGeometry(.3 * W, .055, 12, 36), steel, 0, front.position.y, front.position.z + .08); put('chest', new THREE.SphereGeometry(.2 * W, 24, 16), lit, 0, front.position.y, front.position.z + .05);
+    for (const [S, m] of [['L', 1], ['R', -1]]) {
+      for (const [n, r] of [['fu', .25], ['fl', .16], ['hu', .3], ['hl', .2], ['ha', .13]]) { const x = m * (n[1] === 'u' ? .17 * W : .1); put(n + S, disc(r, .14).rotateZ(Math.PI / 2), steel, x, 0, 0); put(n + S, disc(r * .62, .17).rotateZ(Math.PI / 2), dark, x + m * .01, 0, 0); put(n + S, disc(r * .34, .2).rotateZ(Math.PI / 2), lit, x + m * .015, 0, 0); }
+      for (const [n, r] of [['wa', .2], ['wb', .15], ['wc', .13]]) { put(n + S, new THREE.SphereGeometry(r, 20, 14), steel); put(n + S, new THREE.TorusGeometry(r * 1.02, r * .16, 8, 24), lit); }
+      const horn = put('head', new THREE.CylinderGeometry(.012 * hs, .02 * hs, .55 * hs, 8), steel, m * .2 * hs, .42 * hs, -.12 * hs); horn.rotation.set(-.35, 0, -m * .3); put('head', new THREE.SphereGeometry(.045 * hs, 14, 10), red, m * .28 * hs, .68 * hs, -.215 * hs);
+      put('head', disc(.13 * hs, .07 * hs).rotateZ(Math.PI / 2), steel, m * .26 * hs, .02 * hs, .08 * hs); put('head', disc(.07 * hs, .09 * hs).rotateZ(Math.PI / 2), lit, m * .265 * hs, .02 * hs, .08 * hs);
+    }
+    // a red visor over each eye, joined by a bridge across the nose
+    this.eyeMat.emissiveIntensity = .8; for (const m of [1, -1]) { const f = new THREE.Group(); f.position.set(m * .2 * hs, .115 * hs, .4 * hs); f.rotation.y = m * .3; const bar = new THREE.CapsuleGeometry(.05 * hs, .24 * hs, 6, 16).rotateX(Math.PI / 2), rim = new THREE.CapsuleGeometry(.066 * hs, .27 * hs, 6, 16).rotateX(Math.PI / 2); const a = new THREE.Mesh(rim, dark), c = new THREE.Mesh(bar, red); a.scale.x = .55; c.position.x = m * .03 * hs; c.scale.x = .55; a.castShadow = true; f.add(a, c); b.head.add(f); }
+  }
   addRailgun(hs, end) {
     const g = this.gun = new THREE.Group(), slide = this.gunSlide = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x38424c, metalness: .95, roughness: .3 }), gold = new THREE.MeshStandardMaterial({ color: 0xffb938, metalness: 1, roughness: .22 }), core = this.gunCore = new THREE.MeshStandardMaterial({ color: 0x0a3040, emissive: 0x48d8ff, emissiveIntensity: 1.2, roughness: .3 });
     const L = end * .95 * hs, put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; slide.add(m); return m; }, r = .05 * hs;
@@ -449,8 +470,22 @@ export class Dragon {
     g.position.set(0, -.085 * hs, .1 * hs); g.add(slide); this.b.head.add(g); this.mats.push(steel, gold, core); this.gunOut = 0; this.gunHeat = 0; this.gunRest = .34 * hs; this.gunReach = .5 * hs; this.mouth.position.set(0, 0, L + r * 4); slide.add(this.mouth);
   }
   /** A six-barrel minigun on a saddle between the wings, set to one side so it fires past the neck. */
+  addBoosters() {
+    const { H, W } = this.plan, k = .5 + .5 * Math.min(1.4, W), G = this.jets = new THREE.Group(), mat = (color, o) => { const m = new THREE.MeshStandardMaterial({ color, ...o }); this.mats.push(m); return m; }, shell = mat(0xe9edf0, { metalness: .4, roughness: .25 }), red = mat(0xd02818, { metalness: .3, roughness: .35 }), dark = mat(0x1c2026, { metalness: .8, roughness: .45 }); this.flames = [];
+    const glow = (c, o) => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false }); this.mats.push(m); return m; }, outer = glow(0x2a78ff, .55), inner = glow(0xc8f0ff, .85);
+    for (const s of [1, -1]) {
+      const R = new THREE.Group(), put = (geo, m, x = 0, y = 0, z = 0, to = R) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = m !== outer && m !== inner; to.add(o); return o; }, tube = (a, b, l) => new THREE.CylinderGeometry(a, b, l, 24).rotateX(Math.PI / 2);
+      put(tube(.2, .2, 1.15), shell); put(new THREE.ConeGeometry(.2, .5, 24).rotateX(Math.PI / 2), red, 0, 0, .82); for (const z of [-.3, .35]) put(tube(.215, .215, .1), red, 0, 0, z); put(tube(.13, .24, .28), dark, 0, 0, -.7); put(new THREE.BoxGeometry(.5, .09, .3), dark, -s * .34, 0, .05);
+      for (const a of [0, 2.1, 4.2]) { const f = put(new THREE.BoxGeometry(.035, .34, .36), red, Math.sin(a) * -.3 * s, Math.cos(a) * .3, -.42); f.rotation.z = Math.sin(a) ? Math.atan2(.3 * s * Math.sin(a), .3 * Math.cos(a)) : 0; }
+      const F = new THREE.Group(); F.position.z = -.82; R.add(F); for (const [m, r, l] of [[outer, .22, 2.6], [inner, .12, 1.5]]) put(new THREE.ConeGeometry(r, l, 18, 1, true).rotateX(-Math.PI / 2), m, 0, 0, -l / 2, F); this.flames.push(F);
+      R.position.set(s * (.62 * W + .3 * k), .12 * W, 0); R.scale.setScalar(k); G.add(R);
+    }
+    G.position.set(0, H - this.plan.J.chest[1], -.75); G.visible = false; this.b.chest.add(G);
+  }
+  /** `out` 0 to 1 folds the boosters out; `burn` 0 to 1 is the flame. */
+  boost(out, burn) { if (!this.jets) return; this.jets.visible = out > .02; if (!this.jets.visible) return; for (const r of this.jets.children) r.scale.setScalar((.5 + .5 * Math.min(1.4, this.plan.W)) * out); for (const f of this.flames) { f.visible = burn > .02; f.scale.set(.8 + .2 * burn, .8 + .2 * burn, Math.max(.01, burn * (.85 + .15 * Math.sin(this.phase * 40)))); } }
   addMinigun() {
-    const { H, W } = this.plan, k = .55 + .45 * Math.min(1, W), G = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x59626b, metalness: .95, roughness: .32 }), dark = new THREE.MeshStandardMaterial({ color: 0x1d2226, metalness: .8, roughness: .5 }), brass = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: .28 }), leather = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: .85 });
+    const { H, W } = this.plan, k = .55 + .45 * Math.min(1, W), G = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: PLATE(0x59626b), metalness: .95, roughness: .32 }), dark = new THREE.MeshStandardMaterial({ color: 0x1d2226, metalness: .8, roughness: .5 }), brass = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: .28 }), leather = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: .85 });
     const hot = this.barrelMat = new THREE.MeshStandardMaterial({ color: 0x4a5259, metalness: .95, roughness: .3, emissive: 0xff4010, emissiveIntensity: 0 }); this.mats.push(steel, dark, brass, leather, hot);
     const put = (to, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; to.add(m); return m; }, cyl = (r, l, n = 18, r2 = r) => new THREE.CylinderGeometry(r, r2, l, n).rotateX(Math.PI / 2);
     const top = .60 * W, chest = this.plan.J.chest; G.position.set(0, H - chest[1], -.42);      // chest-bone space; the saddle sits behind the wing roots
@@ -472,7 +507,7 @@ export class Dragon {
   /** A plasma sniper rifle clamped near the end of the tail, on a pivot so it can point anywhere while the tail moves. */
   addSniper() {
     const k = .8 + .2 * this.plan.W, G = this.rifle = new THREE.Group(), R = new THREE.Group(), mat = (color, metalness, roughness, extra) => { const m = new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra }); this.mats.push(m); return m; };
-    const steel = mat(0x56606a, .95, .3), dark = mat(0x1a1f23, .7, .5), glow = this.rifleMat = mat(0x06281a, .2, .3, { emissive: 0x30ff9a, emissiveIntensity: .9 });
+    const steel = mat(PLATE(0x56606a), .95, .3), dark = mat(0x1a1f23, .7, .5), glow = this.rifleMat = mat(0x06281a, .2, .3, { emissive: 0x30ff9a, emissiveIntensity: .9 });
     const put = (geo, m, x = 0, y = 0, z = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = true; R.add(q); return q; }, cyl = (r, l, n = 18, r2 = r) => new THREE.CylinderGeometry(r, r2, l, n).rotateX(Math.PI / 2), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
     put(box(.15, .2, .8), dark, 0, 0, 0); put(box(.1, .15, .5), dark, 0, -.05, -.6); put(box(.12, .3, .1), dark, 0, -.07, -.87); put(box(.09, .28, .16), dark, 0, -.2, -.12).rotation.x = .3; put(box(.1, .22, .2), glow, 0, -.17, .18);
     put(cyl(.045, 1.7), steel, 0, .02, 1.2); put(cyl(.075, .5), dark, 0, .02, .62); for (let i = 0; i < 5; i++) put(new THREE.TorusGeometry(.068, .014, 8, 20), glow, 0, .02, .98 + i * .2); put(cyl(.085, .24, 8), dark, 0, .02, 2.1); put(cyl(.05, .02), glow, 0, .02, 2.225);
@@ -487,7 +522,7 @@ export class Dragon {
   /** A twin-barrelled heavy machine gun strapped to the top of the head, on a swivel. */
   addSlayer() {
     const hs = this.plan.hs, G = this.slayer = new THREE.Group(), mat = (color, metalness, roughness, extra) => { const m = new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra }); this.mats.push(m); return m; };
-    const steel = mat(0x6a737a, .95, .3), dark = mat(0x1c2023, .75, .45), brass = mat(0xc89038, 1, .3), hot = this.slayerHot = mat(0x201008, .6, .4, { emissive: 0xff5a18, emissiveIntensity: 0 });
+    const steel = mat(PLATE(0x6a737a), .95, .3), dark = mat(0x1c2023, .75, .45), brass = mat(0xc89038, 1, .3), hot = this.slayerHot = mat(0x201008, .6, .4, { emissive: 0xff5a18, emissiveIntensity: 0 });
     const put = (geo, m, x = 0, y = 0, z = 0, to = G) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = true; to.add(q); return q; }, cyl = (r, l, n = 16) => new THREE.CylinderGeometry(r, r, l, n).rotateX(Math.PI / 2), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
     put(box(.3, .2, .62), dark, 0, .16, -.05); put(box(.2, .05, .4), steel, 0, .28, -.05); put(box(.05, .1, .04), dark, 0, .34, .1); put(box(.16, .2, .3), brass, -.24, .12, -.02); for (let i = 0; i < 5; i++) put(cyl(.022, .16, 8), brass, -.16 + i * .012, .27, -.14 + i * .055).rotation.y = Math.PI / 2;
     for (const x of [-.085, .085]) { put(cyl(.034, .95), steel, x, .17, .68); put(cyl(.056, .46), dark, x, .17, .5); for (let i = 0; i < 4; i++) put(new THREE.TorusGeometry(.057, .009, 6, 16), steel, x, .17, .34 + i * .11); put(cyl(.052, .13, 8), hot, x, .17, 1.18); }
@@ -500,7 +535,7 @@ export class Dragon {
   /** An AK-47 strapped to the outside of the left forearm: wooden furniture, gas tube, curved magazine, and a glowing barrel. */
   addAK() {
     const J = this.plan.J, k = .92 + .08 * this.plan.W, G = this.ak = new THREE.Group(), R = new THREE.Group(), mat = (color, metalness, roughness, extra) => { const m = new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra }); this.mats.push(m); return m; };
-    const steel = mat(0x2a2d31, .85, .38), wood = mat(0x9a4c1c, .05, .45), dark = mat(0x15171a, .6, .5), hot = this.akMat = mat(0x402004, .2, .3, { emissive: 0xffa820, emissiveIntensity: .8 });
+    const steel = mat(PLATE(0x2a2d31), .85, .38), wood = mat(0x9a4c1c, .05, .45), dark = mat(0x15171a, .6, .5), hot = this.akMat = mat(0x402004, .2, .3, { emissive: 0xffa820, emissiveIntensity: .8 });
     const put = (geo, m, x = 0, y = 0, z = 0, rx = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.x = rx; q.castShadow = true; R.add(q); return q; }, cyl = (r, l, n = 16) => new THREE.CylinderGeometry(r, r, l, n).rotateX(Math.PI / 2), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
     // side profiles, drawn as (forward, up) and given thickness
     const side = (pts, t) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(s, { depth: t - .02, bevelSize: .012, bevelThickness: .01, bevelSegments: 2 }).translate(0, 0, -(t - .02) / 2).rotateY(-Math.PI / 2); };
@@ -519,7 +554,7 @@ export class Dragon {
   /** A laser pistol strapped to the outside of the right forearm. The arm lifts to fire it. */
   addPistol() {
     const J = this.plan.J, k = 1.15 + .1 * this.plan.W, G = this.pistol = new THREE.Group(), R = new THREE.Group(), mat = (color, metalness, roughness, extra) => { const m = new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra }); this.mats.push(m); return m; };
-    const white = mat(0xe4e8ec, .35, .28), dark = mat(0x1b1f25, .7, .4), red = this.pistolMat = mat(0x300406, .2, .3, { emissive: 0xff2030, emissiveIntensity: 1.3 });
+    const white = mat(PLATE(0xe4e8ec), .35, .28), dark = mat(0x1b1f25, .7, .4), red = this.pistolMat = mat(0x300406, .2, .3, { emissive: 0xff2030, emissiveIntensity: 1.3 });
     const put = (geo, m, x = 0, y = 0, z = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = true; R.add(q); return q; }, cyl = (r, l, r2 = r, n = 20) => new THREE.CylinderGeometry(r, r2, l, n).rotateX(Math.PI / 2), box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
     put(new THREE.CapsuleGeometry(.1, .36, 8, 20).rotateX(Math.PI / 2), white, 0, .06, .02); put(box(.07, .05, .4), dark, 0, .16, 0); put(box(.05, .06, .05), red, 0, .2, .14); put(box(.1, .3, .15), dark, 0, -.12, -.12).rotation.x = .28; put(new THREE.TorusGeometry(.065, .014, 8, 18).rotateY(Math.PI / 2), dark, 0, -.06, .05);
     put(cyl(.045, .42), dark, 0, .06, .42); for (let i = 0; i < 3; i++) put(new THREE.TorusGeometry(.075 - i * .01, .018, 10, 22), red, 0, .06, .32 + i * .1); put(cyl(.04, .1, .075), white, 0, .06, .66); put(new THREE.SphereGeometry(.036, 14, 10), red, 0, .06, .71); put(box(.215, .04, .22), red, 0, .06, -.02);

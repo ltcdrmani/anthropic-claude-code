@@ -85,6 +85,10 @@ export const TYPES = [
     { base: 0xfff0d6, dark: 0xd09a38, belly: 0xffe2a0, glow: 0xffd870, glowAmt: .75, mem: 0xf0dca8, tip: 0xffc850, horn: 0xffb020, eye: 0x70e0ff, pattern: 4, horns: 'divine', crest: 'gold', tail: 'spade', build: 'god', metal: .22, rough: .3, rim: 0xfff0b0, hornMetal: 1 },
     'Divine Fireball', { name: 'Plasma Beam', kind: 'plasma', fx: 'none', desc: STORE ? 'A stream of plasma from the mouth.' : 'A stream of plasma from the mouth. Infinite damage. Its jaws also hold the Orbital Railgun, which swallows everything except you.' }),
 ];
+/** The owner's second god egg: a dragon built of steel. Free, fully grown and infinite, like Divine. */
+if (!STORE) TYPES.push(T('robogod', 'Robot God', 'god', 'Robot', 0, 'A god built from steel, with a reactor for a heart. Hatches fully grown, with infinite health and infinite damage.',
+  { base: 0x9aa8b4, dark: 0x2c343c, belly: 0x4c5864, glow: 0x18e0ff, glowAmt: 1.5, mem: 0x24506c, tip: 0x30f0ff, horn: 0xd4dde4, eye: 0xff3020, pattern: 3, horns: 'spear', crest: 'plate', tail: 'blade', build: 'god', metal: .8, rough: .24, rim: 0x80e8ff, hornMetal: 1 },
+  'Laser Breath', { name: 'Missile Storm', kind: 'volley', fx: 'none', desc: 'A swarm of homing missiles. Infinite damage. Its jaws also hold the Orbital Railgun, which swallows everything except you.' }));
 export const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
 for (const f of FORMS) TYPE[f.id] = f;   // morph only
 /** The rival god. He is not in TYPES, so he has no egg and never appears as an ordinary wild dragon. */
@@ -171,7 +175,7 @@ export const TIER_MULT = { elemental: 1, legendary: 1.4, form: 1.4, dark: STORE 
 if (STORE) { TYPE.darkgod.might = { hp: 1.9, power: .7 }; TYPE.stormgod.might = { hp: 2, power: .7 }; TYPE.wargod.might = { hp: 2.4, power: .75 }; TYPE.voidgod.might = { hp: 2.1, power: .72 }; TYPE.venomgod.might = { hp: 2.2, power: .7 }; }
 
 /** `god` marks a Divine dragon that has morphed: it keeps its infinite health and damage in any shape. */
-export const isGod = d => !STORE && (d.type === 'divine' || !!d.god);
+export const isGod = d => !STORE && (TYPE[d.type]?.tier === 'god' || !!d.god);
 /** Dragon `d` wearing another type's body. Level, name and wins still read from `d`, and it is never saved. */
 export const formOf = (d, type) => type === d.type ? d : Object.create(d, { type: { value: type }, god: { value: isGod(d) }, kin: { value: d.type } });
 /** The rival gods: their colours for shockwaves and shields. */
@@ -209,7 +213,7 @@ export function movesOf(type) {
     { key: 'breath', name: t.breath, mult: 1.55, cd: 2.6, range: 17 },
     { key: 'guard', name: 'Guard', mult: god ? 1 : 0, cd: 3, range: 30 },
     { key: 'special', name: t.special.name, mult: 2.9 * (t.special.pow || 1), cd: 7, range: 22 },
-    ...(!STORE && god ? [{ key: 'rail', name: 'Orbital Railgun', mult: 9, cd: 24, range: 400 }] : []),
+    ...(!STORE && god ? [{ key: 'rail', name: 'Orbital Railgun', mult: 9, cd: 10, range: 400 }] : []),
   ];
 }
 
