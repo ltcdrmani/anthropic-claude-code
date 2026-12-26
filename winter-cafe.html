@@ -190,6 +190,13 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 .news figcaption{font-size:14px;line-height:1.2;padding-top:6px}.news figcaption b{display:block;font-size:17px}
 .also{display:block;margin-top:8px;font-size:14.5px;font-style:normal}
 .opening{margin:10px 0;padding:10px 12px;border:3px double #8a4b1f;background:#f7d58a;text-align:center;font-size:15px;line-height:1.3}.opening b{display:block;font-size:19px}.news .opening .go{margin:8px 0 0;width:100%;background:#0f6b70;box-shadow:inset 0 -5px 0 #0a474b;font-size:17px}
+#air .snow.b{opacity:.32}
+.board{position:absolute;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px;border-radius:14px;background:linear-gradient(#a9713c,#7f4b23);border:6px solid #54301a;box-shadow:0 -9px 0 -1px #fbfdff,0 12px 16px #0006;color:#fff3d6;font-weight:700;text-align:center;pointer-events:none}
+.board::after{content:"";position:absolute;top:100%;left:50%;width:16px;height:40px;margin-left:-8px;background:#54301a}
+.board small{font-size:23px;line-height:1.1}.board b{font-size:58px;line-height:1;font-variant-numeric:tabular-nums}.board.late b{color:#ffd34e;animation:need2 .5s ease-in-out infinite alternate}@keyframes need2{to{transform:scale(1.12)}}
+.board .row{display:flex;align-items:center;justify-content:center;gap:4px}.board i{position:relative;display:block;height:78px}.board .who{width:64px}.board .dish{width:88px}.board i svg,.board i img{width:100%;height:100%}.board em{position:absolute;right:-4px;bottom:-4px;width:34px;height:34px;padding:3px;border-radius:50%;background:#fff6e3}
+.opening.snowy{background:#dcebfa;border-color:#4f7fae}.news .opening.snowy .go{background:#2f6ea5;box-shadow:inset 0 -5px 0 #1f4d77}.go.snowgo{background:#2f6ea5;color:#fff;box-shadow:inset 0 -5px 0 #1f4d77;margin-bottom:10px}
+.tally .haul{display:flex;align-items:center;justify-content:center;gap:12px;font-size:64px;font-weight:800;line-height:1}.tally .haul svg{width:56px;height:56px}.tally .best{color:#ffd34e;font-weight:700}.tally p{margin:8px 0 12px}
 .acts{position:sticky;bottom:-24px;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 0;margin-top:6px;background:#eadcb4;box-shadow:0 -10px 12px -6px #eadcb4}.acts .go{margin:0;width:100%;padding-left:6px;padding-right:6px;font-size:17px;line-height:1.2}
 .review{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:10px 12px;border:1px dashed #7b6643;background:#fff7}
 .score{flex:none;width:92px;text-align:center}.score b{display:block;font-size:34px;line-height:1}.review small{font-size:13px;white-space:nowrap}
@@ -511,6 +518,9 @@ const difficulty = day => ({              // the family-friendly ramp
   menu:        CAFE.menu(day),
   vips:        day >= 4 ? 2 : 1,
 });
+
+/* ---- The Snow Stand: a bonus round outside after every 5th day. One guest at a time, no hearts, most coins wins. ---- */
+const STAND = { every:5, seconds:day=>day<10?60:120, patience:26, perItem:8, twoItems:.25, pay:1 };   // pay: guests pay full price out here
 
 /* ---- Special weather. A fixed rotation, about 2 days in 5; Day 1 is always normal. ---- */
 const WEATHER = {
@@ -960,7 +970,7 @@ function drawing(key,w,h){
     case 'store': return svg(100,100,STORE_ART[id]);
     case 'bin': return binArt(id,w,h);
     case 'station': { const a=id==='range'?rangeArt(w,h):drinksArt(w,h); return CAFE.id==='desi'?DESI_PAINT.reduce((x,[p,q])=>x.replaceAll(p,q),a):a; }
-    case 'bg': return id==='dining'?diningArt(w,h):counterArt(w,h);
+    case 'bg': return id==='outside'?outsideArt(w,h):id==='dining'?diningArt(w,h):counterArt(w,h);
     case 'plate': return svg(200,150,`<ellipse cx="112" cy="124" rx="100" ry="28" fill="url(#gShade)"/><ellipse class="ring" cx="100" cy="110" rx="97" ry="33" fill="#ffd34e"/><ellipse cx="100" cy="117" rx="84" ry="26" fill="#9c8d74"/><ellipse cx="100" cy="110" rx="88" ry="27" fill="url(#gPlate)" stroke="#fff" stroke-width="2"/><ellipse cx="100" cy="109" rx="64" ry="17" fill="#cfc3ad"/><ellipse cx="101" cy="111" rx="61" ry="14.5" fill="url(#gPlate)"/><path d="M22 110h9M169 110h9M42 125l7 -5M158 125l-7 -5M42 95l7 5M158 95l-7 5" stroke="#b5342f" stroke-width="4" stroke-linecap="round"/>`);
     case 'sink': return sinkArt(+id);
     case 'trash': return svg(110,130,`<ellipse cx="55" cy="120" rx="44" ry="9" fill="#0004"/><path d="M14 38H96L87 114Q86 122 76 122H34Q24 122 23 114Z" fill="url(#gIron)"/><path d="M14 38H96L87 114Q86 122 76 122H34Q24 122 23 114Z" fill="url(#gCyl)"/><path d="M36 54l4 54M55 54v54M74 54l-4 54" stroke="#8d97a5" stroke-width="5" stroke-linecap="round"/><rect x="7" y="25" width="96" height="16" rx="8" fill="#717c8b"/><rect x="42" y="13" width="26" height="14" rx="6" fill="none" stroke="#717c8b" stroke-width="6"/>`);
@@ -1027,11 +1037,25 @@ function desiDining(w,h){ const y0=lay.hud, n=Math.round(w/64), c=w/n; let s=`<r
   for(let i=0;i<n;i++) for(let j=0;j*c<h;j++) s+=`<path transform="translate(${(i+.5)*c} ${y0+(j+.5)*c})" d="M0 ${-c*.3}Q${c*.09} ${-c*.09} ${c*.3} 0Q${c*.09} ${c*.09} 0 ${c*.3}Q${-c*.09} ${c*.09} ${-c*.3} 0Q${-c*.09} ${-c*.09} 0 ${-c*.3}Z" fill="none" stroke="#ffdc9c" stroke-opacity=".22" stroke-width="3"/>`;
   const b=h-72; s+=`<rect y="${b}" width="${w}" height="72" fill="#7a1f35"/><rect y="${b}" width="${w}" height="7" fill="url(#gBrass)"/>`; for(let i=0;i<n;i++) s+=`<g transform="translate(${(i+.5)*c} ${b+34})"><path d="M0 -18Q15 -4 0 16Q-15 -4 0 -18Z" fill="#f2b233"/><path d="M0 -9Q7 -1 0 9Q-7 -1 0 -9Z" fill="#7a1f35"/><circle cx="${c/2}" cy="0" r="5" fill="#2f9a94"/></g>`;
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${s}<rect y="${y0}" width="${w}" height="70" fill="url(#gFade)"/></svg>`; }
-function desiWindow(w,h){ const dome=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#46507f"><path d="M-34 0V-34Q-40 -62 0 -82Q40 -62 34 -34V0Z"/><path d="M0 -80V-98" stroke="#f2c14a" stroke-width="4"/><circle cx="0" cy="-99" r="4" fill="#f2c14a"/><path d="M-37 -40Q-22 -72 0 -82Q22 -72 37 -40Q0 -52 -37 -40Z" fill="#f3f6ff"/><path d="M-11 0V-18Q0 -32 11 -18V0Z" fill="#ffc861"/><path d="M-60 0V-46Q-52 -60 -44 -46V0ZM44 0V-46Q52 -60 60 -46V0Z"/><path d="M-61 -45Q-52 -62 -43 -45ZM43 -45Q52 -62 61 -45Z" fill="#f3f6ff"/></g>`;
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><circle cx="${w*.8}" cy="${h*.2}" r="17" fill="#fff4cf"/><path d="M0 ${h*.66}L${w*.22} ${h*.36}L${w*.42} ${h*.62}L${w*.66} ${h*.3}L${w} ${h*.68}V${h}H0Z" fill="#8f9cc8"/><path d="M${w*.22} ${h*.36}l${w*.09} ${h*.12}l${-w*.07} ${-h*.02}l${-w*.1} ${h*.03}ZM${w*.66} ${h*.3}l${w*.1} ${h*.12}l${-w*.08} ${-h*.02}l${-w*.11} ${h*.03}Z" fill="#fff"/>${dome(w*.42,h*.9,h*.0062)}<path d="M0 ${h*.86}Q${w*.3} ${h*.76} ${w*.6} ${h*.87}T${w} ${h*.82}V${h}H0Z" fill="#e6ecf7"/></svg>`; }
+const DOME=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#46507f"><path d="M-34 0V-34Q-40 -62 0 -82Q40 -62 34 -34V0Z"/><path d="M0 -80V-98" stroke="#f2c14a" stroke-width="4"/><circle cx="0" cy="-99" r="4" fill="#f2c14a"/><path d="M-37 -40Q-22 -72 0 -82Q22 -72 37 -40Q0 -52 -37 -40Z" fill="#f3f6ff"/><path d="M-11 0V-18Q0 -32 11 -18V0Z" fill="#ffc861"/><path d="M-60 0V-46Q-52 -60 -44 -46V0ZM44 0V-46Q52 -60 60 -46V0Z"/><path d="M-61 -45Q-52 -62 -43 -45ZM43 -45Q52 -62 61 -45Z" fill="#f3f6ff"/></g>`;
+function desiWindow(w,h){
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><circle cx="${w*.8}" cy="${h*.2}" r="17" fill="#fff4cf"/><path d="M0 ${h*.66}L${w*.22} ${h*.36}L${w*.42} ${h*.62}L${w*.66} ${h*.3}L${w} ${h*.68}V${h}H0Z" fill="#8f9cc8"/><path d="M${w*.22} ${h*.36}l${w*.09} ${h*.12}l${-w*.07} ${-h*.02}l${-w*.1} ${h*.03}ZM${w*.66} ${h*.3}l${w*.1} ${h*.12}l${-w*.08} ${-h*.02}l${-w*.11} ${h*.03}Z" fill="#fff"/>${DOME(w*.42,h*.9,h*.0062)}<path d="M0 ${h*.86}Q${w*.3} ${h*.76} ${w*.6} ${h*.87}T${w} ${h*.82}V${h}H0Z" fill="#e6ecf7"/></svg>`; }
 const LAMP=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><circle cx="0" cy="-176" r="78" fill="url(#gGlow)"/><path d="M-42 4Q-40 -14 -12 -18H12Q40 -14 42 4Z" fill="url(#gBrass)"/><path d="M-6 -18V-150H6V-18Z" fill="url(#gBrass)"/>${[-44,-84,-122].map(q=>`<ellipse cx="0" cy="${q}" rx="13" ry="8" fill="url(#gBrass)"/>`).join('')}<path d="M-46 -160H46Q34 -140 0 -140T-46 -160Z" fill="url(#gBrass)"/><ellipse cx="0" cy="-160" rx="46" ry="8" fill="#8a5a0e"/><path d="M-5 -160L0 -204L5 -160Z" fill="url(#gBrass)"/>${[-38,-19,19,38].map(q=>`<path class="flame" d="M${q} -186Q${q+10} -170 ${q} -162Q${q-10} -170 ${q} -186Z" fill="#ffb02e"/>`).join('')}${[-26,-9,9,26].map(q=>MARIGOLD(q,-6,8)).join('')}</g>`;
 const DIYA=(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cx="0" cy="8" rx="74" ry="14" fill="#7a3a22"/><rect x="-7" y="8" width="14" height="40" fill="#4d2114"/><circle cx="0" cy="-22" r="46" fill="url(#gGlow)"/><path d="M-26 -10H26Q18 9 0 9T-26 -10Z" fill="#b8552a"/><ellipse cx="0" cy="-10" rx="26" ry="6" fill="#6b2a10"/><path class="flame" d="M0 -40Q12 -22 0 -12Q-12 -22 0 -40Z" fill="#ffb02e"/>${[-46,-36,36,46].map((q,i)=>MARIGOLD(q,4,8,i%3?'#f59a1b':'#f2c42c')).join('')}</g>`;
 const KOLAM=(x,y,rx,ry)=>`<g transform="translate(${x} ${y}) scale(${rx/100} ${ry/100})" fill="none" stroke="#fff3dc" stroke-opacity=".34" stroke-width="3">${[0,45,90,135,180,225,270,315].map(a=>`<path transform="rotate(${a})" d="M0 -20Q26 -52 0 -92Q-26 -52 0 -20Z"/><path transform="rotate(${a+22.5})" d="M0 -40Q14 -58 0 -76Q-14 -58 0 -40Z"/>`).join('')}<circle r="18"/><circle r="97"/></g>`;
+/* ---- the Snow Stand: open air, falling snow, lamp posts and a striped awning ---- */
+function outsideArt(w,h){ const desi=CAFE.id==='desi', y0=lay.hud, H=h-y0, Y=f=>y0+H*f, k=H/330;
+  const pine=(x,y,q)=>`<g transform="translate(${x} ${y}) scale(${q})"><rect x="-7" y="-6" width="14" height="22" fill="#5b3a24"/><path d="M0 -150L36 -92H20L52 -44H28L62 6H-62L-28 -44H-52L-20 -92H-36Z" fill="#2b5a4c"/><path d="M0 -150L20 -118Q6 -106 -20 -118ZM-36 -92Q-10 -76 36 -92L27 -106H-27ZM-52 -44Q0 -22 52 -44L40 -62H-40ZM-62 6Q0 28 62 6L48 -14H-48Z" fill="#f4f8ff"/></g>`;
+  const lamp=x=>`<g transform="translate(${x} ${h}) scale(${k*1.050})"><circle cx="0" cy="-196" r="95" fill="url(#gGlow)"/><path d="M-5 0V-168H5V0Z" fill="#2a2f3d"/><path d="M-17 -172H17L22 -214H-22Z" fill="#ffd98a" stroke="#2a2f3d" stroke-width="5"/><path d="M-28 -214H28L0 -236Z" fill="#2a2f3d"/><path d="M-30 -213Q-20 -232 0 -241Q20 -232 30 -213Q14 -222 0 -218T-30 -213Z" fill="#fff"/></g>`;
+  const n=Math.max(3,Math.round(w/230)), far=Array.from({length:n},(_,i)=>{ const x=(i+.5)*w/n; return desi&&i%2===0?DOME(x,Y(.74),k*1.050):pine(x+(i%2?14:-10),Y(.76),k*(.72+i%3*.13)); }).join('');
+  const aw=Math.round(w/70), a=w/aw, c=desi?['#d9682a','#fbe3b0']:['#b5342f','#fff1dc'];
+  const awning=Array.from({length:aw},(_,i)=>`<path d="M${i*a} ${y0}h${a}v${34}q${-a/2} ${26} ${-a} 0Z" fill="${c[i%2]}"/>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><linearGradient id="gDusk" x2="0" y2="1"><stop stop-color="#2b3a6b"/><stop offset=".55" stop-color="#7f86b8"/><stop offset="1" stop-color="#f0bfa6"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#gDusk)"/><circle cx="${w*.78}" cy="${Y(.3)}" r="${70*k}" fill="#fff4cf" fill-opacity=".18"/><circle cx="${w*.78}" cy="${Y(.3)}" r="${34*k}" fill="#fff4cf"/>
+   <path d="M0 ${Y(.62)}L${w*.16} ${Y(.34)}L${w*.33} ${Y(.6)}L${w*.55} ${Y(.3)}L${w*.76} ${Y(.6)}L${w*.9} ${Y(.42)}L${w} ${Y(.56)}V${h}H0Z" fill="#98a5cf"/><path d="M${w*.16} ${Y(.34)}l${w*.05} ${H*.09}l${-w*.045} ${-H*.02}l${-w*.05} ${H*.03}ZM${w*.55} ${Y(.3)}l${w*.06} ${H*.09}l${-w*.055} ${-H*.02}l${-w*.06} ${H*.03}Z" fill="#fff"/>
+   <path d="M0 ${Y(.68)}Q${w*.25} ${Y(.56)} ${w*.5} ${Y(.68)}T${w} ${Y(.63)}V${h}H0Z" fill="#cdd9ef"/>${far}<path d="M0 ${Y(.8)}Q${w*.3} ${Y(.7)} ${w*.62} ${Y(.79)}T${w} ${Y(.75)}V${h}H0Z" fill="#eef4ff"/><path d="M${w*.44} ${Y(.76)}Q${w*.5} ${Y(.86)} ${w*.36} ${h}H${w*.64}Q${w*.58} ${Y(.86)} ${w*.5} ${Y(.76)}Z" fill="#d3deF1"/>
+   ${lamp(w*.045)}${lamp(w*.955)}<rect y="${y0}" width="${w}" height="${H}" fill="#ffb066" opacity=".07"/>${awning}<rect y="${y0}" width="${w}" height="30" fill="url(#gFade)"/></svg>`; }
+/* snow lying on the counter's edges and on top of the machines */
+const DRIFT=(x,y,w,q,seed=1)=>{ const n=Math.max(2,Math.round(w/(q*3.4))), c=w/n; let d=`M${x} ${y+q*.5}`; for(let i=0;i<n;i++) d+=`q${c/2} ${-q*(1.500+((i*7+seed*3)%5)*.22)} ${c} 0`; for(let i=n;i>0;i--) d+=`q${-c/2} ${q*(.5+((i*5+seed)%4)*.3)} ${-c} 0`; return `<path d="${d}Z" fill="#c3d2ea" transform="translate(0 5)"/><path d="${d}Z" fill="#fbfdff"/>`; };
 function diningArt(w,h){
   if(CAFE.id==='desi') return desiDining(w,h);
   let s=''; for(let y=0;y<h;y+=46) s+=`<rect y="${y}" width="${w}" height="46" fill="url(#gLog)"/>`;
@@ -1081,7 +1105,7 @@ const Sound = {
     const bake=c.createBufferSource(), ol=c.createBiquadFilter(); bake.buffer=ob; bake.loop=true; ol.type='lowpass'; ol.frequency.value=3200; this.bakeG=c.createGain(); this.bakeG.gain.value=0; bake.connect(ol).connect(this.bakeG).connect(this.fx); bake.start();
     this.windG=c.createGain(); this.windG.gain.value=0; n.connect(f).connect(this.windG).connect(this.fx); n.start(); this.mix(); },
   mix(){ if(!this.ctx) return; const t=this.ctx.currentTime; this.fx.gain.setTargetAtTime(this.on&&this.fxOn?1:0,t,.02);
-    this.windG?.gain.setTargetAtTime(G.phase==='play'&&!G.paused&&weatherOn(G.day)==='blizzard'?.16:0,t,.8);
+    this.windG?.gain.setTargetAtTime(G.phase==='play'&&!G.paused&&(G.bonus||weatherOn(G.day)==='blizzard')?.16:0,t,.8);
     this.music.gain.setTargetAtTime(this.on&&this.musicOn?(G.paused?.35:1):0,t,.25); },
   cooking(){ if(!this.ctx) return; const live=G.phase==='play'&&!G.paused, on=k=>live&&spots(k).map(id=>G.st[id]).filter(Boolean), pick=k=>on(k)&&(on(k).find(s=>s.phase==='cook')||on(k).find(s=>s.phase!=='burnt')), g=pick('griddle'), p=pick('pot'), t=this.ctx.currentTime;
     const v=g&&g.phase!=='burnt'?(g.phase==='cook'?.2:.09):0; if(v!==this.fryV){ this.fryV=v; this.fryG.gain.setTargetAtTime(v,t,.12); }
@@ -1228,8 +1252,8 @@ function build(){
   stage.style.cssText=`width:${L.W}px;height:${L.H}px;transform:scale(${L.scale})`;
   // dining room
   const desi=CAFE.id==='desi', nW=L.land?Math.round(L.W/330):3, ww=L.W/nW*(L.land?.62:.74), wy=L.hud+34, wh=L.D-wy-(L.land?46:90);
-  let h=`<div class="layer" style="height:${L.D+10}px">${sprite('bg.dining',L.W,L.D+10)}</div>`;
-  for(let i=0;i<nW;i++){ const x=L.W/nW*(i+.5)-ww/2;
+  let h=`<div class="layer" style="height:${L.D+10}px">${sprite(G.bonus?'bg.outside':'bg.dining',L.W,L.D+10)}${G.bonus?'<div class="snow b"></div><div class="snow"></div>':''}</div>`;
+  if(!G.bonus) for(let i=0;i<nW;i++){ const x=L.W/nW*(i+.5)-ww/2;
     h+=`<div class="pane" style="left:${x}px;top:${wy}px;width:${ww}px;height:${wh}px;border:11px solid ${desi?'#a3642a':'#5b3017'};border-radius:${desi?`${ww*.5}px ${ww*.5}px 8px 8px / ${wh*.42}px ${wh*.42}px 8px 8px`:'8px'};box-shadow:0 0 30px #ffb54d66,0 9px 12px #0008,inset 0 9px 12px #0009,inset 9px 0 10px #0006">${windowArt(ww-22,wh-22)}<div class="snow b"></div><div class="snow"></div><div class="snow c"></div><div class="gust"></div><div style="position:absolute;left:50%;top:0;bottom:0;width:9px;margin-left:-4px;background:${desi?'#a3642a':'#5b3017'}"></div><div style="position:absolute;top:46%;left:0;right:0;height:9px;background:${desi?'#a3642a':'#5b3017'}"></div></div>
         <div style="left:${x-10}px;top:${wy+wh-9}px;width:${ww+20}px;height:17px;background:linear-gradient(#fff,#b9c4da);box-shadow:0 7px 8px #0007;border-radius:9px 9px 4px 4px"></div>`; }
   let li='',n=Math.round(L.W/62); const sag=i=>20*Math.abs(Math.sin(i/n*Math.PI*(L.land?4:3)));
@@ -1238,10 +1262,11 @@ function build(){
   let toran=''; if(desi){ const k=Math.round(L.W/26); for(let i=0;i<=k;i++){ const x=i*L.W/k, y=L.hud+8+22*Math.abs(Math.sin(i/k*Math.PI*(L.land?6:3))); toran+=MARIGOLD(x,y,12,i%4===3?'#f2c42c':'#f07f13'); } for(let i=0;i<=(L.land?6:3);i++){ const x=clamp(i*L.W/(L.land?6:3),14,L.W-14); for(let j=0;j<4;j++) toran+=MARIGOLD(x,L.hud+20+j*17,10-j,j%2?'#f2c42c':'#f07f13'); toran+=`<path d="M${x} ${L.hud+78}q-11 13 0 28q11 -15 0 -28Z" fill="#4c9a45"/>`; } }
   const tr=(x,k)=>`<g transform="translate(${x} ${L.D+4}) scale(${k})"><path d="M0 -190L40 -120H24L58 -62H34L74 0H-74L-34 -62H-58L-24 -120H-40Z" fill="#2f6b4a"/><path d="M-24 -118Q6 -98 30 -110M-38 -60Q4 -34 48 -46" stroke="#f3cf6a" stroke-width="6" fill="none"/>${[[-8,-140,'#e04b45'],[14,-90,'#f3b93b'],[-26,-78,'#7fc3f0'],[-40,-20,'#e04b45'],[8,-24,'#8fd694'],[42,-16,'#f3b93b']].map(([a,b,c])=>`<circle cx="${a}" cy="${b}" r="8" fill="${c}"/>`).join('')}<path d="M0 -214l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#ffd34e"/></g>`;
   const table=x=>`<g transform="translate(${x} ${L.D-30})"><ellipse cx="0" cy="8" rx="74" ry="14" fill="#8b4f28"/><rect x="-7" y="8" width="14" height="40" fill="#5b3017"/><circle cx="0" cy="-26" r="42" fill="url(#gGlow)"/><rect x="-6" y="-14" width="12" height="22" rx="3" fill="#fff3d6"/><path class="flame" d="M0 -34Q9 -20 0 -15Q-9 -20 0 -34Z" fill="#ffb02e"/></g>`;
-  h+=`<svg class="layer" viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}" aria-hidden="true">${desi?DIYA(L.W/3,L.D-30)+DIYA(L.W*2/3,L.D-30)+LAMP(L.W-46,L.D+4,L.land?.84:1.15)+LAMP(34,L.D+4,L.land?.7:.95)+li+toran:table(L.W/3)+table(L.W*2/3)+solid(tr(L.W-44,L.land?.84:1.25)+tr(30,L.land?.66:1))+li}</svg>`;
+  h+=`<svg class="layer" viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}" aria-hidden="true">${G.bonus?li:desi?DIYA(L.W/3,L.D-30)+DIYA(L.W*2/3,L.D-30)+LAMP(L.W-46,L.D+4,L.land?.84:1.15)+LAMP(34,L.D+4,L.land?.7:.95)+li+toran:table(L.W/3)+table(L.W*2/3)+solid(tr(L.W-44,L.land?.84:1.25)+tr(30,L.land?.66:1))+li}</svg>`;
   // guests go here, behind the counter's back edge
   h+=`<div class="layer" id="ctr" style="top:${L.D}px;height:${L.H-L.D}px">${sprite('bg.counter',L.W,L.H-L.D)}</div>`;
   h+=`<div style="${pos(L.range)};pointer-events:none">${sprite('station.range',L.range.w,L.range.h)}</div><div style="${pos(L.drinks)};pointer-events:none">${sprite('station.drinks',L.drinks.w,L.drinks.h)}</div>`;
+  if(G.bonus) h+=`<svg class="layer" viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}" aria-hidden="true">${DRIFT(-20,L.D+8,L.W+40,15,2)}${DRIFT(L.drinks.x+L.drinks.w*.05,L.drinks.y-14,L.drinks.w*.9,13,4)}${DRIFT(-20,L.F+2,L.W+40,8,3)}</svg>`;
   const rr=rangeRects(L.range.w,L.range.h).s;
   for(const id of allSpots()){ const [x,y,w,hh]=rr[id]; h+=`<button class="cook" id="s-${id}" data-act="cook" data-id="${id}" style="${pos({x:L.range.x+x,y:L.range.y+y,w,h:hh})}"></button>`; }
   tapList().forEach((id,i,all)=>h+=`<button class="tap" id="s-${id}" data-act="pour" data-id="${id}" style="${pos({x:L.drinks.x+i*L.drinks.w/all.length,y:L.drinks.y,w:L.drinks.w/all.length,h:L.drinks.h})}"></button>`);
@@ -1255,13 +1280,14 @@ function build(){
       <div id="prog"><div class="track"><div class="fill"></div></div><span id="progTxt"></span></div>
       <button class="hbtn" data-act="sound" aria-label="Sound on or off">${ICON.sound(Sound.on)}</button><button class="hbtn" data-act="pause" aria-label="Pause">${ICON.pause}</button></div>`;
   h+=`<div id="hint" style="left:${L.land?L.W*.2:20}px;width:${L.land?L.W*.6:L.W-40}px;bottom:${L.H-L.F-26}px"><span></span></div>`;
-  h+=`<div class="layer" id="air"></div><div class="layer" id="rush">${Array.from({length:18},(_,i)=>`<span class="spark" style="left:${(i*37+9)%97}%;top:${28+(i*53)%68}%;width:${26+i%3*12}px;height:${26+i%3*12}px;animation-delay:${-i*.17}s">${ICON.spark}</span>`).join('')}</div>`;
+  h+=`<div class="layer" id="air">${G.bonus?'<div class="snow b"></div>':''}</div><div class="layer" id="rush">${Array.from({length:18},(_,i)=>`<span class="spark" style="left:${(i*37+9)%97}%;top:${28+(i*53)%68}%;width:${26+i%3*12}px;height:${26+i%3*12}px;animation-delay:${-i*.17}s">${ICON.spark}</span>`).join('')}</div>`;
   h+=`<button id="note" data-act="note" style="${pos(L.note)}"></button><button id="dino" data-act="dino" hidden></button><button id="morning" data-act="closenote" style="left:${L.W/2-(L.land?280:300)}px;width:${L.land?560:600}px;top:${L.E+(L.land?0:40)}px" hidden></button>`;
-  stage.dataset.cafe=CAFE.id; stage.dataset.weather=G.phase==='play'?weatherOn(G.day)||'':'';
+  if(G.bonus){ const sw=L.slotW, w=L.land?Math.min(sw-70,300):sw-26, hh=L.land?132:190, y=L.D-hh-(L.land?16:22); [['clock',0],['nextup',2]].forEach(([id,k])=>h+=`<div id="${id}" class="board" ${id==='nextup'?'role="img"':''} style="${pos({x:k*sw+(sw-w)/2,y,w,h:hh})}"></div>`); }
+  stage.dataset.cafe=CAFE.id; stage.dataset.weather=G.phase==='play'&&!G.bonus?weatherOn(G.day)||'':'';
   stage.innerHTML=h;
   if(!L.land) $('#hud').style.gap='13px';
   if(!L.land) document.querySelectorAll('.hbtn').forEach(b=>{b.style.height='88px';b.style.width='96px'});
-  G.guests.forEach(mountGuest); renderAll();
+  G.guests.forEach(mountGuest); if(G.bonus) renderSigns(); renderAll();
 }
 
 /* =====================================================================
@@ -1286,11 +1312,12 @@ const plateCount=()=>4+lvl('plates')*2;
 const cookTime=food=>{ const at=FOODS[food].station; return FOODS[food].cook*(isTap(food)?.75**lvl('taps')*(G.rush>0?RUSH.pour:1):.8**lvl(at==='oven'?'oven':'stove')); };
 const burnTime=()=>G.cfg.burnAfter+4*lvl('warmer');
 
-const G={ dirty:0, owned:{}, streak:0, rush:0, note:null, dino:null, inflight:0, flight:{}, dawn:0, phase:'title', paused:false, day:1, coins:0, guests:[], queue:[], plates:[null,null,null,null], sel:-1, st:{}, stats:null, cfg:null,
+const G={ bonus:0, stand:0, snow:{}, time:0, dirty:0,   // bonus: seconds in this Snow Stand round (0 = a normal day). stand: a round waiting to be played. snow: best coins per length
+  owned:{}, streak:0, rush:0, note:null, dino:null, inflight:0, flight:{}, dawn:0, phase:'title', paused:false, day:1, coins:0, guests:[], queue:[], plates:[null,null,null,null], sel:-1, st:{}, stats:null, cfg:null,
   mega:null, megaMode:true, clock:0, spawnIn:0, uid:0, endIn:0 };
 const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[],reviews:[],best:0,rushes:0,drinks:0,dino:0,dinoTime:0,dinoGone:0,onCall:0,callLeft:0,times:[],run:0,longest:0,callDropped:0,burntCookies:0,bonus:0,washed:0});
 
-function save(day=G.day){ if(CAFE.id==='frosty'&&day>=UNLOCK_DAY) keepOpen(); try{localStorage.setItem(CAFE.save,JSON.stringify({day,coins:G.coins,owned:G.owned}))}catch(e){} }
+function save(day=G.day){ if(CAFE.id==='frosty'&&day>=UNLOCK_DAY) keepOpen(); try{localStorage.setItem(CAFE.save,JSON.stringify({day,coins:G.coins,owned:G.owned,stand:G.stand,snow:G.snow}))}catch(e){} }
 function load(){ try{const s=JSON.parse(localStorage.getItem(CAFE.save)); return s&&Number.isInteger(s.day)&&s.day>0&&Number.isFinite(s.coins)?s:null}catch(e){return null} }
 
 function keepOpen(){ try{localStorage.setItem(OPENED,'1')}catch(e){} }
@@ -1298,12 +1325,30 @@ function secondOpen(){ try{ if(localStorage.getItem(OPENED)) return true; const 
 const otherCafe=()=>CAFES[CAFE.id==='desi'?'frosty':'desi'];
 /* swap cafés: everything on the counter is cleared, then that café's own save is loaded */
 function setCafe(id){ CAFE=CAFES[id]||CAFES.frosty; VIP_FAMILY=CAFE.family; try{localStorage.setItem(NOW,CAFE.id)}catch(e){}
-  Object.assign(G,{total:0,clock:0,day:1,coins:0,owned:{},guests:[],queue:[],st:{},stats:null,note:null,mega:null,dino:null,sel:-1,dirty:0,streak:0,rush:0,inflight:0,flight:{},dawn:0,cfg:null}); G.plates=Array(plateCount()).fill(null); prepareFood(); }
+  Object.assign(G,{bonus:0,stand:0,snow:{},total:0,clock:0,day:1,coins:0,owned:{},guests:[],queue:[],st:{},stats:null,note:null,mega:null,dino:null,sel:-1,dirty:0,streak:0,rush:0,inflight:0,flight:{},dawn:0,cfg:null}); G.plates=Array(plateCount()).fill(null); prepareFood(); }
 function loadOwned(o){ const out={}; for(const w of allWares()){ const n=Math.floor(Number(o?.[w.id])); if(n>0) out[w.id]=Math.min(n,w.prices.length); } return out; }
 
-function startDay(){
-  G.cfg=dayPlan(G.day); G.dawn=G.coins; G.streak=0; G.rush=0; G.dino=null; G.inflight=0; G.flight={}; G.stats=freshStats(); G.guests=[]; G.plates=Array(plateCount()).fill(null); G.sel=-1; G.dirty=0; G.mega=null; G.clock=0; G.spawnIn=3; G.endIn=0; G.failIn=0;
+function startBonus(){
+  if(G.phase==='news'){ G.day++; save(); }
+  const len=STAND.seconds(G.stand);
+  clearCounter(); G.bonus=G.time=len; G.dawn=G.coins; G.spawnIn=2; G.note=null; G.phase='play'; G.paused=false; overlay.innerHTML='';
+  G.cfg={...difficulty(G.stand),weather:null,atOnce:1,gap:.1,patience:STAND.patience,perItem:STAND.perItem,twoItems:STAND.twoItems,guests:len};
+  G.queue=makeQueue(); G.total=0; build(); Sound.mix();
+  const e=$('#morning'); e.hidden=false; G.noteTime=3.2; e.innerHTML=`<span class="big"><small>Bonus round</small><b>The Snow Stand</b><small>${len/60} minute${len>60?'s':''}, one guest at a time. Earn all you can!</small></span>`; say(`Bonus round. ${len} seconds. One guest at a time.`);
+}
+function endBonus(){
+  const s=G.stats, len=G.bonus, was=G.snow[len]||0, best=s.coins>was; G.time=0; G.rush=0; G.inflight=0; G.flight={}; G.phase='tally'; G.stand=0; if(best) G.snow[len]=s.coins; save();
+  document.querySelectorAll('.bank').forEach(e=>e.remove()); showMorning(false); Sound.cooking(); renderHud(); renderSigns(); stage.classList.add('paused'); Sound.mix(); Sound.close();
+  overlay.innerHTML=`<div class="over"><div class="sign tally" role="dialog" aria-label="Bonus round over"><h2>Time’s up!</h2><p>The Snow Stand earned</p><div class="haul">${ICON.coin}${s.coins}</div>${best?`<p class="best">${was?`New best! It was ${was}.`:'That’s your first record to beat.'}</p>`:`<p>Your best is ${was}.</p>`}
+    <p>${s.served} guest${s.served===1?'':'s'} served · ${s.tips} in tips · Best streak ${s.longest}</p><button class="go" data-act="start">Open for Day ${G.day}</button><button class="go alt" data-act="store">Visit the store (${G.coins} coins)</button></div></div>`; $('.go').focus(); say(`Time’s up. You earned ${s.coins} coins.`);
+}
+const standOffer=()=>G.stand?`<button class="go snowgo" data-act="bonus">Play the Snow Stand bonus</button>`:'';
+function clearCounter(){
+  G.streak=0; G.rush=0; G.dino=null; G.inflight=0; G.flight={}; G.stats=freshStats(); G.guests=[]; G.plates=Array(plateCount()).fill(null); G.sel=-1; G.dirty=0; G.mega=null; G.clock=0; G.spawnIn=3; G.endIn=0; G.failIn=0;
   G.st=Object.fromEntries(allSpots().map(id=>[id,null])); tapList().forEach(t=>G.st[t]=null);
+}
+function startDay(){
+  G.bonus=0; G.stand=0; G.cfg=dayPlan(G.day); G.dawn=G.coins; clearCounter();
   G.queue=makeQueue(); G.total=G.queue.length; const can=notesFor(G.day,G.queue).filter(n=>n.id!==G.note?.def.id); G.note={def:rnd(can),state:'open',pay:noteReward(G.day)}; G.phase='play'; G.paused=false; overlay.innerHTML='';
   build(); showMorning(true); Sound.mix(); hint(G.day===1?'Doors open! Check each bubble, make the food, then tap the food to serve it.':`Day ${G.day}. Doors open!`,4);
 }
@@ -1327,6 +1372,7 @@ function makeQueue(){
     if(c.weather?.hotDrinks&&!items.some(x=>HOT_DRINKS.includes(x.id))){ const id=rnd(HOT_DRINKS.filter(hasFood)); items[0]={id,top:pickTop(id,c.topped),done:false}; }
     q.push({sprite:s,items});
   }
+  if(G.bonus) return q;
   // VIPs: at least one a day, cycling through the whole list
   for(const [k,v] of vipsOn(G.day).entries()){
     const at=k===0?1+Math.floor(Math.random()*2):Math.floor(c.guests*(.3+.32*k));
@@ -1344,16 +1390,17 @@ function makeQueue(){
   return q;
 }
 function spawn(){
-  const free=[1,0,2].filter(s=>!G.guests.some(g=>g.slot===s)); if(!free.length) return;
+  const free=G.bonus?[1]:[1,0,2].filter(s=>!G.guests.some(g=>g.slot===s)); if(!free.length) return;
   const g=G.queue.shift(); g.uid=++G.uid; g.slot=free[0]; g.state='arriving'; g.t=0;
   g.max=g.left=(G.cfg.patience+G.cfg.perItem*g.items.length)*(g.vip?VIP_PATIENCE:g.who?1.2:1)*(1+.12*lvl('chairs'));
-  G.guests.push(g); mountGuest(g);
+  G.guests.push(g); mountGuest(g); if(G.bonus) renderSigns();
   if(g.vip){ Sound.vip(); G.stats.vips.push({v:g.vip,quotes:g.quotes,happy:false}); say(`${g.vip.name} is here!`);
     const tray=g.items.find(i=>FOODS[i.id].tray); if(tray){ G.mega={n:0,uid:g.uid,kind:tray.id,baked:0}; G.megaMode=true; } }
   else { Sound.arrive(); if(g.who) say(`${g.who.name} is here!`); }
 }
 function tick(dt){
   G.clock+=dt;
+  if(G.bonus&&G.clock>2){ const was=Math.ceil(G.time); G.time-=dt; if(G.time<=0) return endBonus(); if(was!==Math.ceil(G.time)&&G.time<10) Sound.note(G.time<3?1180:880,0,.09,'sine',.16); }
   if(G.failIn>0){ G.failIn-=dt; if(G.failIn<=0) return failDay(); }
   if(G.noteTime>0){ G.noteTime-=dt; if(G.noteTime<=0) showMorning(false); }
   if(G.rush>0){ G.rush-=dt; if(G.rush<=0){ G.rush=0; G.streak=0; renderStreak(); } }
@@ -1376,7 +1423,7 @@ function tick(dt){
       const slow=g.vip?.slow, f=g.left/g.max, stage2=slow&&(f<=.27?2:f<=.52?1:0);
       if(slow&&stage2>(g.nag||0)&&g.left>0){ g.nag=stage2; g.line=rnd(stage2===2?slow.low:slow.half); syncGuest(g); $('.bubble',g.el).classList.add('nag'); Sound.nag(); say(g.line); }
       if(g.left<=0) loseGuest(g); }
-    else if(g.state==='thanks'&&g.t>2.8) leave(g);
+    else if(g.state==='thanks'&&g.t>(G.bonus?.6:2.8)) leave(g);
     else if(g.state==='leaving'&&g.t>1.1){ g.el.remove(); G.guests.splice(G.guests.indexOf(g),1); }
   }
   if(G.mega&&G.mega.n>=MEGA_SIZE&&!megaReady()){ G.mega.baked+=dt; if(megaReady()){ Sound.done('oven'); renderMega(); hint('Mega Tray ready! Tap the tray to serve it.'); } }
@@ -1386,10 +1433,10 @@ function tick(dt){
     else if(s.phase==='ready'&&!isTap(id)&&!s.warned&&s.t>=burnTime()*.6){ s.warned=true; Sound.warn(); }
     else if(s.phase==='ready'&&!isTap(id)&&s.t>=burnTime()){ s.phase='burnt'; G.stats.burnt++; if(s.food===CAFE.cookie) G.stats.burntCookies++; breakStreak(); Sound.burn(); renderStation(id); hint(`Burnt ${FOODS[s.food].name}! Tap it to clear.`); }
   }
-  if(!G.failIn&&!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) endDay(); }
+  if(!G.bonus&&!G.failIn&&!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) endDay(); }
 }
 const review=(g,stars)=>G.stats.reviews.push({sprite:g.sprite,cid:g.cid,answer:g.answer,name:g.vip?g.vip.name:g.who?g.who.name:REVIEWERS[g.sprite]||'A guest',food:FOODS[g.items[0].id].name,vip:!!g.vip,vid:g.vip?.id,deal:g.deal,special:!!g.treat||g.call>0||g.vip?.id==='vihaan'&&G.stats.dino>0,stars});
-function loseGuest(g){ G.stats.lost++; const left=HEARTS-G.stats.lost; if(left<=0) G.failIn=1.3; else hint(left===1?'Last heart! One more hungry guest and the day is lost.':`${left} hearts left!`,3); review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,g.vip?.slow?.leave||'Too slow!'); }
+function loseGuest(g){ G.stats.lost++; const left=HEARTS-G.stats.lost; if(G.bonus) hint('They got too cold and left. Here comes the next one!'); else if(left<=0) G.failIn=1.3; else hint(left===1?'Last heart! One more hungry guest and the day is lost.':`${left} hearts left!`,3); review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,g.vip?.slow?.leave||'Too slow!'); }
 function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } if(G.dino?.uid===g.uid){ G.stats.dinoGone++; endDino(); } renderHud(); }
 
 /* ---- dishes: every dish is on the board, clean, or dirty in the sink ---- */
@@ -1483,11 +1530,11 @@ const ACT={
   music(){ Sound.musicOn=!Sound.musicOn; if(Sound.musicOn) Sound.on=true; toggles(); }, effects(){ Sound.fxOn=!Sound.fxOn; if(Sound.fxOn) Sound.on=true; toggles(); Sound.ding(); },
   store(){ if(G.phase==='news') G.day++; G.phase='store'; showStore(); }, buy(id){ buy(id); },
   pause(){ setPause(true); }, resume(){ setPause(false); },
-  redo(){ G.coins=G.dawn; startDay(); }, wipe(){ confirmWipe(); }, keep(){ G.phase==='play'?pauseMenu():G.phase==='lost'?failScreen():title(); },
+  redo(){ G.coins=G.dawn; G.bonus?startBonus():startDay(); }, bonus(){ if(G.stand) startBonus(); }, wipe(){ confirmWipe(); }, keep(){ G.phase==='play'?pauseMenu():G.phase==='lost'?failScreen():title(); },
   note(){ showMorning($('#morning').hidden,true); Sound.tap(); }, closenote(){ showMorning(false); },
   dino(){ if(!G.dino) return; G.dino.sel=true; Sound.tap(); renderDino(); hint(`Dino wants ${TOPPINGS[G.dino.top]==='marshmallows'?'one tiny marshmallow':'a tiny bit of '+TOPPINGS[G.dino.top]}. Tap the ${BINS.find(b=>b.top===G.dino.top).label} bin!`); },
   travel(){ setCafe(otherCafe().id); title(); Sound.vip(); say(`Welcome to ${CAFE.name}`); },
-  start(){ startDay(); }, fresh(){ G.day=1; G.coins=0; G.owned={}; save(); startDay(); },
+  start(){ startDay(); }, fresh(){ G.stand=0; G.snow={}; G.day=1; G.coins=0; G.owned={}; save(); startDay(); },
   next(){ G.day++; save(); startDay(); },
 };
 const cap=s=>s[0].toUpperCase()+s.slice(1);
@@ -1497,7 +1544,7 @@ const megaSource=()=>{ const f=megaFood(); return isTap(f)?(TAP_LABEL[f]||cap(f)
 const megaReady=()=>!!G.mega&&G.mega.n>=MEGA_SIZE&&G.mega.baked>=(FOODS[G.mega.kind].bake||0);
 const megaOn=food=>G.mega&&megaFood()===food&&G.megaMode&&G.mega.n<MEGA_SIZE&&megaGuest()?.state==='waiting';
 function finish(g){
-  const st=G.stats, v=g.vip, w=G.cfg.weather, mult=v?VIP_PAY:GUEST_PAY, onCall=g.call>0, said=g.who&&g.who.answers[g.answer];
+  const st=G.stats, v=g.vip, w=G.cfg.weather, mult=v?VIP_PAY:(G.bonus?STAND.pay:GUEST_PAY), onCall=g.call>0, said=g.who&&g.who.answers[g.answer];
   const full=g.items.reduce((s,o)=>s+FOODS[o.id].price+(o.top?TOPPING_PRICE:0),0), base=said?.free?0:Math.round(full*(g.deal?1-v.haggle.off:1)*mult), time=g.max-g.left;
   const times=(said?.tip??1)*mult*(g.deal===false?.5:1)*(G.rush>0?RUSH.tipTimes:1)*(g.treat?v.healthy.tipTimes:1)*(onCall?v.call.tipTimes:1)*(w?.tipTimes||1);
   const tip=Math.round(full*.5*g.left/g.max*(1+.25*lvl('tipjar'))*times)+(g.treat?v.healthy.bonus:0)+(said?.tip===0?0:w?.tipBonus||0);
@@ -1510,7 +1557,7 @@ function finish(g){
   const words=g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:g.grumble?v.grumble.served:v?.thanks||null;
   if(words){ g.line=rnd(words); g.state='thanks'; g.t=0; syncGuest(g); renderHud(); } else leave(g);
 }
-function pauseMenu(){ overlay.innerHTML=`<div class="over"><div class="sign" role="dialog" aria-label="Paused"><h2>Paused</h2><p>The ${CAFE.id==='desi'?'chai':'cocoa'} is staying warm.</p>${toggleHtml()}<button class="go" data-act="resume">Keep serving</button><button class="go alt" data-act="redo">Restart day ${G.day}</button><button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); }
+function pauseMenu(){ overlay.innerHTML=`<div class="over"><div class="sign" role="dialog" aria-label="Paused"><h2>Paused</h2><p>The ${CAFE.id==='desi'?'chai':'cocoa'} is staying warm.</p>${toggleHtml()}<button class="go" data-act="resume">Keep serving</button><button class="go alt" data-act="redo">Restart ${G.bonus?'the bonus round':`day ${G.day}`}</button><button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); }
 function confirmWipe(){ overlay.innerHTML=`<div class="over"><div class="sign" role="alertdialog" aria-label="Restart the whole game?"><h2>Start over from Day 1?</h2><p>This clears your coins, recipes and upgrades${secondOpen()?` at ${CAFE.name}. The other café keeps its own`:''}. It can’t be undone.</p><button class="go" data-act="keep">Keep my café</button><button class="go alt bad" data-act="fresh">Yes, start over</button></div></div>`; $('.go').focus(); }
 function setPause(p){ if(G.phase!=='play'||G.paused===p) return; G.paused=p; stage.classList.toggle('paused',p); Sound.mix(); Sound.cooking(); if(p) pauseMenu(); else overlay.innerHTML=''; }
 
@@ -1603,8 +1650,8 @@ function renderMega(){
   const mw=lay.land?122:Math.min(150,lay.cw-lay.trash.w-20); m.style.cssText=lay.land?pos({x:lay.note.x,y:lay.note.y-112,w:mw-10,h:104}):pos({x:lay.cx+lay.cw-mw-(lay.cw>290?14:2),y:lay.trash.y+20,w:mw,h:108});
   m.style.fontSize=lay.land?'19px':''; m.innerHTML=G.megaMode?`Switch to<br>1 ${isTap(megaFood())?'cup':megaFood()==='samosa'?'samosa':'cookie'}`:'Switch to<br>Mega'; m.setAttribute('aria-label','Switch between the Mega Tray and single items'); m.style.background=G.megaMode?'':'#fff6e3';
 }
-function renderHud(){ if(!$('#hud')) return; $('#coins').textContent=G.coins-G.inflight; $('#day').innerHTML='Day '+G.day+(G.phase==='play'||G.phase==='news'?ICON[weatherOn(G.day)]||'':''); const s=G.stats, d=s?s.served+s.lost:0, t=G.total||0; $('#prog .fill').style.width=(t?d/t*100:0)+'%'; $('#progTxt').textContent=`${d}/${t}`+(lay.land?' guests':''); renderLives(); renderStreak(); }
-function renderLives(){ const e=$('#lives'); if(!e) return; const left=Math.max(0,HEARTS-(G.stats?.lost||0)), was=+e.dataset.left; e.dataset.left=left; if(was===left) return;
+function renderHud(){ if(!$('#hud')) return; $('#coins').textContent=G.coins-G.inflight; $('#day').innerHTML=G.bonus?'Bonus':'Day '+G.day+(G.phase==='play'||G.phase==='news'?ICON[weatherOn(G.day)]||'':''); const s=G.stats, d=s?s.served+s.lost:0, t=G.total||0; $('#prog .fill').style.width=(t?d/t*100:0)+'%'; $('#progTxt').textContent=`${d}/${t}`+(lay.land?' guests':''); if(G.bonus){ $('#prog .fill').style.width=G.time/G.bonus*100+'%'; $('#progTxt').textContent=(s?.served||0)+(lay.land?' served':''); } renderLives(); renderStreak(); }
+function renderLives(){ const e=$('#lives'); if(!e) return; e.style.display=G.bonus?'none':''; const left=Math.max(0,HEARTS-(G.stats?.lost||0)), was=+e.dataset.left; e.dataset.left=left; if(was===left) return;
   e.innerHTML=Array.from({length:HEARTS},(_,i)=>`<i class="${i<left?'':'gone'} ${i===left&&was>left?'pop':''}">${ICON.heart}</i>`).join(''); e.classList.toggle('last',left===1); e.setAttribute('aria-label',`${left} of ${HEARTS} hearts left`); }
 function renderStreak(){ const e=$('#streak'); if(!e) return; const on=G.rush>0; stage.classList.toggle('rushing',on); e.className=on?'on':'';
   e.innerHTML=on?`<b>${lay.land?'Cozy Rush':'Rush'} <span>${Math.ceil(G.rush)}</span></b>`:Array.from({length:RUSH.need},(_,i)=>`<i class="${i<G.streak?'lit':''}">${ICON.spark}</i>`).join('');
@@ -1622,7 +1669,13 @@ function flyCoins(x,y,list){ const flight=G.flight, still=matchMedia('(prefers-r
     if(!still) e.animate([{...at(0,20,.4,0),offset:0},{...at(0,-14,1.15),offset:.16},{...at(0,-10,1),offset:.55},{...at(dx*.45,dy*.75,.85),offset:.8},{...at(dx,dy,.45,.9),offset:1}],{duration:ms,easing:'ease-in-out',fill:'both'}); else e.style.transform='translate(-50%,-50%)';
     setTimeout(()=>{ e.remove(); if(G.flight!==flight) return; G.inflight-=v; renderHud(); Sound.note(1568+i*200,0,.14,'sine',.1); const c=$('#hud .coin'); if(!still) c?.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:220}); },ms); }); }
 function renderAll(){ renderHud(); Object.keys(G.st).filter(id=>$('#s-'+id)).forEach(renderStation); renderPlates(); renderMega(); renderNote(); renderDino(); stage.classList.toggle('paused',G.paused||G.phase!=='play'); }
+/* the two wooden signs at the Snow Stand: the clock, and who is next so you can cook ahead */
+const clockText=()=>{ const t=Math.ceil(Math.max(0,G.time)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
+function renderSigns(){ const c=$('#clock'), n=$('#nextup'); if(!c) return; c.innerHTML=`<small>Time left</small><b>${clockText()}</b><small>Earned ${G.stats?.coins||0}</small>`;
+  const g=G.queue[0]; n.innerHTML=g?`<small>Next up</small><span class="row"><i class="who">${sprite(g.sprite)}</i>${g.items.map(o=>`<i class="dish">${sprite('food.'+o.id+(o.top?'+'+o.top:''))}${o.top?`<em>${sprite('top.'+o.top)}</em>`:''}</i>`).join('')}</span>`:'';
+  n.setAttribute('aria-label',g?'Next guest wants '+g.items.map(o=>FOODS[o.id].name+(o.top?' with '+TOPPINGS[o.top]:'')).join(' and '):''); }
 function renderFrame(){
+  if(G.bonus){ $('#prog .fill').style.width=G.time/G.bonus*100+'%'; const c=$('#clock'), t=clockText(); if(c){ if(c.children[1].textContent!==t) c.children[1].textContent=t; const e='Earned '+G.stats.coins; if(c.children[2].textContent!==e) c.children[2].textContent=e; c.classList.toggle('late',G.time<=10); } }
   Sound.cooking();
   G.plates.forEach((p,i)=>{ $('#p-'+i)?.classList.toggle('wanted',!!p&&!!whoWants(p)); });
   const soon=almostReady();
@@ -1658,7 +1711,7 @@ function endDay(){
   const starRow=(n,label)=>`<span class="stars" role="img" aria-label="${label}"><i>★★★★★</i><i style="width:${n*20}%">★★★★★</i></span>`;
   const fam=family.length?`<div class="fam"><h3>VIP reviews</h3>${family.map(x=>`<div class="said"><span class="mug" data-mood="${x.low?'sad':'happy'}">${sprite(x.sprite)}</span><div><b>${x.name}</b> ${starRow(x.stars,x.stars+' out of 5 stars')} <small>${x.stars}</small><p>“${x.said}”</p></div></div>`).join('')}</div>`:'';
   const reviews=top?`<div class="review"><div class="score"><b>${avg.toFixed(1)}</b>${starRow(avg,avg.toFixed(1)+' out of 5 stars')}<small>${all.length} guest review${all.length>1?'s':''}</small></div><div class="said"><span class="mug" data-mood="${top.stars>2?'happy':'sad'}">${sprite(top.sprite)}</span><div>${starRow(top.stars,top.stars+' out of 5 stars')}<p>“${top.said||rnd(REVIEWS[top.stars]).replaceAll('{food}',top.food)}”</p><small>${top.name}</small></div></div></div>`:'';
-  const wasOpen=secondOpen(); save(G.day+1); const opening=CAFE.id==='frosty'&&secondOpen()?`<div class="opening"><b>${wasOpen?'Also in town':'Grand opening!'}</b> ${CAFES.desi.name}: chai, samosas and winter spice.<button class="go" data-act="travel">Visit ${CAFES.desi.name}</button></div>`:'';
+  const wasOpen=secondOpen(); if(G.day%STAND.every===0) G.stand=G.day; save(G.day+1); const opening=CAFE.id==='frosty'&&secondOpen()?`<div class="opening"><b>${wasOpen?'Also in town':'Grand opening!'}</b> ${CAFES.desi.name}: chai, samosas and winter spice.<button class="go" data-act="travel">Visit ${CAFES.desi.name}</button></div>`:'';
   overlay.innerHTML=`<div class="over"><section class="news" role="dialog" aria-label="${CAFE.paper}, day ${G.day}"><div class="pin"></div><div class="sheet"><div class="in">
     <div class="mast">${CAFE.paper}</div><div class="dateline"><span>Day ${G.day}</span><span>Weather: ${G.cfg.weather?.paper||'Crisp'}</span><span>Price: ${CAFE.price}</span></div>
     <h2>${fill(story.h)}</h2><div class="paws" role="img" aria-label="${stars} out of 5 paws">${[1,2,3,4,5].map(i=>ICON.paw(i<=stars)).join('')}</div>
@@ -1667,7 +1720,7 @@ function endDay(){
     ${fam}${reviews}
     <div class="stats"><div><b>${s.coins}</b>Coins Earned</div><div><b>${s.served}</b>Guests Served</div><div><b>${wasted+s.lost}</b>Mistakes Made</div></div>
     <p class="small">Tips ${s.tips} · Lost guests ${s.lost} · Burnt ${s.burnt} · Binned ${s.trashed} · Fastest order ${s.fastest===null?'none':s.fastest.toFixed(1)+'s'} · Best streak ${s.longest}</p><p class="small">Sticky note: “${G.note.def.text}” ${G.note.state==='done'?`<b>Done, +${G.note.pay} coins</b>`:'Missed'}</p>
-    ${opening}<div class="acts"><button class="go" data-act="next">Start Next Day</button><button class="go shop" data-act="store">Visit the store (${G.coins} coins)</button></div></div></div></section></div>`;
+    ${G.stand?`<div class="opening snowy"><b>Bonus: The Snow Stand!</b> Cook outside for ${STAND.seconds(G.stand)/60} minute${STAND.seconds(G.stand)>60?'s':''}, one guest at a time. Make all the money you can. Starting the next day skips it.<button class="go" data-act="bonus">Play the bonus round</button></div>`:''}${opening}<div class="acts"><button class="go" data-act="next">Start Next Day</button><button class="go shop" data-act="store">Visit the store (${G.coins} coins)</button></div></div></div></section></div>`;
 }
 const toggleHtml=()=>`<div class="tog"><button data-act="music" aria-pressed="${Sound.on&&Sound.musicOn}">Music<b>${Sound.on&&Sound.musicOn?'On':'Off'}</b></button><button data-act="effects" aria-pressed="${Sound.on&&Sound.fxOn}">Sounds<b>${Sound.on&&Sound.fxOn?'On':'Off'}</b></button></div>`;
 function toggles(){ savePrefs(); const a=document.activeElement?.dataset.act; $('.tog').outerHTML=toggleHtml(); $(`.tog [data-act=${a}]`)?.focus(); $('#hud [data-act=sound]').innerHTML=ICON.sound(Sound.on); }
@@ -1683,7 +1736,7 @@ function showStore(msg=CAFE.hello,bought){
   overlay.innerHTML=`<div class="over"><section class="store" role="dialog" aria-label="${CAFE.store}"><div class="awning"></div>
     <header><span class="keeper" data-mood="happy">${sprite(CAFE.keeper)}</span><div><h1>${CAFE.store}</h1><p>${msg}</p></div><div class="purse" aria-label="${G.coins} coins">${ICON.coin}${G.coins}</div></header>
     <h2>New recipes</h2><ul>${CAFE.recipes.map(w=>ware(w,'recipes')).join('')}</ul>${CAFE.secret.length?`<section class="hush"><h2>Psst... the secret menu</h2><p>Indian winter specials. Only your VIP guests can order these.</p><ul>${CAFE.secret.map(w=>ware(w,'recipes')).join('')}</ul></section>`:''}<h2>Tools and upgrades</h2><ul>${STORE.tools.map(w=>ware(w,'tools')).join('')}</ul>
-    <footer><button class="go" data-act="start">Open for Day ${G.day}</button></footer>${travel()}</section></div>`;
+    <footer><button class="go" data-act="start">Open for Day ${G.day}</button></footer>${standOffer()}${travel()}</section></div>`;
   $('.over').scrollTop=top; say(msg);
 }
 function buy(id){
@@ -1693,16 +1746,16 @@ function buy(id){
   ($(`[data-act=buy][data-id=${id}]`)||$('.store .go')).focus({preventScroll:true});
 }
 function title(){
-  const s=load(), can=s&&s.day>1, open=secondOpen(); if(can){ G.day=s.day; G.coins=s.coins; G.owned=loadOwned(s.owned); G.plates=Array(plateCount()).fill(null); }
-  G.phase='title'; build();
+  const s=load(), can=s&&s.day>1, open=secondOpen(); if(can){ G.day=s.day; G.coins=s.coins; G.owned=loadOwned(s.owned); G.stand=Number.isInteger(s.stand)?s.stand:0; G.snow=Object.fromEntries([60,120].map(k=>[k,Number(s.snow?.[k])||0])); G.plates=Array(plateCount()).fill(null); }
+  G.phase='title'; G.bonus=0; build();
   overlay.innerHTML=`<div class="over"><div class="sign"><h1>${CAFE.name}</h1><ol><li><b>Cook:</b> tap a front bin or a drink tap.</li><li><b>Plate:</b> tap cooked food before it burns. Drinks plate themselves.</li><li><b>Top:</b> tap a topping to add it to the glowing plate.</li><li><b>Serve:</b> tap a plate marked Serve. It goes to whoever came first.</li><li><b>Careful:</b> if 3 guests leave hungry, the day is lost.</li></ol>
-    <button class="go" data-act="start">${can?`Open for Day ${G.day}`:'Open the café'}</button>${can?'<button class="go alt" data-act="store">Visit the store</button><button class="go alt" data-act="wipe">Start over from Day 1</button>':''}${open?travel():`<p class="soon">Reach Day ${UNLOCK_DAY} and a second café opens in town...</p>`}</div></div>`;
+    ${can?standOffer():''}<button class="go" data-act="start">${can?`Open for Day ${G.day}`:'Open the café'}</button>${can?'<button class="go alt" data-act="store">Visit the store</button><button class="go alt" data-act="wipe">Start over from Day 1</button>':''}${open?travel():`<p class="soon">Reach Day ${UNLOCK_DAY} and a second café opens in town...</p>`}</div></div>`;
 }
 
 /* =====================================================================
    9. INPUT + LOOP
    ===================================================================== */
-const MENU=['start','fresh','resume','next','sound','music','effects','store','buy','redo','wipe','keep','travel'];
+const MENU=['start','fresh','resume','next','sound','music','effects','store','buy','redo','wipe','keep','travel','bonus'];
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; Sound.wake(); const a=b.dataset.act; if(!MENU.includes(a)&&(G.phase!=='play'||G.paused)) return; ACT[a](b.dataset.id); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') setPause(!G.paused); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ setPause(true); Sound.ctx?.suspend(); } else Sound.ctx?.resume(); });
