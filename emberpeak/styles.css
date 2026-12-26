@@ -1,6 +1,6 @@
 :root{color-scheme:dark;--moss:#0c2624;--moss2:#16403a;--bone:#f6ecd6;--dim:#b9c9b8;--ember:#ff8b3d;--gem:#86ecd8;--hp:#9ad64f;--line:#f6ecd62e;--face:"Grenze Gotisch","Luminari","Palatino Linotype",serif;--body:"Alegreya Sans","Gill Sans","Trebuchet MS",sans-serif;
 --t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--u:1}
-#me,#foe,#drill,#menu,#map,#hint,#warn,#flee,#moves,#wings,#abil,#stick,#panel,#result,#title p,#title .big,#load{zoom:var(--u)}
+#me,#foe,#drill,#menu,#map,#hint,#warn,#flee,#moves,#wings,#abil,#abil2,#stick,#panel,#result,#title p,#title .big,#load{zoom:var(--u)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}body{margin:0;overflow:hidden;background:#17424a;color:var(--bone);font:500 17px/1.35 var(--body);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--face);font-weight:700;line-height:1.02}
@@ -109,10 +109,15 @@ body:not(.fighting) #mind{display:none}
 .godly #moves{grid-template-columns:repeat(3,auto)}.mv,#mv-rail{width:98px;height:62px}#mv-rail{grid-column:auto;flex-direction:column;font-size:12px}.godly #hint{right:calc(12px + var(--r))}}
 .mv.up{box-shadow:inset 0 0 0 3px #ffc94d,0 5px 16px #0007}.mv.up::after{content:'★';position:absolute;right:10px;top:5px;font-size:15px;color:#ffd76a}.mv.up.want{box-shadow:inset 0 0 0 5px #fff,0 5px 16px #0007}
 /* gun abilities, bottom left (owner only) */
-#abil{position:fixed;left:calc(12px + var(--l));bottom:calc(16px + var(--b));display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(310px,calc(50vw - 312px))}.godly #abil{width:min(310px,calc(50vw - 386px))}
-#abil button{position:relative;overflow:hidden;height:47px;min-width:0;padding:0 8px;border:0;border-radius:5px 16px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:none;box-shadow:inset 0 0 0 2px #ffffff40;text-shadow:0 1px 3px #000a}
-#abil svg{width:22px;height:22px;flex:none}#abil kbd{font:800 14px var(--body);opacity:.8}#abil i{position:absolute;inset:0;background:#04100fc2;transform:scaleY(0);transform-origin:50% 100%;pointer-events:none}#abil .on{box-shadow:inset 0 0 0 4px #fff}
+#abil{position:fixed;left:calc(12px + var(--l));bottom:calc(16px + var(--b));display:grid;grid-template-columns:repeat(4,1fr);gap:6px 5px;width:min(330px,calc(50vw - 312px))}.godly #abil{width:min(330px,calc(50vw - 386px))}
+#abil button,#abil2 button{position:relative;overflow:hidden;height:47px;min-width:0;padding:0 2px;flex-direction:column;font-size:12.5px;line-height:1;border:0;border-radius:5px 16px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;gap:3px;touch-action:none;box-shadow:inset 0 0 0 2px #ffffff40;text-shadow:0 1px 3px #000a}
+#abil svg,#abil2 svg{width:22px;height:22px;flex:none}#abil kbd,#abil2 kbd{position:absolute;right:7px;top:4px;font:800 13px var(--body);opacity:.8}#abil i,#abil2 i{position:absolute;inset:0;background:#04100fc2;transform:scaleY(0);transform-origin:50% 100%;pointer-events:none}#abil .on,#abil2 .on{box-shadow:inset 0 0 0 4px #fff}
 #abAll{background:linear-gradient(130deg,#b8350f,#7a1020)}#abIce{background:linear-gradient(130deg,#1c7fa8,#174a80)}#abZap{background:linear-gradient(130deg,#4a4fd0,#2a2380)}#abPull{background:linear-gradient(130deg,#7a2fb0,#33125e)}
-.training #abil,.asleep #abil{display:none}
-@media(max-width:1380px) and (pointer:fine){#abil kbd{display:none}}@media(max-width:1180px) and (pointer:fine){#abil span{display:none}#abil,.godly #abil{width:max(100px,min(200px,calc(50vw - 386px)))}}
-@media(pointer:coarse){#abil,.godly #abil{display:flex;gap:4px;width:min(196px,calc(100vw - 232px));bottom:calc(10px + var(--b))}.training #abil,.asleep #abil{display:none}#abil button{flex:1;height:46px;padding:0}#abil span,#abil kbd{display:none}body:has(#abil):not(.training) #stick{width:116px;height:116px;bottom:calc(63px + var(--b))}}
+#abMet{background:linear-gradient(130deg,#c86a10,#7a2408)}#abField{background:linear-gradient(130deg,#a88414,#5c4006)}#abWarp{background:linear-gradient(130deg,#128a86,#0c4458)}#abDrone{background:linear-gradient(130deg,#56707e,#26343e)}
+.training #abil,.asleep #abil,.training #abil2,.asleep #abil2{display:none}
+@media(max-width:1380px) and (pointer:fine){#abil kbd,#abil2 kbd{display:none}}@media(max-width:1180px) and (pointer:fine){#abil span,#abil2 span{display:none}#abil,.godly #abil{width:max(150px,min(200px,calc(50vw - 316px)));gap:5px 3px}}
+@media(pointer:coarse){#abil,.godly #abil{display:flex;gap:4px;width:min(196px,calc(100vw - 232px));bottom:calc(10px + var(--b))}.training #abil,.asleep #abil{display:none}#abil{overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none}#abil button{flex:0 0 42px;height:46px;padding:0;touch-action:pan-x}#abil span,#abil kbd{display:none}body:has(#abil):not(.training) #stick{width:116px;height:116px;bottom:calc(63px + var(--b))}}
+#abil2{position:fixed;right:calc(12px + var(--r));bottom:calc(16px + var(--b));display:grid;grid-template-columns:1fr 1fr;gap:6px 5px;width:162px}#abTwist{background:linear-gradient(130deg,#4b87a8,#21425c)}#abQuake{background:linear-gradient(130deg,#8a5a34,#46280f)}#abEyes{background:linear-gradient(130deg,#c01c30,#5c0a1c)}#abHeal{background:linear-gradient(130deg,#2c9448,#125028)}
+@media(max-width:1180px) and (pointer:fine){#abil2{width:100px}.godly .mv{width:min(11.5vw,138px);font-size:14px}.godly #abil{width:max(150px,min(200px,calc(50vw - 29vw - 36px)))}}
+@media(pointer:coarse){#abil2{display:none!important}}
+@media(max-width:1180px) and (pointer:fine) and (min-height:481px){#hint{bottom:calc(306px + var(--b))}}

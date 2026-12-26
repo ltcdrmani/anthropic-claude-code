@@ -6,6 +6,7 @@ import * as St from './state.js';
 import { PROPS, PROP, makeProp, dropProp } from './props.js';
 import { Look } from './look.js';
 import { Base, makeTarget, makeRing, makeTotem } from './base.js';
+import { makeDrone } from './drone.js';
 import { makeOmega } from './omega.js';
 import { Dragon, presculpt, shapes, scales, sunDir } from './dragon.js';
 import { BASE, World, height, steep, pushOut, hole, grow, pull, fall, EDGE, SKY_EDGE, LAKE } from './world.js';
@@ -323,7 +324,7 @@ function trainStep(dt) {
   }
   if (id === 'speed') { const m = T.things[T.n]; if (m && P.center().distanceTo(m.position) < m.R + P.r * .4) { T.n++; m.visible = false; fx.ring(m.position, 0xffe090, 0xffa030, m.R * 1.4, .5); fx.emit(m.position, 40, { c: 0xffe090, c2: 0xffa030, speed: 9, size: .8, life: .8 }); snd.sfx('chest'); if (T.n >= T.D.total) T.over = now + .8; else T.things[T.n].lit(true); } if (!P.fly && !T.over) takeOff(); }
   if (id === 'dodge' && now > T.next && T.tried < T.D.total) {
-    T.tried++; T.next = now + 2.1 - T.tried * .06; const at = P.pos.clone(), R = P.r + 9 * Math.sqrt(P.size); fx.tell(() => at, 1, R * .55); snd.sfx('warn'); fx.meteor(at, 0xff9040, 0x5a3020, 1.6, .45, () => { snd.sfx('boom', .6); if (train !== T) return; const ok = now < (P.safe || 0) || Math.hypot(P.pos.x - at.x, P.pos.z - at.z) > R; if (ok) T.n++; else { P.dragon.flash = 1; P.dragon.play('hit', .4); } ui.pop(P.head(), ok ? 'Dodged!' : 'Hit', ok ? 'heal' : 'mine'); if (T.tried >= T.D.total) T.over = now + 1; });
+    T.tried++; T.next = now + 2.1 - T.tried * .06; const at = P.pos.clone(), R = P.r + 9 * Math.sqrt(P.size); fx.tell(() => at, 1, R * .55); snd.sfx('warn'); fx.meteor(at, 0xff9040, 0x5a3020, 1.6, .45, () => { snd.sfx('boom', .6); if (train !== T) return; const ok = now < (P.safe || 0) || Math.hypot(P.pos.x - at.x, P.pos.z - at.z) > R; if (ok) T.n++; else { P.dragon.flash = 1; P.dragon.play('hit', .4); } ui.pop(P.head(), ok ? (!STORE && now < field ? 'Blocked!' : 'Dodged!') : 'Hit', ok ? 'heal' : 'mine'); if (T.tried >= T.D.total) T.over = now + 1; });
   }
   if (id === 'health' && now > T.next && T.tried < T.D.total) {
     T.tried++; T.next = now + 2.7 + Math.random() * .9; const m = T.things[0], from = () => m.position.clone().add(V(0, 7.2, 0)); snd.sfx('warn'); fx.tell(() => P.pos, 1, P.r * 1.3); $('warn').textContent = 'Guard!'; fx.after(.35 + Math.random() * .3, () => { if (train === T && !T.over) $('warn').hidden = false; });
@@ -372,7 +373,7 @@ function strike(a, d, key) {
 function land(a, d, key, part, first) {
   if (!battle || battle.over || !a.f || !d.f || !K.alive(d.f) || !K.alive(a.f) || (!STORE && paused && d === P)) return; const mine = d === P, r = K.hit(a.f, d.f, key, now, { part, first, soft: mine ? K.FURY : 1 }), p = d.center().add(V(0, d.dragon.height * .3, 0));
   if (!STORE && mine && hacks.mirror && !r.missed) bounce(a, r.dmg);
-  if (!battle || battle.over) return; if (r.immune) return; if (r.missed) return ui.pop(p, r.dodged ? 'Dodged!' : 'Missed', 'note'); d.dragon.flash = r.guarded ? .3 : 1; if (!r.guarded && !d.dragon.act) d.dragon.play('hit', .4); snd.sfx(r.guarded ? 'clang' : key === 'claw' ? 'hit' : 'boom', clamp(.4 + part * .6, 0, 1.1)); if (r.guarded) ui.pop(p.clone().add(V(0, .8, 0)), 'Guarded', 'note'); if (calm) fx.shake = 0;
+  if (!battle || battle.over) return; if (r.immune) return; if (r.missed) return ui.pop(p, r.dodged ? (!STORE && now < field ? 'Blocked!' : 'Dodged!') : 'Missed', 'note'); d.dragon.flash = r.guarded ? .3 : 1; if (!r.guarded && !d.dragon.act) d.dragon.play('hit', .4); snd.sfx(r.guarded ? 'clang' : key === 'claw' ? 'hit' : 'boom', clamp(.4 + part * .6, 0, 1.1)); if (r.guarded) ui.pop(p.clone().add(V(0, .8, 0)), 'Guarded', 'note'); if (calm) fx.shake = 0;
   ui.pop(p, r.dmg === Infinity ? '∞' : fmt(r.dmg), (mine ? 'mine ' : '') + (r.dmg === Infinity ? 'inf' : r.crit || (key === 'special' && part > .4) ? 'crit' : '')); if (r.crit) ui.pop(p.clone().add(V(0, 1.1, 0)), 'Critical', 'note');
   if (r.healed > 0) { ui.pop(a.head(), '+' + fmt(r.healed), 'heal'); fx.heal(a.center()); } if (r.reflected) ui.pop(a.head(), fmt(r.reflected) + ' thorns', 'note'); if (r.status) ui.pop(d.head(), r.status, 'note'); if (r.selfStatus) ui.pop(a.head(), r.selfStatus, 'note'); after(d, r);
 }
@@ -517,7 +518,7 @@ function bitDo(r, kind) {
   else if (kind === 'echo') { r.dragon.play('roar', 1); hint('Your past is exploding! Keep moving.', 2.6); for (let i = 0; i < 9; i++) fx.after(i * .4, () => { if (!live()) return; const at = P.center(), low = P.pos.clone(); fx.tell(() => low, .85, 4); fx.after(.85, () => { if (!live()) return; fx.burst(at, C.a, C.shield, .7); fx.ring(at, C.a, C.shield, 6, .5); if (i % 2) snd.sfx('boom', .4); if (at.distanceTo(P.center()) < 2.6 + P.r) godHit(r, .7); }); }); }
 }
 const ATTACK = { charge: warDo, beam: warDo, quake: warDo, hole: voidDo, blink: voidDo, fangs: venomDo, pools: venomDo, bombs: bitDo, shards: bitDo, waves: bitDo, blades: bitDo, twisters: bitDo, rays: bitDo, stars: bitDo, cage: bitDo, echo: bitDo };
-function godHit(r, mult) { if (!STORE && paused) return; const h = K.shoot(r.f, P.f, now, undefined, mult); if (h.missed) return ui.pop(P.head(), h.dodged ? 'Dodged!' : 'Missed', 'note'); if (h.immune) return; if (!STORE && hacks.mirror) { bounce(r, h.dmg); if (!battle || battle.over) return; } P.dragon.flash = h.guarded ? .3 : 1; if (h.guarded) ui.pop(P.head(), 'Guarded', 'note'); else if (!P.dragon.act) P.dragon.play('hit', .4); ui.pop(P.center(), fmt(Math.max(1, h.dmg)), 'mine crit'); after(P, h); }
+function godHit(r, mult) { if (!STORE && paused) return; const h = K.shoot(r.f, P.f, now, undefined, mult); if (h.missed) return ui.pop(P.head(), h.dodged ? (!STORE && now < field ? 'Blocked!' : 'Dodged!') : 'Missed', 'note'); if (h.immune) return; if (!STORE && hacks.mirror) { bounce(r, h.dmg); if (!battle || battle.over) return; } P.dragon.flash = h.guarded ? .3 : 1; if (h.guarded) ui.pop(P.head(), 'Guarded', 'note'); else if (!P.dragon.act) P.dragon.play('hit', .4); ui.pop(P.center(), fmt(Math.max(1, h.dmg)), 'mine crit'); after(P, h); }
 function push(a, b) { const d = dist(a, b), m = (a.r + b.r) * .82; if (d < m && d > .01) { const k = (m - d) * .5 / d, x = (a.pos.x - b.pos.x) * k, z = (a.pos.z - b.pos.z) * k; a.pos.x += x; a.pos.z += z; b.pos.x -= x; b.pos.z -= z; } }
 
 // ---------- exploring ----------
@@ -629,7 +630,7 @@ function gunHit(near, mult, pierce) {
 }
 
 // ---------- gun abilities (owner only): the four buttons in the bottom left ----------
-const AB = { abAll: { key: '[', cd: 9, hold: 5 }, abIce: { key: ']', cd: 14, hold: 8, reach: 260 }, abZap: { key: ';', cd: 5, reach: 220, max: low ? 7 : 12 }, abPull: { key: ',', cd: 9, hold: 2.4, reach: 140 } }; for (const a in AB) AB[a].at = 0; let zapAt = 0;
+const AB = { abAll: { key: '[', cd: 9, hold: 5 }, abIce: { key: ']', cd: 14, hold: 8, reach: 260 }, abZap: { key: ';', cd: 5, reach: 220, max: low ? 7 : 12 }, abPull: { key: ',', cd: 9, hold: 2.4, reach: 140 }, abMet: { key: '.', cd: 8, reach: 240, max: low ? 6 : 10 }, abField: { key: '/', cd: 18, hold: 12 }, abWarp: { key: '\\', cd: 3, reach: 450 }, abDrone: { key: "'", cd: 22, hold: 15, reach: 120 }, abTwist: { key: 'f2', cd: 10, hold: 5 }, abQuake: { key: 'f4', cd: 8, reach: 170, hold: 2.2 }, abEyes: { key: 'f8', cd: 9, hold: 4, reach: 160 }, abHeal: { key: 'f9', cd: 12, hold: 10 } }; let twist = null, quake = null, eyes = null, healTo = 0, healAt = 0; let field = 0, dronesTo = 0; const drones = []; for (const a in AB) AB[a].at = 0; let zapAt = 0;
 /** A gun's trigger: its own key or button, or every gun at once during Fire All. */
 const firing = k => keys.has(k) || (!STORE && now < volley && !battle?.over);
 /** Every gun hit jumps to the three nearest dragons as lightning, at most once a second. */
@@ -639,7 +640,7 @@ function chain(r) {
 }
 function ability(id) {
   const A = AB[id]; if (mode !== 'play' || !P || P.dying || battle?.over || rail || train || battle?.mind || suck || grav || (P.f && K.on(P.f, 'stun', now))) return; if (now < A.at) return hint(`Ready in ${Math.ceil(A.at - now)} seconds.`, 1.5);
-  getUp(); const near = target(A.reach || 200), L = rivals.filter(r => !r.dying && !r.taken && !r.orb && r.pos.distanceTo(P.pos) < (A.reach || 0)); if (id !== 'abAll' && !near && !L.length) return hint('No dragons close enough.', 2); A.at = now + A.cd;
+  getUp(); const near = target(A.reach || 200), L = rivals.filter(r => !r.dying && !r.taken && !r.orb && r.pos.distanceTo(P.pos) < (A.reach || 0)); if (A.reach && !near && !L.length) return hint('No dragons close enough.', 2); A.at = now + A.cd;
   if (id === 'abAll') { volley = now + A.hold; for (const b of [P, M]) if (b && uses(b)) { b.titanAt = b.snipeAt = b.megaAt = 0; b.gun.heat = 0; b.gun.jam = false; } orbAt = blAt = 0; fireBlaster(); snd.sfx('spin'); hint('Every gun is firing!', 2.5); }
   if (id === 'abIce') { frost = now + A.hold; if (battle) { battle.act = null; $('warn').hidden = true; } for (const r of L) { r.v = r.vy = 0; r.iced = true; if (dist(r, P) < 130 && seen(r)) { fx.shield(r.center, 0xe8fbff, 0x60c8ff, r.dragon.height * .8, A.hold); fx.emit(r.center(), 14, { c: 0xffffff, c2: 0x80d8ff, speed: 3, size: .6, life: 1.2, grav: 2, r: r.r }); } } fx.nova(P.center, 0xf0fcff, 0x50b8ff, 30); snd.sfx('holy'); hint('The whole valley is frozen for 8 seconds.', 3); }
   if (id === 'abZap') {
@@ -647,7 +648,60 @@ function ability(id) {
     for (const [i, r] of Z.entries()) { const c = r.center(); fx.ray(from.clone(), c.clone(), 0xffffff, 0x50a0ff, .45, .7); if (i < (calm ? 1 : 5)) fx.bolt(c, 0x60b0ff); from = c; }   // all in one go: a single flash
     const foe = battle?.r || Z.find(r => isBoss(r.data)) || Z[0]; for (let i = 0; i < (isBoss(foe.data) ? 4 : 1); i++) fx.after(i * .35, () => gunHit(foe, Infinity, true)); sweep(r => r !== foe && !isBoss(r.data) && Z.includes(r), foe, true);
   }
+  ability2(id, A, near, L); ability3(id, A, near);
   if (id === 'abPull') { const at = near ? near.center() : P.center(); at.y = Math.max(0, height(at.x, at.z)) + 9; grav = { t: 0, n: 0, at, foe: near, on: rivals.filter(r => !r.dying && !r.taken && !r.orb && r.pos.distanceTo(at) < A.reach).map(r => ({ r, from: r.pos.clone(), fly: r.fly })) }; fx.maw(at, 5, A.hold + .3, () => cam.position); snd.sfx('suck'); hint(`The gravity bomb caught ${grav.on.length} ${grav.on.length === 1 ? 'dragon' : 'dragons'}.`, 3); }
+}
+/** Meteors, Shield, Warp and Drones. Returns nothing; `L` is every dragon in reach. */
+function ability2(id, A, near, L) {
+  if (id === 'abMet') {
+    const Z = L.sort((a, b) => (b === battle?.r) - (a === battle?.r) || dist(a, P) - dist(b, P)).slice(0, A.max); snd.sfx('railcharge'); hint(`${Z.length} ${Z.length === 1 ? 'meteor is' : 'meteors are'} falling.`, 2.5); if (!Z.length) return;
+    for (const [i, r] of Z.entries()) fx.meteor(r.center(), 0xffc060, 0xff5010, 1.6 + r.dragon.height * .14, i * .12);
+    fx.after(.75 + Z.length * .06, () => { if (mode !== 'play') return; snd.sfx('nuke'); if (!calm) fx.shake = Math.max(fx.shake, .5); const foe = battle?.r || Z.find(r => isBoss(r.data)) || Z[0]; for (let i = 0; i < (isBoss(foe.data) ? 5 : 1); i++) fx.after(i * .35, () => gunHit(foe, Infinity, true)); sweep(r => !isBoss(r.data) && Z.includes(r), foe, true); });
+  }
+  if (id === 'abField') { field = now + A.hold; for (const b of [P, M]) if (b) { fx.shield(b.center, 0xfff4c8, 0xffb020, b.dragon.height * 1.05, A.hold); fx.ring(b.center(), 0xfff0b0, 0xffa820, 5 * b.dragon.scale * b.size + 3, .7); } snd.sfx('guard'); snd.sfx('holy'); hint(`Nothing can hurt you for ${A.hold} seconds.`, 3); }
+  if (id === 'abWarp') {
+    const r = battle?.r || [...L].filter(r => dist(r, P) > 30).sort((a, b) => dist(a, P) - dist(b, P))[0] || near; let a = battle ? r.yaw + Math.PI : Math.atan2(P.pos.x - r.pos.x, P.pos.z - r.pos.z), x, z, n = 0; const l = P.r + r.r + 10, from = P.center(), up = P.fly || r.pos.y - height(r.pos.x, r.pos.z) > 6; do { x = r.pos.x + Math.sin(a) * l; z = r.pos.z + Math.cos(a) * l; a += .5; } while (!clearSpot(x, z) && n++ < 13);
+    fx.burst(from, 0xe0ffff, 0x30d0ff, 2); P.pos.set(x, up ? Math.max(r.pos.y, height(x, z) + 2) : height(x, z), z); P.fly = up; P.v = P.vy = 0; if (!up) pushOut(P.pos, P.r * .55); P.yaw = view.yaw = Math.atan2(r.pos.x - x, r.pos.z - z); M.pos.set(x - Math.cos(P.yaw) * (P.r + 3), P.pos.y, z + Math.sin(P.yaw) * (P.r + 3)); intent = goal = mintent = null; lift = null; wingsUi(); P.sync(0); M.sync(0); view.look.copy(P.center()); fx.ray(from, P.center(), 0xffffff, 0x30d0ff, .4, .5); fx.nova(P.center, 0xe0ffff, 0x30b0ff, 18); snd.sfx('zap'); P.dragon.play('claw', .6);
+    const c = P.pos.clone(); fx.after(.2, () => { gunHit(r, Infinity, true); sweep(q => q !== r && !isBoss(q.data) && q.pos.distanceTo(c) < 35, r, true); });
+  }
+  if (id === 'abDrone') { dronesTo = now + A.hold; if (!drones.length) for (let i = 0; i < 4; i++) { const g = makeDrone(); scene.add(g); drones.push({ g, next: 0, kick: 0 }); } for (const [i, d] of drones.entries()) { d.g.visible = true; d.g.position.copy(P.center()); d.next = now + .8 + i * .3; } snd.sfx('spin'); hint(`Four drones are guarding you for ${A.hold} seconds.`, 3); }
+}
+/** Tornado, Quake, Laser Eyes and Heal. */
+function ability3(id, A, near) {
+  if (id === 'abTwist') { twist = { t: 0, n: 0, on: [-.5, 0, .5].map(a => ({ p: V(P.pos.x + Math.sin(P.yaw + a) * (P.r + 6), 0, P.pos.z + Math.cos(P.yaw + a) * (P.r + 6)), a: P.yaw + a })) }; for (const w of twist.on) fx.vortex(() => w.p, 0x7aa2b8, 0x2e5068, A.hold, false, 3.2); snd.sfx('suck'); P.dragon.play('special', 1.2); hint('Three tornadoes are hunting dragons.', 3); }
+  if (id === 'abQuake') { quake = { t: 0, n: 0, at: P.pos.clone(), foe: false }; P.dragon.play('claw', .7); const g = quake.at.clone(); g.y = Math.max(0, height(g.x, g.z)) + .4; fx.ring(g, 0xffe0a0, 0xc06020, 30, 1); snd.sfx('boom'); if (!calm) fx.shake = Math.max(fx.shake, .6); hint('Earthquake!', 2); }
+  if (id === 'abEyes') { eyes = { t: 0, n: 0, r: near, dir: V(Math.sin(P.yaw), 0, Math.cos(P.yaw)) }; snd.sfx('sky'); for (const s of [-1, 1]) fx.titanBeam(() => eyeAt(s), () => eyes?.dir || V(0, 0, 1), A.hold, .5 * Math.sqrt(P.size), 220, [0xffffff, 0xff2030, 0xff6040, 0xc00010, 0xff4050, 0xa00010]); hint('Laser Eyes!', 2); }
+  if (id === 'abHeal') { healTo = now + A.hold; healAt = 0; for (const b of [P, M]) if (b) { fx.heal(b.center(), 60); fx.nova(b.center, 0xe0ffd0, 0x40e070, 6 * b.size * b.dragon.scale + 4); } snd.sfx('holy'); hint(`Full health, and healing for ${A.hold} seconds.`, 3); }
+}
+const eyeAt = s => P.mouth().add(V(Math.cos(P.yaw) * s * .28, .3, -Math.sin(P.yaw) * s * .28).multiplyScalar(P.dragon.scale * P.size));
+/** Hurts the dragon being fought, and destroys the others that `caught` picks. With no fight on, a god or the first dragon caught starts one. */
+function reap(caught) { const L = rivals.filter(r => !r.dying && !r.taken && !r.orb && caught(r)); if (!L.length) return; const foe = L.includes(battle?.r) ? battle.r : battle ? null : L.find(r => isBoss(r.data)); if (foe) gunHit(foe, Infinity, true); sweep(r => r !== foe && !isBoss(r.data) && L.includes(r), foe, true); }
+function wildStep(dt) {
+  if (P.dying || rail) { twist = quake = eyes = null; healTo = 0; return; }
+  if (twist) {
+    const T = twist; T.t += dt; for (const w of T.on) { const r = rivals.filter(r => !r.dying && !r.taken && Math.hypot(r.pos.x - w.p.x, r.pos.z - w.p.z) < 90).sort((a, b) => Math.hypot(a.pos.x - w.p.x, a.pos.z - w.p.z) - Math.hypot(b.pos.x - w.p.x, b.pos.z - w.p.z))[0]; if (r) w.a += clamp(wrap(Math.atan2(r.pos.x - w.p.x, r.pos.z - w.p.z) - w.a), -dt * 4, dt * 4); w.p.x += Math.sin(w.a) * 34 * dt; w.p.z += Math.cos(w.a) * 34 * dt; }
+    if (T.t > .3 + T.n * .4) { T.n++; reap(r => T.on.some(w => Math.hypot(r.pos.x - w.p.x, r.pos.z - w.p.z) < 11 + r.r)); } if (T.t > AB.abTwist.hold - .4) twist = null;
+  }
+  if (quake) {
+    const Q0 = quake, A = AB.abQuake; Q0.t += dt; const rad = Q0.t / A.hold * A.reach;
+    if (Q0.t > Q0.n * .2) { const i = Q0.n++; for (let k = 0; k < (low ? 3 : 5); k++) { const a = k * (low ? 2.094 : 1.257) + i * .7, x = Q0.at.x + Math.sin(a) * rad, z = Q0.at.z + Math.cos(a) * rad, y = height(x, z); if (y > 0) fx.spikes(V(x, y, z), 0xff9040, 0x4a3528, 6, 'rock', 4); } reap(r => Math.hypot(r.pos.x - Q0.at.x, r.pos.z - Q0.at.z) < rad); }
+    if (Q0.t > A.hold) quake = null;
+  }
+  if (eyes) {
+    const E = eyes; E.t += dt; if (!E.r || E.r.dying || !rivals.includes(E.r)) E.r = target(AB.abEyes.reach); const m = P.mouth(); if (E.r) { P.face(E.r.pos.x, E.r.pos.z, dt, 6); E.dir.lerp(E.r.center().sub(m).normalize(), Math.min(1, dt * 9)).normalize(); }
+    if (E.t > .25 + E.n * .4) { E.n++; const q = V(); reap(r => { q.copy(r.center()).sub(m); const l = q.dot(E.dir); return l > 0 && l < 220 && q.addScaledVector(E.dir, -l).length() < 4 + r.r; }); } if (E.t > AB.abEyes.hold) eyes = null;
+  }
+  if (now < healTo && P.f && P.f.max !== Infinity && now > healAt) { healAt = now + .5; const n = P.f.max - P.f.hp; P.f.hp = P.f.max; for (const s of ['burn', 'poison', 'stun', 'slow', 'weaken', 'blind']) P.f.st[s] = 0; if (n > 1) { ui.pop(P.head(), '+' + fmt(n), 'heal'); fx.heal(P.center(), 16); } }
+}
+/** Drones circle the player and take turns shooting, a small ray each, with no big flashes. */
+function droneStep(dt) {
+  if (P.dying || rail) dronesTo = 0; const left = dronesTo - now; if (left < -.8) { for (const d of drones) d.g.visible = false; return; }
+  const s = Math.sqrt(P.size) * 1.1, foe = left > 0 ? target(AB.abDrone.reach) : null;
+  for (const [i, d] of drones.entries()) {
+    const a = now * .9 + i * 1.571, l = P.r + 4 * s, c = P.center(), to = V(c.x + Math.cos(a) * l, c.y + P.dragon.height * .45 + Math.sin(now * 2.3 + i * 2) * .5 + (left < 0 ? 14 * -left : 0), c.z + Math.sin(a) * l), g = d.g; g.visible = true; g.position.lerp(to, Math.min(1, dt * 9)); d.kick = Math.max(0, d.kick - dt * 5); g.scale.setScalar(s * (1 + d.kick * .15) * (left < 0 ? clamp(1 + left / .8, .01, 1) : 1)); g.spin(dt);
+    const at = foe ? foe.center() : g.position.clone().add(V(Math.sin(P.yaw) * 10, 0, Math.cos(P.yaw) * 10)); g.lookAt(at); if (!foe || now < d.next || foe.dying || battle?.over) continue;
+    d.next = now + 1.2; d.kick = 1; const p = at.clone(); fx.ray(g.position.clone(), p, 0xf0ffff, 0x30d0ff, .2, .25); fx.emit(p, 6, { c: 0xffffff, c2: 0x40c8ff, speed: 6, size: .4, life: .4 }); snd.sfx('gun', .5); if (i % 2) gunHit(foe, Infinity, true); else { const q = rivals.filter(r => r !== foe && !r.dying && !r.taken && !isBoss(r.data) && r.pos.distanceTo(P.pos) < AB.abDrone.reach).sort((a, b) => dist(a, P) - dist(b, P))[0]; if (q) { fx.ray(g.position.clone(), q.center(), 0xf0ffff, 0x30d0ff, .2, .25); sweep(r => r === q, foe, true); } else gunHit(foe, Infinity, true); }
+  }
 }
 function gravStep(dt) {
   const G = grav, T = AB.abPull.hold; G.t += dt; const e = clamp(G.t / T, 0, 1) ** 2;
@@ -656,7 +710,7 @@ function gravStep(dt) {
   const on = G.on.filter(({ r }) => !r.dying && rivals.includes(r)); for (const g of on) g.r.fly = g.fly; const L = on.map(g => g.r), foe = battle?.r || L.find(r => isBoss(r.data)) || G.foe;
   if (foe && L.includes(foe)) for (let i = 0; i < (isBoss(foe.data) ? 4 : 1); i++) fx.after(i * .35, () => gunHit(foe, Infinity, true)); sweep(r => r !== foe && !isBoss(r.data) && L.includes(r), foe, true);
 }
-function abilityStep(dt) { if (grav) { if (rail || P.dying) grav = null; else gravStep(dt); } for (const id in AB) { const A = AB[id], b = $(id); b.lastChild.style.transform = `scaleY(${clamp((A.at - now) / A.cd, 0, 1).toFixed(3)})`; b.classList.toggle('on', id === 'abAll' ? now < volley : id === 'abIce' ? now < frost : id === 'abPull' && !!grav); } }
+function abilityStep(dt) { if (drones.length) droneStep(dt); wildStep(dt); if (now < field) { P.safe = Math.max(P.safe || 0, now + .2); if (P.f) { P.f.dodgeUntil = Math.max(P.f.dodgeUntil || 0, now + .2); for (const s of ['burn', 'poison', 'stun', 'slow', 'weaken', 'blind']) P.f.st[s] = 0; } } if (grav) { if (rail || P.dying) grav = null; else gravStep(dt); } for (const id in AB) { const A = AB[id], b = $(id); b.lastChild.style.transform = `scaleY(${clamp((A.at - now) / A.cd, 0, 1).toFixed(3)})`; b.classList.toggle('on', id === 'abAll' ? now < volley : id === 'abIce' ? now < frost : id === 'abPull' ? !!grav : id === 'abField' ? now < field : id === 'abDrone' ? now < dronesTo : id === 'abTwist' ? !!twist : id === 'abQuake' ? !!quake : id === 'abEyes' ? !!eyes : id === 'abHeal' && now < healTo); } }
 
 // The Titan Cannon: charge, one giant bullet, then a plasma beam across the valley. It finishes its shot even if the bullet already won.
 const TI = { slug: .9, beam: 1.7, end: 4.3 }, titans = () => P?.titan || M?.titan; let wideT = 0;
