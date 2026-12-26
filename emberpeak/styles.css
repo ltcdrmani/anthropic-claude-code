@@ -1,6 +1,6 @@
 :root{color-scheme:dark;--moss:#0c2624;--moss2:#16403a;--bone:#f6ecd6;--dim:#b9c9b8;--ember:#ff8b3d;--gem:#86ecd8;--hp:#9ad64f;--line:#f6ecd62e;--face:"Grenze Gotisch","Luminari","Palatino Linotype",serif;--body:"Alegreya Sans","Gill Sans","Trebuchet MS",sans-serif;
 --t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--u:1}
-#me,#foe,#drill,#menu,#map,#hint,#warn,#flee,#moves,#wings,#stick,#panel,#result,#title p,#title .big,#load{zoom:var(--u)}
+#me,#foe,#drill,#menu,#map,#hint,#warn,#flee,#moves,#wings,#abil,#stick,#panel,#result,#title p,#title .big,#load{zoom:var(--u)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}body{margin:0;overflow:hidden;background:#17424a;color:var(--bone);font:500 17px/1.35 var(--body);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--face);font-weight:700;line-height:1.02}
@@ -108,3 +108,11 @@ body:not(.fighting) #mind{display:none}
 #hint,.godly #hint{top:calc(158px + var(--t,0px));bottom:auto;left:calc(170px + var(--l));right:calc(240px + var(--r));width:auto;max-width:none;transform:none;font-size:14px;padding:5px 10px}
 .godly #moves{grid-template-columns:repeat(3,auto)}.mv,#mv-rail{width:98px;height:62px}#mv-rail{grid-column:auto;flex-direction:column;font-size:12px}.godly #hint{right:calc(12px + var(--r))}}
 .mv.up{box-shadow:inset 0 0 0 3px #ffc94d,0 5px 16px #0007}.mv.up::after{content:'★';position:absolute;right:10px;top:5px;font-size:15px;color:#ffd76a}.mv.up.want{box-shadow:inset 0 0 0 5px #fff,0 5px 16px #0007}
+/* gun abilities, bottom left (owner only) */
+#abil{position:fixed;left:calc(12px + var(--l));bottom:calc(16px + var(--b));display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(310px,calc(50vw - 312px))}.godly #abil{width:min(310px,calc(50vw - 386px))}
+#abil button{position:relative;overflow:hidden;height:47px;min-width:0;padding:0 8px;border:0;border-radius:5px 16px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:none;box-shadow:inset 0 0 0 2px #ffffff40;text-shadow:0 1px 3px #000a}
+#abil svg{width:22px;height:22px;flex:none}#abil kbd{font:800 14px var(--body);opacity:.8}#abil i{position:absolute;inset:0;background:#04100fc2;transform:scaleY(0);transform-origin:50% 100%;pointer-events:none}#abil .on{box-shadow:inset 0 0 0 4px #fff}
+#abAll{background:linear-gradient(130deg,#b8350f,#7a1020)}#abIce{background:linear-gradient(130deg,#1c7fa8,#174a80)}#abZap{background:linear-gradient(130deg,#4a4fd0,#2a2380)}#abPull{background:linear-gradient(130deg,#7a2fb0,#33125e)}
+.training #abil,.asleep #abil{display:none}
+@media(max-width:1380px) and (pointer:fine){#abil kbd{display:none}}@media(max-width:1180px) and (pointer:fine){#abil span{display:none}#abil,.godly #abil{width:max(100px,min(200px,calc(50vw - 386px)))}}
+@media(pointer:coarse){#abil,.godly #abil{display:flex;gap:4px;width:min(196px,calc(100vw - 232px));bottom:calc(10px + var(--b))}.training #abil,.asleep #abil{display:none}#abil button{flex:1;height:46px;padding:0}#abil span,#abil kbd{display:none}body:has(#abil):not(.training) #stick{width:116px;height:116px;bottom:calc(63px + var(--b))}}

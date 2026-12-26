@@ -104,7 +104,7 @@ export const TITAN = { bullet: STORE ? 1.1 : 60, beam: STORE ? .2 : 25, ticks: 6
 export const GUN = { rate: 1, mult: STORE ? .5 : 25, hot: STORE ? 4 : Infinity, cool: STORE ? 2.6 : 1.2, blast: 1700 };   // rounds a second, share of power, seconds to overheat, seconds to cool, blast radius
 export function shoot(a, d, now, rnd = Math.random, mult = GUN.mult, pierce = false) {
   const r = { dmg: 0, guarded: false, revived: false, ko: false }; if (!alive(a) || !alive(d)) return r;
-  if (now < d.dodgeUntil) { r.immune = r.missed = r.dodged = true; return r; } if (a.jammed) { r.immune = r.missed = true; return r; } if (!STORE && (a.god || mult === Infinity || d.weak === Infinity)) return infinite(d, r, now, mult === Infinity ? 3 : 1); if (now < d.wardUntil && !pierce) { r.immune = true; return r; }
+  if (now < d.dodgeUntil) { r.immune = r.missed = r.dodged = true; return r; } if (a.jammed) { r.immune = r.missed = true; return r; } if (!STORE && (a.god || mult === Infinity || d.weak === Infinity)) return infinite(d, r, now, mult === Infinity ? 4 : 1); if (now < d.wardUntil && !pierce) { r.immune = true; return r; }
   let dmg = a.power * mult * (d.weak || 1) * (.8 + rnd() * .4); if (now < d.guardUntil) { r.guarded = true; dmg *= .2; }
   if (d.shield > 0) { const s = Math.min(d.shield, dmg); d.shield -= s; dmg -= s; }
   r.dmg = dmg; lose(d, dmg); settle(d, r); return r;
