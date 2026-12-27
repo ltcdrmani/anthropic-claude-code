@@ -191,6 +191,17 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 .also{display:block;margin-top:8px;font-size:14.5px;font-style:normal}
 .opening{margin:10px 0;padding:10px 12px;border:3px double #8a4b1f;background:#f7d58a;text-align:center;font-size:15px;line-height:1.3}.opening b{display:block;font-size:19px}.news .opening .go{margin:8px 0 0;width:100%;background:#0f6b70;box-shadow:inset 0 -5px 0 #0a474b;font-size:17px}
 #air .snow.b{opacity:.32}
+.nightfall{background:radial-gradient(ellipse at 33% 88%,#ff9a3a33,#0000 26%),radial-gradient(ellipse at 67% 88%,#ff9a3a33,#0000 26%),linear-gradient(#060a2acc,#0b0f35b0 60%,#160f2a99)}[data-night="1"] .pane{background:linear-gradient(#040718,#101a45 70%,#25305e)}
+.nightcounter{pointer-events:none;background:radial-gradient(ellipse at 50% 34%,#ffb45a26,#0b0d3066 62%,#070a2a99)}
+#phone{z-index:5;display:block}#phone svg{width:100%;height:100%}#phone .flag{left:50%;top:-30px;bottom:auto;transform:translateX(-50%);background:#a3231d;white-space:nowrap}#phone .meter{left:4%;width:92%;bottom:-6px}
+#phone.ringing svg{animation:ringing .12s linear infinite alternate}#phone.ringing::before{content:"";position:absolute;inset:-16px;border-radius:50%;background:radial-gradient(#ffe08acc,#ffcf4d55 55%,#0000 72%);animation:hearth .4s ease-in-out infinite alternate}@keyframes ringing{from{transform:rotate(-5deg)}to{transform:rotate(5deg) translateY(-3px)}}
+.rider .pbar{display:none}
+.talk .caller{display:flex;align-items:center;gap:14px;text-align:left}.talk .mug{flex:none;width:92px;height:100px}.talk .mug svg{width:100%;height:100%}.talk .says{flex:1;background:#fffdf6;color:#4d2c05;border-radius:16px;padding:10px 14px}.talk .says p{margin:2px 0 0;font-size:18px;line-height:1.3}
+.talk .wants{display:flex;justify-content:center;gap:10px;margin:10px 0 2px}.talk .wants i{position:relative;width:78px;height:65px}.talk .wants svg,.talk .wants img{width:100%;height:100%}.talk .wants em{position:absolute;right:-6px;bottom:-4px;width:30px;height:30px;padding:3px;border-radius:50%;background:#fff6e3}
+.talk .go.reply{font-size:18px;line-height:1.2;padding:8px 12px}
+@media (max-height:480px){.talk{width:min(700px,100%);padding:14px 20px}.talk .replies{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dusk{width:min(700px,100%);padding:14px 20px}.dusk .ph{display:none}}
+.dusk .ph{width:84px;height:84px;margin:0 auto}.dusk .ph svg{width:100%;height:100%}.dusk ul{text-align:left;margin:0 0 8px;padding-left:22px;font-size:16px;line-height:1.35}.dusk p{margin:8px 0 10px}
+.fam.night>p{text-align:center;font-size:15px;margin:2px 0}.fam.night .miss{color:#9c2b26}
 .board{position:absolute;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px;border-radius:14px;background:linear-gradient(#a9713c,#7f4b23);border:6px solid #54301a;box-shadow:0 -9px 0 -1px #fbfdff,0 12px 16px #0006;color:#fff3d6;font-weight:700;text-align:center;pointer-events:none}
 .board::after{content:"";position:absolute;top:100%;left:50%;width:16px;height:40px;margin-left:-8px;background:#54301a}
 .board small{font-size:23px;line-height:1.1}.board b{font-size:58px;line-height:1;font-variant-numeric:tabular-nums}.board.late b{color:#ffd34e;animation:need2 .5s ease-in-out infinite alternate}@keyframes need2{to{transform:scale(1.12)}}
@@ -321,7 +332,7 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
             "No deal" keeps the full price but halves the tip.                                   */
 let VIP_FAMILY = [
   { id:'vihaan', name:'Vihaan', role:'Brother', sprite:'guest.vihaan',
-    secret:{ lines:{ chai:'Dino says it’s chai time! Extra foamy!', pongal:'Pongal! Dino wants all the cashews!', halwa:'Orange dessert! Biggest bowl, please!', saag:'Dino is a leaf-eater. Green stuff, please!' },
+    secret:{ lines:{ chai:'Dino says it’s chai time! Extra foamy!', pongal:'Pongal! Dino wants all the cashews!', halwa:'Orange dessert! Biggest bowl, please!', saag:'Dino is a leaf-eater. Green stuff, please!', butterchicken:'Butter chicken! Dino gets the naan!', biryani:'A millianore’s biryani, please! Biggest pot!' },
       quotes:['“Only millianores know about the {dish},” whispers Vihaan, very loudly.','“The secret menu is so secret I told everyone,” says Vihaan about the {dish}.','“Dino tried the {dish}. Dino has moved in,” says Vihaan.'] },
     line:['The dino wants five of them too!','I’m a millianore! Ten cocoas, please!','Millianores drink TEN cocoas. It’s the law.'],
     // "millianore" is spelled his way, on purpose
@@ -339,7 +350,7 @@ let VIP_FAMILY = [
     ],
     sadQuotes:['“Dino is not angry. Dino is just very hungry,” says Vihaan.'] },
   { id:'suji', name:'Suji', role:'Mom', sprite:'guest.suji',
-    secret:{ lines:{ chai:'Kanna, oru masala chai! Sugar kammi, okay?', pongal:'Pongal-ah! Ghee konjam kammi podu, kanna!', halwa:'Gajar halwa! Carrot irukku, so healthy dhaan!', saag:'Aiyo, full green! Saag kudu, super kanna!' },
+    secret:{ lines:{ chai:'Kanna, oru masala chai! Sugar kammi, okay?', pongal:'Pongal-ah! Ghee konjam kammi podu, kanna!', halwa:'Gajar halwa! Carrot irukku, so healthy dhaan!', saag:'Aiyo, full green! Saag kudu, super kanna!', butterchicken:'Butter chicken-ah? Butter kammi, chicken jaasthi!', biryani:'Biryani vaasanai theru varaikkum varudhu, kanna!' },
       quotes:['“{Dish} semma! Naan kooda ivlo nalla panna maatten. Don’t print that,” says Suji.','“{Dish}-ku full marks. Recipe kudunga!” demands Suji.'] },
     // some visits she skips the secret menu (skip = how often) and grumbles about everything else instead
     grumble:{ skip:.6,
@@ -368,7 +379,7 @@ let VIP_FAMILY = [
     sadQuotes:['“Karthik’s café never makes me wait. Karthik’s café also calls its mother every day,” says Suji.','“Naan compare panna maatten. But Karthik’s café...” says Suji, comparing for forty minutes.',
       '“Evlo neram pa? I could have made sambar for the whole street,” says Suji.'] },
   { id:'mani', name:'Mani', role:'Dad', sprite:'guest.mani',
-    secret:{ lines:{ chai:'I’ll call you back. They have masala chai!', pongal:'Hold the line... is that ghee pongal?', halwa:'Cancel my three o’clock. Gajar halwa, please!', saag:'Put me on mute. Saag and makki roti, please!' },
+    secret:{ lines:{ chai:'I’ll call you back. They have masala chai!', pongal:'Hold the line... is that ghee pongal?', halwa:'Cancel my three o’clock. Gajar halwa, please!', saag:'Put me on mute. Saag and makki roti, please!', butterchicken:'I have to drop. Butter chicken just joined the call.', biryani:'Move my whole afternoon. They have biryani!' },
       quotes:['“I hung up on my boss for the {dish}. Worth it,” says Mani.','Mani ordered the {dish}, then forgot to ask for a discount.'] },
     line:'Hold on, I’m on a call—just the usual, please!',
     call:{ seconds:28, tipTimes:3, thanks:['Hold on, gotta tell them how fast this place is!'],
@@ -413,6 +424,8 @@ const FOODS = {   // cook = seconds, station = where it is made, top = the toppi
   venpongal:  { cafe:'desi', name:'ghee pongal',      price:14, station:'pot',     cook:7,   top:'coriander', recipe:true },
   gajar:      { cafe:'desi', name:'gajar halwa',      price:14, station:'griddle', cook:6,   top:'nuts', recipe:true },
   sarson:     { cafe:'desi', name:'saag and makki roti', price:16, station:'griddle', cook:7, recipe:true },
+  butterchicken: { cafe:'desi', name:'butter chicken',  price:40, station:'griddle', cook:8, recipe:true, secret:true },
+  biryani:    { cafe:'desi', name:'chicken biryani',  price:46, station:'pot',     cook:9,   recipe:true, secret:true },
   megabadam:  { cafe:'desi', name:'Mega Tray of 10 badam milks', price:40, tray:'badam' },
   megasamosa: { cafe:'desi', name:'Mega Tray of 10 samosas', price:44, tray:'samosa', bake:4 },
   megacocoa:  { name:'Mega Tray of 10 hot chocolates', price:40, tray:'cocoa' },
@@ -522,6 +535,31 @@ const difficulty = day => ({              // the family-friendly ramp
 /* ---- The Snow Stand: a bonus round outside after every 5th day. One guest at a time, no hearts, most coins wins. ---- */
 const STAND = { every:5, seconds:day=>day<10?60:120, patience:26, perItem:8, twoItems:.25, pay:1 };   // pay: guests pay full price out here
 
+/* ---- The night shift: after every day at the Indian café. Fewer walk-ins, phone orders, delivery animals. No hearts;
+   a missed call takes a paw off the newspaper's rating. ring = seconds to pick up, pay = what phone orders pay. ---- */
+const NIGHT = { calls:day=>Math.min(2+Math.floor(day/2),6), walkins:day=>Math.min(1+Math.floor(day/4),3), ring:day=>Math.max(8-day*.2,6),
+  gap:day=>Math.max(13-day*.6,7), twoItems:.45, pay:.8, tips:[1.3,.8,.4], missed:1, rude:.25 };       // tips: by how many rude answers you gave
+const TALK = {
+  first:['Hello! How can I help you?','What do you want?'], second:['That sounds great! Thank you for ordering.','Are you sure? That takes a lot of work to make.'],
+  hello:['Hello? Is this The Masala Paw?','Hi there! Are you still open?','Brrr! It’s too snowy to walk over. Hello?','Hello? My tummy is making noises.'],
+  nice:['Oh, how sweet! Could I have {order}, please?','What a lovely voice! I’d love {order}.','You sound cozy. Please may I have {order}?'],
+  rude:['Oh! Um... I want {order}. And some manners.','Goodness. Bad day? I’ll have {order}.','Well! I WANT {order}, thank you very much.'],
+  bye:['Yay! I’ll wait by the window.','Thank you! You made my night.','Wonderful! My slippers are doing a dance.'], better:['That’s more like it. Thank you!','Okay, you’re forgiven. Bye!'],
+  drop:['Hmph! Fine. Just {order}, then.','Oh. Well... only {order}, I guess.'], sure:['YES, I’m sure. Hmph!','It’s your job! Yes, I’m sure.'],
+};
+const TALKERS = {      // the family rings up too, one of them a night
+  vihaan:{ want:['samosa+chutney','badam+nuts'], hello:'Hello, it’s me, the millianore! Dino pressed the buttons.', nice:'You’re nice! Millianores want {order}, please!', rude:'Dino wants {order}. Dino also wants you to say please.', bye:'Yesss! Dino is running in circles!', sure:'Millianores are ALWAYS sure!',
+    great:'I called and food came. The phone is magic.', grumpy:'The phone man was grumpy. Dino hung up on him. With his tail.', missed:'It rang and rang. Dino thinks the phone was asleep.' },
+  suji:{ want:['rasam+coriander','masala+tulsi'], hello:'Hello kanna, naan dhaan. Saaptiya?', nice:'Aww, enna oru mariyaadhai! {order} anuppu, kanna.', rude:'Enna pechu idhu?! Karthik phone-la vanakkam solluvaan! {order} venum.', bye:'Seri kanna, sweater pottuko. Bye bye bye bye.', sure:'Velai-ah? Naan daily moonu velai samaikaren!',
+    great:'Phone-la pesinadhu romba nalla irundhudhu. Food-um super!', grumpy:'Karthik’s café says “vanakkam” first. I am only saying.', missed:'Phone edukala. Karthik first ring-laye eduppaan.' },
+  mani:{ want:['masala','paratha+butter'], hello:'Hi, quick one. You’re on hold. No wait, I’m on hold.', nice:'Great energy. Let’s action {order}.', rude:'Noted. I’ll circle back with {order}.', bye:'Perfect. Send me a calendar invite for the chai.', sure:'I’ve run the numbers. Yes, I’m sure.',
+    great:'Best call I had all day, and I had nineteen.', grumpy:'Tone needs work. Paratha exceeded targets.', missed:'Left a voicemail. Then left a voicemail about the voicemail.' },
+};
+const NIGHT_REVIEWS = { great:['Such a friendly voice! And the food was still steaming.','I ordered in pajamas. Best night of the winter.','The delivery animal bowed. I bowed back. We’re friends now.'],
+  ok:['Tasty, but it took a while. I ate a mitten.','Lovely call. Slow sleigh.'], grumpy:['Yummy food. Grumpy phone.','They asked if I was SURE. About dinner!','The chai was warm. The phone call was not.'],
+  missed:['Nobody picked up. I had toast. Sad toast.','I let it ring and ring. My soup of tears was cold.','I sang along to the ringing. All of it.'] };
+const COURIERS = ['guest.rider1','guest.rider2','guest.rider3','guest.rider4'];
+
 /* ---- Special weather. A fixed rotation, about 2 days in 5; Day 1 is always normal. ---- */
 const WEATHER = {
   blizzard:{ name:'Blizzard Rush', paper:'Blizzard', text:'Extra guests, all craving hot drinks. Snow‑day tips!',
@@ -561,7 +599,11 @@ const CAFES = {
     paper:'The Frosty Forest Gazette', price:'1 acorn', store:STORE_NAME, keeper:'guest.fox', hello:'Welcome in! Mind the icicles.', recipes:STORE.recipes, secret:STORE.secret, swap:[] },
   desi:{ id:'desi', name:'The Masala Paw', save:'masala-paw-cafe', family:DESI_FAMILY, taps:['masala','badam','kaapi'], pot:'rasam', griddle:'paratha', cookie:'nankhatai', oven:'Nankhatai or Samosa',
     menu:day=>day===1?['masala','masala','badam','nankhatai','nankhatai','paratha']:['masala','badam','nankhatai','samosa','rasam','paratha'],
-    paper:'The Chai Times', price:'1 cashew', store:'Pinecone Masala Mart', keeper:'guest.cat', hello:'Vanakkam! Namaste! Mind the chillies.', secret:[],
+    paper:'The Chai Times', price:'1 cashew', store:'Pinecone Masala Mart', keeper:'guest.cat', hello:'Vanakkam! Namaste! Mind the chillies.',
+    secret:[
+      { id:'butterchicken', name:'Butter chicken',  text:'Creamy tomato gravy, warm naan',      prices:[1200] },
+      { id:'biryani',       name:'Chicken biryani', text:'Sealed pot, saffron rice, fried onion', prices:[1700] },
+    ],
     recipes:[
       { id:'kaapi',     name:'Filter kaapi', text:'Adds a third drink tap',             prices:[150] },
       { id:'til',       name:'Til laddoo',   text:'Oven. Sesame and jaggery',           prices:[290] },
@@ -812,6 +854,8 @@ const FOOD_ART = {
   halwa:()=>KADAI+`<path d="M20 45Q28 18 60 15Q93 18 100 45Q84 56 60 56T20 45Z" fill="url(#cHalwa)" filter="url(#crumb)"/><g stroke-width="2.600" stroke-linecap="round" fill="none" filter="url(#glaze)">${[[30,40,-30],[38,30,20],[48,24,-10],[58,20,35],[70,22,-25],[80,28,15],[90,38,50],[34,48,10],[46,46,-40],[58,50,5],[72,48,30],[84,46,-15],[52,34,60],[66,34,-50],[76,38,-5],[44,38,15]].map(([x,y,a],i)=>`<path transform="rotate(${a} ${x} ${y})" d="M${x-6} ${y}q6 -3 12 0" stroke="${['#ff8a3c','#e2551b','#ffa85c'][i%3]}"/>`).join('')}</g>${CASHEW(47,29,-10)}${CASHEW(74,33,40)}<g filter="url(#glaze)">${[[58,24,20],[66,42,-30],[38,40,50],[84,42,10],[54,42,70]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="4.500" ry="2" transform="rotate(${a} ${x} ${y})" fill="#8cc152"/>`).join('')}${[[62,32],[42,46],[78,47]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3.600" ry="2.800" fill="#5a2116"/>`).join('')}</g>`,
   saag:()=>`<g filter="url(#dough)"><ellipse cx="78" cy="36" rx="35" ry="29" fill="url(#cRoti)" transform="rotate(16 78 36)"/></g><g filter="url(#dough)"><ellipse cx="42" cy="34" rx="35" ry="28" fill="url(#cRoti)" transform="rotate(-14 42 34)"/></g>${[[27,22,4],[38,17,3],[50,24,4.500],[33,31,3],[60,17,3],[44,36,3],[20,33,3.500],[86,20,4],[96,29,3.500],[80,28,2.500],[103,40,3],[73,15,2.500],[56,32,2.500]].map(([x,y,q],i)=>`<ellipse cx="${x}" cy="${y}" rx="${q}" ry="${q*.6}" transform="rotate(${i*31} ${x} ${y})" fill="#6b300a" fill-opacity=".6" filter="url(#blur1)"/>`).join('')}<g transform="translate(9 17) scale(.85)">${KADAI}<path d="M19 45Q30 28 60 26Q92 28 101 45Q84 56 60 56T19 45Z" fill="url(#cSaag)" filter="url(#crumb)"/><path d="M32 42q12 -9 26 -5t30 -1" stroke="#8fc063" stroke-width="3" stroke-opacity=".6" fill="none" stroke-linecap="round" filter="url(#blur1)"/><ellipse cx="62" cy="42" rx="18" ry="6" fill="#ffe27a" fill-opacity=".6"/><g filter="url(#glaze)"><path d="M52 34L66 30L75 36L61 41Z" fill="#fff0a8"/><path d="M52 34L61 41V46L52 39ZM61 41L75 36V41L61 46Z" fill="#efc75a"/></g>${SPECKS([[36,46],[46,38],[82,46],[88,40]],'#c9302a',1.800)}</g>`,
   megacocoa:()=>megaArt(10,'megacocoa'),
+  butterchicken:()=>`<g filter="url(#dough)"><path d="M58 40Q60 10 88 6Q116 6 114 32Q110 54 82 56Q60 56 58 40Z" fill="url(#cRoti)"/></g>${[[78,18,5],[94,14,4],[104,28,5],[88,30,4],[72,32,3.500]].map(([x,y,q])=>`<ellipse cx="${x}" cy="${y}" rx="${q}" ry="${q*.65}" fill="#7a3a10" fill-opacity=".6" filter="url(#blur1)"/>`).join('')}<g transform="translate(-2 8) scale(.95)">${KADAI}<ellipse cx="60" cy="44" rx="41" ry="12" fill="#e2611c" filter="url(#glaze)"/><g filter="url(#bread)">${[[36,40,15,10,-14],[60,35,17,11,8],[84,41,14,9.500,18],[50,47,14,8,4],[73,48,13,7.500,-10]].map(([x,y,a,b,q])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${q} ${x} ${y})" fill="#d9581a"/>`).join('')}</g><path d="M26 44Q34 34 45 41T64 38T82 45T97 41" stroke="#ffb068" stroke-width="4" stroke-opacity=".75" fill="none" stroke-linecap="round" filter="url(#blur1)"/><path d="M31 47Q42 38 54 45Q66 52 77 42Q84 37 92 43" stroke="#fff4dc" stroke-width="3.500" fill="none" stroke-linecap="round" filter="url(#glaze)"/><g filter="url(#glaze)"><path d="M51 30L63 26L72 31L60 36Z" fill="#fff3b0"/><path d="M51 30L60 36V41L51 35ZM60 36L72 31V36L60 41Z" fill="#efc75a"/></g>${CORI(82,40,24,.55)}${CORI(38,40,-20,.5)}</g>`,
+  biryani:()=>`<path d="M16 52Q10 95 44 96H76Q110 95 104 52Z" fill="url(#cClay)" filter="url(#dough)"/><path d="M15 66Q60 80 105 66" stroke="#ffe3bd" stroke-width="3" stroke-dasharray="7 6" fill="none" stroke-opacity=".85"/><ellipse cx="60" cy="52" rx="48" ry="14" fill="#c4703c" filter="url(#dough)"/><ellipse cx="60" cy="53" rx="42" ry="11" fill="#5a2a12"/><path d="M19 52Q26 22 60 18Q95 22 101 52Q84 63 60 63T19 52Z" fill="#f6d27a" filter="url(#crumb)"/><g filter="url(#glaze)">${Array.from({length:46},(_,i)=>{ const a=i*2.399, d=Math.sqrt((i+.5)/46), x=60+37*d*Math.cos(a), y=42+17*d*Math.sin(a); return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="5" ry="1.500" transform="rotate(${i*47%180} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${['#fff8e2','#f7a823','#fff1c4','#fdfaf0','#e9861c'][i%5]}"/>`; }).join('')}</g><g filter="url(#bread)"><path d="M38 40Q32 24 48 20Q64 20 62 34Q58 46 46 45Z" fill="#b9551c"/><path d="M58 27L74 15" stroke="#f4e4c4" stroke-width="6" stroke-linecap="round"/><circle cx="76" cy="12" r="4" fill="#fbf0d8"/><circle cx="79" cy="17" r="4" fill="#fbf0d8"/><ellipse cx="80" cy="42" rx="12" ry="8" fill="#c2611f"/></g><path d="M66 37q5 -6 11 -2M30 48q6 -5 12 0M56 52q6 -5 12 0M84 33q5 -4 9 1" stroke="#5e2609" stroke-width="2.600" fill="none" stroke-linecap="round" filter="url(#glaze)"/>${CASHEW(33,40,-30)}${CASHEW(72,51,25)}${HERB(66,33,28,.6)}${HERB(58,33,-20,.6)}`,
   megacookies:()=>megaArt(10,'megacookies'), megabadam:()=>megaArt(10,'megabadam'), megasamosa:()=>megaArt(10,'megasamosa'),
 };
 function megaArt(n,kind,raw){     // one tray, ten cups or cookies in two rows of five
@@ -911,6 +955,7 @@ function critter(o){
   // hats
   if(hat==='santa') top=`<path d="M46 60Q54 10 104 8Q150 10 170 50Q150 38 142 60Z" fill="#c9372f"/><rect x="38" y="50" width="122" height="20" rx="10" fill="#fff"/><circle cx="170" cy="54" r="13" fill="#fff"/>`;
   if(hat==='beanie') top=`<path d="M48 60Q50 18 100 18T152 60Z" fill="${o.hatColor||'#3f7f9d'}"/><path d="M62 34l12 12l12 -12l14 12l14 -12l12 12l12 -12" stroke="#fff" stroke-width="5" fill="none"/><rect x="42" y="50" width="116" height="17" rx="8" fill="#fff6e3"/><circle cx="100" cy="15" r="12" fill="#fff6e3"/>`;
+  if(hat==='helmet') top=`<path d="M46 68Q44 16 100 14T154 68Q100 54 46 68Z" fill="${o.hatColor}"/><path d="M88 15Q100 12 112 15L114 57Q100 55 86 57Z" fill="#fff" fill-opacity=".85"/><path d="M58 46Q62 28 80 22" stroke="#fff" stroke-width="5" stroke-opacity=".6" fill="none" stroke-linecap="round"/><path d="M46 66Q100 50 154 66L152 75Q100 60 48 75Z" fill="#2b2f3a"/><circle cx="100" cy="32" r="8" fill="#ffe9a6"/>`;
   if(hat==='top') top=`<rect x="64" y="6" width="72" height="42" rx="5" fill="#2f3743"/><rect x="64" y="34" width="72" height="11" fill="#c9372f"/><rect x="46" y="44" width="108" height="11" rx="5" fill="#2f3743"/>`;
   if(hat==='muffs') top=`<path d="M43 88Q42 32 100 32T157 88" fill="none" stroke="#b5342f" stroke-width="8"/><circle cx="42" cy="94" r="15" fill="#e8695f"/><circle cx="158" cy="94" r="15" fill="#e8695f"/>`;
   if(hat==='bob') top=`<path d="M34 112Q18 44 70 26Q124 6 160 42Q182 68 168 122Q150 110 150 78Q118 74 88 48Q74 72 54 78Q54 104 34 112Z" fill="#f1c84e" stroke="#c08f1e" stroke-width="2.500"/><path d="M44 92Q36 54 74 36M58 66Q66 48 84 38M100 46Q124 62 152 66M96 32Q130 30 156 58M160 74Q166 92 162 108" stroke="#c9962a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M58 40Q76 24 97 27L95 40Q92 52 79 51Q64 52 58 40ZM103 27Q126 26 142 42Q136 54 121 51Q107 48 103 27Z" fill="#2b2330"/><path d="M95 30H105" stroke="#2b2330" stroke-width="5"/><path d="M68 38q8 -6 16 -6M114 33q9 1 15 6" stroke="#fff" stroke-width="3" stroke-opacity=".5" stroke-linecap="round" fill="none"/>`;
@@ -923,6 +968,7 @@ function critter(o){
   if(o.brows) f+=`<path d="M62 71L87 77M138 71L113 77" stroke="#8a5a1a" stroke-width="5" stroke-linecap="round"/>`;
   if(prop==='pearls') p=[[66,150],[77,156],[88,160],[100,162],[112,160],[123,156],[134,150]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="#fffaf0" stroke="#cbb9a0" stroke-width="1.500"/>`).join('');
   if(prop==='beard') f+=`<path d="M58 108Q70 106 82 112Q92 118 100 113Q108 118 118 112Q130 106 142 108Q148 148 122 164Q100 178 78 164Q52 148 58 108Z" fill="#f6f2ea" stroke="#cfc6b6" stroke-width="2"/><path d="M72 130Q78 146 88 154M100 138V164M128 130Q122 146 112 154" stroke="#cfc6b6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M88 122Q100 132 112 122Q100 142 88 122Z" fill="#8b2c25"/>`;
+  if(prop==='bag') p=`<path d="M58 148L132 214" stroke="#ffe9a6" stroke-width="9"/><rect x="112" y="158" width="72" height="56" rx="8" fill="#c9372f"/><rect x="112" y="158" width="72" height="15" rx="7" fill="#e2685c"/><path d="M148 180q-13 0 -13 13q13 10 26 0q0 -13 -13 -13ZM148 176v5" fill="#fff3d6" stroke="#fff3d6" stroke-width="3"/><path d="M134 199H162" stroke="#fff3d6" stroke-width="4" stroke-linecap="round"/><ellipse cx="112" cy="196" rx="14" ry="12" fill="${fur}"/>`;
   if(prop==='phone') p=`<path d="M150 216Q196 196 180 128" stroke="${coat||fur}" stroke-width="27" fill="none" stroke-linecap="round"/><rect x="159" y="62" width="19" height="58" rx="6" fill="#20242c" stroke="#79869a" stroke-width="3" transform="rotate(8 168 90)"/><ellipse cx="177" cy="112" rx="15" ry="12" fill="${fur}"/><path d="M183 66q8 6 6 16M190 58q11 10 8 27" stroke="#ffe09a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
   if(top) f+=`<path d="M46 66Q100 84 154 66L152 74Q100 92 48 74Z" fill="#1c0a04" fill-opacity=".2"/>`;
   if(top&&!b.includes('class="ears"')) top=`<g class="ears">${top}</g>`;   // no ears? the hat hops instead
@@ -940,6 +986,8 @@ const GUEST_ART = {
   snowman:{kind:'snowman',fur:'#fbfdff',light:'#fff',scarf:'#c9372f',hat:'top'},
   gingerbread:{kind:'gingerbread',fur:'#b9692f',light:'#c97c40',coat:'#b5342f'},
   cat:{kind:'cat',fur:'#8b8f9b',light:'#f2efe9',inner:'#eab4ad',scarf:'#e0a02c',hat:'muffs'},
+  rider1:{kind:'reindeer',fur:'#a96f42',light:'#ecc99d',coat:'#e07b1a',hat:'helmet',hatColor:'#e8a21c',prop:'bag'}, rider2:{kind:'bunny',fur:'#e9d7c6',light:'#fff',coat:'#1f8a8a',hat:'helmet',hatColor:'#d9483b',prop:'bag'},
+  rider3:{kind:'penguin',fur:'#46587a',light:'#fff',coat:'#8e2f56',hat:'helmet',hatColor:'#2f9a94',prop:'bag'}, rider4:{kind:'fox',fur:'#d9743a',light:'#fff3e0',coat:'#35507e',hat:'helmet',hatColor:'#f0c234',prop:'bag'},
   karen:{kind:'cat',fur:'#f0d3ae',light:'#fff6ea',inner:'#eab4ad',coat:'#c2407c',hat:'bob',prop:'pearls',lashes:true,brows:true},
   lola:{kind:'fox',fur:'#e58ba9',light:'#fff1f5',coat:'#5a4b9e',hat:'muffs',prop:'phone',lashes:true},
   gus:{kind:'reindeer',fur:'#8e6b4e',light:'#e4cba9',coat:'#46603f',glasses:true,prop:'beard'},
@@ -973,6 +1021,7 @@ function drawing(key,w,h){
     case 'bg': return id==='outside'?outsideArt(w,h):id==='dining'?diningArt(w,h):counterArt(w,h);
     case 'plate': return svg(200,150,`<ellipse cx="112" cy="124" rx="100" ry="28" fill="url(#gShade)"/><ellipse class="ring" cx="100" cy="110" rx="97" ry="33" fill="#ffd34e"/><ellipse cx="100" cy="117" rx="84" ry="26" fill="#9c8d74"/><ellipse cx="100" cy="110" rx="88" ry="27" fill="url(#gPlate)" stroke="#fff" stroke-width="2"/><ellipse cx="100" cy="109" rx="64" ry="17" fill="#cfc3ad"/><ellipse cx="101" cy="111" rx="61" ry="14.5" fill="url(#gPlate)"/><path d="M22 110h9M169 110h9M42 125l7 -5M158 125l-7 -5M42 95l7 5M158 95l-7 5" stroke="#b5342f" stroke-width="4" stroke-linecap="round"/>`);
     case 'sink': return sinkArt(+id);
+    case 'phone': return svg(120,120,`<ellipse cx="62" cy="110" rx="52" ry="8" fill="#0004"/><path d="M26 62Q30 50 42 50H78Q90 50 94 62L106 98Q108 108 98 108H22Q12 108 14 98Z" fill="#1f8a8a"/><path d="M26 62Q30 50 42 50H78Q90 50 94 62L106 98Q108 108 98 108H22Q12 108 14 98Z" fill="url(#gBox)"/><circle cx="60" cy="80" r="23" fill="url(#gBrass)"/><circle cx="60" cy="80" r="19" fill="#fff3d6"/>${Array.from({length:9},(_,i)=>{ const a=i*.62-.9; return `<circle cx="${60+13*Math.cos(a)}" cy="${80+13*Math.sin(a)}" r="3.400" fill="#5b3017"/>`; }).join('')}<circle cx="60" cy="80" r="5" fill="url(#gBrass)"/><path d="M40 52V42M80 52V42" stroke="url(#gBrass)" stroke-width="9" stroke-linecap="round"/><g class="handset"><path d="M10 40Q8 18 60 18T110 40Q111 50 100 50H90Q82 50 82 42Q82 35 60 35T38 42Q38 50 30 50H20Q9 50 10 40Z" fill="#14666a"/><path d="M20 30Q34 22 60 22" stroke="#9fe0d6" stroke-width="4" stroke-linecap="round" fill="none"/></g>`);
     case 'trash': return svg(110,130,`<ellipse cx="55" cy="120" rx="44" ry="9" fill="#0004"/><path d="M14 38H96L87 114Q86 122 76 122H34Q24 122 23 114Z" fill="url(#gIron)"/><path d="M14 38H96L87 114Q86 122 76 122H34Q24 122 23 114Z" fill="url(#gCyl)"/><path d="M36 54l4 54M55 54v54M74 54l-4 54" stroke="#8d97a5" stroke-width="5" stroke-linecap="round"/><rect x="7" y="25" width="96" height="16" rx="8" fill="#717c8b"/><rect x="42" y="13" width="26" height="14" rx="6" fill="none" stroke="#717c8b" stroke-width="6"/>`);
   }
 }
@@ -1153,13 +1202,17 @@ const Sound = {
     else { this.thunk(0,.26); this.crunch(.12,1.2,24,3600,.3); } },        // fresh crust crackling as it cools
   eat(food,at=.42){
     if(isTap(food)||['soup','chai','rasam','megacocoa','megabadam'].includes(food)){ this.whoosh(at,.34,750,2300,.2,4,5); this.note(260,at+.46,.12,'sine',.18,130); return; }
-    const soft=['pancakes','pie','cinnamon','pongal','halwa','saag','venpongal','gajar','sarson','til'].includes(food), f=soft?1300:2700; [0,.23,.43].forEach((d,i)=>{ this.crunch(at+d,.085,soft?6:15,f*(1-i*.14),(soft?.22:.42)*(1-i*.24)); this.note(150,at+d,.07,'sine',.13,95); }); },
+    const soft=['pancakes','pie','cinnamon','pongal','halwa','saag','venpongal','gajar','sarson','til','butterchicken','biryani'].includes(food), f=soft?1300:2700; [0,.23,.43].forEach((d,i)=>{ this.crunch(at+d,.085,soft?6:15,f*(1-i*.14),(soft?.22:.42)*(1-i*.24)); this.note(150,at+d,.07,'sine',.13,95); }); },
   nag(){ [310,350,290,240].forEach((f,i)=>this.note(f,i*.1,.09,'triangle',.13,f*.86)); },
   lose(){ [[392,0],[370,.32],[349,.64],[311,.96]].forEach(([f,t],i)=>{ this.note(f,t,i===3?1.1:.3,'triangle',.2,i===3?f*.84:f*.97); this.note(f/2,t,i===3?1:.28,'sine',.16); }); },
   rustle(){ this.crunch(0,.36,30,3900,.24); this.whoosh(0,.3,1900,1100,.13,1); this.note(105,.36,.18,'sine',.36,62); this.tick(.36,600,.3,.06); },
   bell(f,at,vol=.2){ [[1,1],[2.76,.45],[5.4,.2]].forEach(([k,a])=>this.note(f*k,at,1.1/k**.5,'sine',vol*a)); },
   tap(){this.note(420,0,.07)}, plop(n=0){this.note(330+n*38,0,.12,'sine',.24,(330+n*38)*1.5)}, nope(){this.notes([[190,0,.12],[150,.1,.16]],'square',.05)},
   ding(){this.bell(1318,0)},
+  ring(){ [0,.5].forEach(a=>{ for(let i=0;i<7;i++) this.note(i%2?1320:1050,a+i*.05,.07,'triangle',.2); }); },
+  pickUp(){ this.tick(0,1400,.5,.03); this.thunk(.05); this.note(620,.12,.08,'sine',.12); }, hangUp(){ this.thunk(0); this.tick(.08,900,.5,.04); this.bell(1180,.1,.1); },
+  missed(){ [440,392,330].forEach((f,i)=>this.note(f,i*.17,.2,'triangle',.16)); },
+  chat(k){ (k?[260,220,196]:[392,494,587]).forEach((f,i)=>this.note(f,i*.08,.09,'triangle',.13)); },
   done(where){           // each station has its own "ready" sound
     if(where==='oven'){ this.bell(1568,0,.22); this.bell(1568,.17,.22); this.bell(2093,.34,.18); }
     else if(where==='griddle'){ this.note(240,0,.12,'triangle',.3,720); this.bell(1760,.1,.18); this.hiss(0,.35,5000,.07); }
@@ -1262,10 +1315,12 @@ function build(){
   let toran=''; if(desi){ const k=Math.round(L.W/26); for(let i=0;i<=k;i++){ const x=i*L.W/k, y=L.hud+8+22*Math.abs(Math.sin(i/k*Math.PI*(L.land?6:3))); toran+=MARIGOLD(x,y,12,i%4===3?'#f2c42c':'#f07f13'); } for(let i=0;i<=(L.land?6:3);i++){ const x=clamp(i*L.W/(L.land?6:3),14,L.W-14); for(let j=0;j<4;j++) toran+=MARIGOLD(x,L.hud+20+j*17,10-j,j%2?'#f2c42c':'#f07f13'); toran+=`<path d="M${x} ${L.hud+78}q-11 13 0 28q11 -15 0 -28Z" fill="#4c9a45"/>`; } }
   const tr=(x,k)=>`<g transform="translate(${x} ${L.D+4}) scale(${k})"><path d="M0 -190L40 -120H24L58 -62H34L74 0H-74L-34 -62H-58L-24 -120H-40Z" fill="#2f6b4a"/><path d="M-24 -118Q6 -98 30 -110M-38 -60Q4 -34 48 -46" stroke="#f3cf6a" stroke-width="6" fill="none"/>${[[-8,-140,'#e04b45'],[14,-90,'#f3b93b'],[-26,-78,'#7fc3f0'],[-40,-20,'#e04b45'],[8,-24,'#8fd694'],[42,-16,'#f3b93b']].map(([a,b,c])=>`<circle cx="${a}" cy="${b}" r="8" fill="${c}"/>`).join('')}<path d="M0 -214l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#ffd34e"/></g>`;
   const table=x=>`<g transform="translate(${x} ${L.D-30})"><ellipse cx="0" cy="8" rx="74" ry="14" fill="#8b4f28"/><rect x="-7" y="8" width="14" height="40" fill="#5b3017"/><circle cx="0" cy="-26" r="42" fill="url(#gGlow)"/><rect x="-6" y="-14" width="12" height="22" rx="3" fill="#fff3d6"/><path class="flame" d="M0 -34Q9 -20 0 -15Q-9 -20 0 -34Z" fill="#ffb02e"/></g>`;
+  if(G.night) h+=`<div class="layer nightfall" style="height:${L.D+10}px"></div>`;
   h+=`<svg class="layer" viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}" aria-hidden="true">${G.bonus?li:desi?DIYA(L.W/3,L.D-30)+DIYA(L.W*2/3,L.D-30)+LAMP(L.W-46,L.D+4,L.land?.84:1.15)+LAMP(34,L.D+4,L.land?.7:.95)+li+toran:table(L.W/3)+table(L.W*2/3)+solid(tr(L.W-44,L.land?.84:1.25)+tr(30,L.land?.66:1))+li}</svg>`;
   // guests go here, behind the counter's back edge
   h+=`<div class="layer" id="ctr" style="top:${L.D}px;height:${L.H-L.D}px">${sprite('bg.counter',L.W,L.H-L.D)}</div>`;
   h+=`<div style="${pos(L.range)};pointer-events:none">${sprite('station.range',L.range.w,L.range.h)}</div><div style="${pos(L.drinks)};pointer-events:none">${sprite('station.drinks',L.drinks.w,L.drinks.h)}</div>`;
+  if(G.night) h+=`<div class="layer nightcounter" style="top:${L.D}px;height:${L.H-L.D}px"></div><button id="phone" data-act="phone" style="${pos(L.land?{x:L.note.x-10,y:L.note.y-22,w:130,h:130}:{x:L.note.x-14,y:L.note.y-12,w:134,h:134})}"></button>`;
   if(G.bonus) h+=`<svg class="layer" viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}" aria-hidden="true">${DRIFT(-20,L.D+8,L.W+40,15,2)}${DRIFT(L.drinks.x+L.drinks.w*.05,L.drinks.y-14,L.drinks.w*.9,13,4)}${DRIFT(-20,L.F+2,L.W+40,8,3)}</svg>`;
   const rr=rangeRects(L.range.w,L.range.h).s;
   for(const id of allSpots()){ const [x,y,w,hh]=rr[id]; h+=`<button class="cook" id="s-${id}" data-act="cook" data-id="${id}" style="${pos({x:L.range.x+x,y:L.range.y+y,w,h:hh})}"></button>`; }
@@ -1283,11 +1338,11 @@ function build(){
   h+=`<div class="layer" id="air">${G.bonus?'<div class="snow b"></div>':''}</div><div class="layer" id="rush">${Array.from({length:18},(_,i)=>`<span class="spark" style="left:${(i*37+9)%97}%;top:${28+(i*53)%68}%;width:${26+i%3*12}px;height:${26+i%3*12}px;animation-delay:${-i*.17}s">${ICON.spark}</span>`).join('')}</div>`;
   h+=`<button id="note" data-act="note" style="${pos(L.note)}"></button><button id="dino" data-act="dino" hidden></button><button id="morning" data-act="closenote" style="left:${L.W/2-(L.land?280:300)}px;width:${L.land?560:600}px;top:${L.E+(L.land?0:40)}px" hidden></button>`;
   if(G.bonus){ const sw=L.slotW, w=L.land?Math.min(sw-70,300):sw-26, hh=L.land?132:190, y=L.D-hh-(L.land?16:22); [['clock',0],['nextup',2]].forEach(([id,k])=>h+=`<div id="${id}" class="board" ${id==='nextup'?'role="img"':''} style="${pos({x:k*sw+(sw-w)/2,y,w,h:hh})}"></div>`); }
-  stage.dataset.cafe=CAFE.id; stage.dataset.weather=G.phase==='play'&&!G.bonus?weatherOn(G.day)||'':'';
+  stage.dataset.cafe=CAFE.id; stage.dataset.weather=G.phase==='play'&&!G.bonus&&!G.night?weatherOn(G.day)||'':''; stage.dataset.night=G.night?1:'';
   stage.innerHTML=h;
   if(!L.land) $('#hud').style.gap='13px';
   if(!L.land) document.querySelectorAll('.hbtn').forEach(b=>{b.style.height='88px';b.style.width='96px'});
-  G.guests.forEach(mountGuest); if(G.bonus) renderSigns(); renderAll();
+  G.guests.forEach(mountGuest); if(G.bonus) renderSigns(); if(G.night) renderPhone(); renderAll();
 }
 
 /* =====================================================================
@@ -1312,10 +1367,11 @@ const plateCount=()=>4+lvl('plates')*2;
 const cookTime=food=>{ const at=FOODS[food].station; return FOODS[food].cook*(isTap(food)?.75**lvl('taps')*(G.rush>0?RUSH.pour:1):.8**lvl(at==='oven'?'oven':'stove')); };
 const burnTime=()=>G.cfg.burnAfter+4*lvl('warmer');
 
-const G={ bonus:0, stand:0, snow:{}, time:0, dirty:0,   // bonus: seconds in this Snow Stand round (0 = a normal day). stand: a round waiting to be played. snow: best coins per length
+const G={ night:0, nightStats:null, dayStats:null, dayNote:null, calls:[], ring:null, talk:null, ringIn:0,   // the night shift
+  bonus:0, stand:0, snow:{}, time:0, dirty:0,   // bonus: seconds in this Snow Stand round (0 = a normal day). stand: a round waiting to be played. snow: best coins per length
   owned:{}, streak:0, rush:0, note:null, dino:null, inflight:0, flight:{}, dawn:0, phase:'title', paused:false, day:1, coins:0, guests:[], queue:[], plates:[null,null,null,null], sel:-1, st:{}, stats:null, cfg:null,
   mega:null, megaMode:true, clock:0, spawnIn:0, uid:0, endIn:0 };
-const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[],reviews:[],best:0,rushes:0,drinks:0,dino:0,dinoTime:0,dinoGone:0,onCall:0,callLeft:0,times:[],run:0,longest:0,callDropped:0,burntCookies:0,bonus:0,washed:0});
+const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[],reviews:[],best:0,rushes:0,drinks:0,missed:0,rude:0,phoned:[],dino:0,dinoTime:0,dinoGone:0,onCall:0,callLeft:0,times:[],run:0,longest:0,callDropped:0,burntCookies:0,bonus:0,washed:0});
 
 function save(day=G.day){ if(CAFE.id==='frosty'&&day>=UNLOCK_DAY) keepOpen(); try{localStorage.setItem(CAFE.save,JSON.stringify({day,coins:G.coins,owned:G.owned,stand:G.stand,snow:G.snow}))}catch(e){} }
 function load(){ try{const s=JSON.parse(localStorage.getItem(CAFE.save)); return s&&Number.isInteger(s.day)&&s.day>0&&Number.isFinite(s.coins)?s:null}catch(e){return null} }
@@ -1325,13 +1381,54 @@ function secondOpen(){ try{ if(localStorage.getItem(OPENED)) return true; const 
 const otherCafe=()=>CAFES[CAFE.id==='desi'?'frosty':'desi'];
 /* swap cafés: everything on the counter is cleared, then that café's own save is loaded */
 function setCafe(id){ CAFE=CAFES[id]||CAFES.frosty; VIP_FAMILY=CAFE.family; try{localStorage.setItem(NOW,CAFE.id)}catch(e){}
-  Object.assign(G,{bonus:0,stand:0,snow:{},total:0,clock:0,day:1,coins:0,owned:{},guests:[],queue:[],st:{},stats:null,note:null,mega:null,dino:null,sel:-1,dirty:0,streak:0,rush:0,inflight:0,flight:{},dawn:0,cfg:null}); G.plates=Array(plateCount()).fill(null); prepareFood(); }
+  Object.assign(G,{night:0,nightStats:null,calls:[],ring:null,talk:null,bonus:0,stand:0,snow:{},total:0,clock:0,day:1,coins:0,owned:{},guests:[],queue:[],st:{},stats:null,note:null,mega:null,dino:null,sel:-1,dirty:0,streak:0,rush:0,inflight:0,flight:{},dawn:0,cfg:null}); G.plates=Array(plateCount()).fill(null); prepareFood(); }
 function loadOwned(o){ const out={}; for(const w of allWares()){ const n=Math.floor(Number(o?.[w.id])); if(n>0) out[w.id]=Math.min(n,w.prices.length); } return out; }
+
+/* ---- the night shift ---- */
+function dayOver(){           // the day is saved here; the newspaper comes out after the night
+  checkNote(true); if(G.day%STAND.every===0) G.stand=G.day; save(G.day+1); showMorning(false); G.rush=0; G.inflight=0; G.flight={}; G.dayStats=G.stats; G.dayNote=G.note; G.phase='dusk'; Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.close();
+  const n=NIGHT.calls(G.day);
+  overlay.innerHTML=`<div class="over"><div class="sign dusk" role="dialog" aria-label="Night shift"><div class="ph">${sprite('phone')}</div><h2>Night falls...</h2><p>Day ${G.day} is done: ${G.stats.served} served, ${G.stats.coins} coins. Now it’s the night shift!</p><ul><li>Fewer guests, but about ${n} phone orders.</li><li>When the phone rings, <b>tap it fast</b>. A missed call lowers your rating.</li><li>Choose what to say, then cook. A delivery animal waits for the food.</li></ul><button class="go" data-act="night">Start the night shift</button><button class="go alt" data-act="paper">Skip it and read the paper</button></div></div>`; $('.go').focus(); say('Night falls. Time for the night shift.');
+}
+function makeCall(items,fam){ if(fam){ const v=VIP_FAMILY.find(v=>v.id===fam), t=TALKERS[fam]; return {fam,name:v.name,sprite:v.sprite,t,items:t.want.map(parse)}; } const sp=rnd(GUEST_SPRITES); return {name:REVIEWERS[sp],sprite:sp,t:{},items}; }
+function startNight(){
+  const d=G.day, calls=NIGHT.calls(d), walk=NIGHT.walkins(d);
+  clearCounter(); G.night=1; G.bonus=0; G.dawn=G.coins; G.note=null; G.phase='play'; G.paused=false; overlay.innerHTML='';
+  G.cfg={...difficulty(d),weather:null,guests:calls+walk,twoItems:NIGHT.twoItems}; const q=makeQueue();
+  const fam=Math.floor(Math.random()*calls); G.calls=q.slice(0,calls).map((g,i)=>makeCall(g.items,i===fam?VIP_FAMILY[d%VIP_FAMILY.length].id:null)); G.queue=q.slice(calls); G.total=calls+walk; G.ringIn=2.5; G.spawnIn=14;
+  build(); Sound.mix(); hint('Night shift! Listen for the phone.',3);
+}
+function nightTick(dt){
+  const riders=G.guests.filter(g=>g.courier&&g.state!=='leaving').length+G.queue.filter(g=>g.courier).length;
+  if(G.ring){ const r=G.ring, was=Math.ceil(r.t/1.7); r.t-=dt; if(Math.ceil(r.t/1.7)!==was) Sound.ring(); if(r.t<=0) missCall(); }
+  else if(G.calls.length&&riders<2){ if(!G.guests.length) G.ringIn=Math.min(G.ringIn,1.6); G.ringIn-=dt; if(G.ringIn<=0){ const t=NIGHT.ring(G.day); G.ring={t,max:t,call:G.calls.shift()}; Sound.ring(); hint('Ring ring! Tap the phone to pick up!',3); renderPhone(); } }
+  const h=G.queue[0], walkin=G.guests.some(g=>!g.courier&&g.state!=='leaving'); G.spawnIn-=dt; if(!G.calls.length&&!G.guests.length&&!G.ring) G.spawnIn=Math.min(G.spawnIn,1);
+  if(h&&G.guests.length<3&&(h.courier||G.spawnIn<=0&&!walkin)){ spawn(); if(!h.courier) G.spawnIn=16; }
+  if(!G.queue.length&&!G.guests.length&&!G.calls.length&&!G.ring&&!G.talk){ G.endIn+=dt; if(G.endIn>.9) endNight(); }
+}
+function missCall(){ const c=G.ring.call; G.ring=null; G.ringIn=NIGHT.gap(G.day); G.stats.missed++; phoned(c,1,'missed'); breakStreak(); Sound.missed(); hint(`You missed ${c.name}’s call! That lowers your rating.`,3.4); renderPhone(); renderHud(); }
+/* how a caller rates you, for the newspaper */
+function phoned(c,stars,kind){ G.stats.phoned.push({name:c.name,sprite:c.sprite,fam:c.fam,stars,kind,said:c.t[kind==='ok'?'great':kind]||rnd(NIGHT_REVIEWS[kind])}); }
+const orderText=items=>items.map(o=>FOODS[o.id].name+(o.top?' with '+TOPPINGS[o.top]:'')).join(' and ');
+function pickUp(){ if(!G.ring){ Sound.tap(); return hint(G.calls.length?'Nobody is calling yet. Keep an ear out!':'No more calls tonight.'); } G.talk={call:G.ring.call,step:0,rude:0,line:G.ring.call.t.hello||rnd(TALK.hello)}; G.ring=null; Sound.pickUp(); renderPhone(); renderCall(); }
+function talkBack(k){          // k: 0 = the kind answer, 1 = the rude one
+  const T=G.talk; if(!T) return; if(T.step===2) return hangUp(); const c=T.call, own=c.t; T.rude+=k; T.last=k; Sound.chat(k);
+  if(T.step===0) T.line=(k?own.rude||rnd(TALK.rude):own.nice||rnd(TALK.nice)).replace('{order}',orderText(c.items));
+  else { if(k&&c.items.length>1&&!c.fam){ c.items=[c.items[0]]; T.line=rnd(TALK.drop).replace('{order}',orderText(c.items)); } else T.line=k?own.sure||rnd(TALK.sure):T.rude?rnd(TALK.better):own.bye||rnd(TALK.bye); }
+  T.step++; renderCall(); }
+function hangUp(){ const {call,rude}=G.talk; G.talk=null; overlay.innerHTML=''; Sound.hangUp(); G.stats.rude+=rude; G.ringIn=NIGHT.gap(G.day); let s; do s=rnd(COURIERS); while(G.guests.some(g=>g.sprite===s));
+  G.queue.unshift({courier:true,sprite:s,call,rude,items:call.items,line:`For ${call.name}`}); hint(`Make the order. A delivery animal is coming for it!`,3.2); renderPhone(); }
+function renderCall(){ const T=G.talk, c=T.call, mood=T.last?'sad':'happy', a=T.step===0?TALK.first:T.step===1?TALK.second:null;
+  overlay.innerHTML=`<div class="over"><div class="sign talk" role="dialog" aria-label="Phone call with ${c.name}"><div class="caller"><span class="mug" data-mood="${mood}">${sprite(c.sprite)}</span><div class="says"><b>${c.name}</b><p>“${T.line}”</p></div></div>
+    ${T.step?`<div class="wants">${c.items.map(o=>`<i>${sprite('food.'+o.id+(o.top?'+'+o.top:''))}${o.top?`<em>${sprite('top.'+o.top)}</em>`:''}</i>`).join('')}</div>`:''}
+    ${a?`<div class="replies">${a.map((t,k)=>`<button class="go reply" data-act="say" data-id="${k}">“${t}”</button>`).join('')}</div>`:`<button class="go" data-act="say" data-id="0">Hang up and start cooking</button>`}</div></div>`; $('.go').focus(); say(`${c.name}: ${T.line}`); }
+function renderPhone(){ const e=$('#phone'); if(!e) return; const on=!!G.ring; e.className=on?'ringing':''; e.innerHTML=sprite('phone')+(on?'<span class="flag">Pick up!</span><span class="meter hot"><i></i></span>':''); e.setAttribute('aria-label',on?'The phone is ringing. Pick up!':'Telephone'); }
+function endNight(){ const day=G.dayStats; G.nightStats=G.stats; G.stats=day; G.note=G.dayNote; G.total=G.total+day.served+day.lost; endDay(); }
 
 function startBonus(){
   if(G.phase==='news'){ G.day++; save(); }
   const len=STAND.seconds(G.stand);
-  clearCounter(); G.bonus=G.time=len; G.dawn=G.coins; G.spawnIn=2; G.note=null; G.phase='play'; G.paused=false; overlay.innerHTML='';
+  clearCounter(); G.night=0; G.bonus=G.time=len; G.dawn=G.coins; G.spawnIn=2; G.note=null; G.phase='play'; G.paused=false; overlay.innerHTML='';
   G.cfg={...difficulty(G.stand),weather:null,atOnce:1,gap:.1,patience:STAND.patience,perItem:STAND.perItem,twoItems:STAND.twoItems,guests:len};
   G.queue=makeQueue(); G.total=0; build(); Sound.mix();
   const e=$('#morning'); e.hidden=false; G.noteTime=3.2; e.innerHTML=`<span class="big"><small>Bonus round</small><b>The Snow Stand</b><small>${len/60} minute${len>60?'s':''}, one guest at a time. Earn all you can!</small></span>`; say(`Bonus round. ${len} seconds. One guest at a time.`);
@@ -1344,18 +1441,19 @@ function endBonus(){
 }
 const standOffer=()=>G.stand?`<button class="go snowgo" data-act="bonus">Play the Snow Stand bonus</button>`:'';
 function clearCounter(){
+  G.calls=[]; G.ring=null; G.talk=null;
   G.streak=0; G.rush=0; G.dino=null; G.inflight=0; G.flight={}; G.stats=freshStats(); G.guests=[]; G.plates=Array(plateCount()).fill(null); G.sel=-1; G.dirty=0; G.mega=null; G.clock=0; G.spawnIn=3; G.endIn=0; G.failIn=0;
   G.st=Object.fromEntries(allSpots().map(id=>[id,null])); tapList().forEach(t=>G.st[t]=null);
 }
 function startDay(){
-  G.bonus=0; G.stand=0; G.cfg=dayPlan(G.day); G.dawn=G.coins; clearCounter();
+  G.night=0; G.nightStats=null; G.bonus=0; G.stand=0; G.cfg=dayPlan(G.day); G.dawn=G.coins; clearCounter();
   G.queue=makeQueue(); G.total=G.queue.length; const can=notesFor(G.day,G.queue).filter(n=>n.id!==G.note?.def.id); G.note={def:rnd(can),state:'open',pay:noteReward(G.day)}; G.phase='play'; G.paused=false; overlay.innerHTML='';
   build(); showMorning(true); Sound.mix(); hint(G.day===1?'Doors open! Check each bubble, make the food, then tap the food to serve it.':`Day ${G.day}. Doors open!`,4);
 }
 const vipsOn=day=>Array.from({length:Math.min(dayPlan(day).vips,VIP_FAMILY.length)},(_,k)=>VIP_FAMILY[(day-1+k)%VIP_FAMILY.length]);
 const visits=(v,day)=>{ let n=0; for(let d=1;d<=day;d++) if(vipsOn(d).includes(v)) n++; return n; };
 const vipGuest=(v,n)=>{ const o=v.orders[n%v.orders.length]; return {vip:v,sprite:v.sprite,dino:!!v.dino&&Math.random()<v.dino.chance,items:o.want.map(parse),line:rnd([].concat(o.line||v.line)),quotes:o.quotes||v.quotes}; };
-function orderSecret(g,id){ const side=g.items.find(i=>!FOODS[i.id].tray)||parse('cocoa+marshmallow'), v=g.vip.secret, dish=FOODS[id].name;
+function orderSecret(g,id){ const side=g.items.find(i=>!FOODS[i.id].tray)||parse(CAFE.id==='desi'?'badam+nuts':'cocoa+marshmallow'), v=g.vip.secret, dish=FOODS[id].name;
   g.items=[parse(id),side]; g.line=g.secretLine=v.lines[id]; g.quotes=v.quotes.map(q=>q.replace('{dish}',dish).replace('{Dish}',cap(dish))); }
 /* the spice box starts the first secret dish a waiting VIP still needs */
 function spice(){ const have=[...G.plates.filter(Boolean).map(p=>p.id),...Object.values(G.st).filter(s=>s&&s.phase!=='burnt').map(s=>s.food)], want=line().flatMap(g=>g.items).filter(o=>!o.done&&FOODS[o.id].secret);
@@ -1372,7 +1470,7 @@ function makeQueue(){
     if(c.weather?.hotDrinks&&!items.some(x=>HOT_DRINKS.includes(x.id))){ const id=rnd(HOT_DRINKS.filter(hasFood)); items[0]={id,top:pickTop(id,c.topped),done:false}; }
     q.push({sprite:s,items});
   }
-  if(G.bonus) return q;
+  if(G.bonus||G.night) return q;
   // VIPs: at least one a day, cycling through the whole list
   for(const [k,v] of vipsOn(G.day).entries()){
     const at=k===0?1+Math.floor(Math.random()*2):Math.floor(c.guests*(.3+.32*k));
@@ -1399,6 +1497,7 @@ function spawn(){
   else { Sound.arrive(); if(g.who) say(`${g.who.name} is here!`); }
 }
 function tick(dt){
+  if(G.talk) return;            // the kitchen waits while you are on the phone
   G.clock+=dt;
   if(G.bonus&&G.clock>2){ const was=Math.ceil(G.time); G.time-=dt; if(G.time<=0) return endBonus(); if(was!==Math.ceil(G.time)&&G.time<10) Sound.note(G.time<3?1180:880,0,.09,'sine',.16); }
   if(G.failIn>0){ G.failIn-=dt; if(G.failIn<=0) return failDay(); }
@@ -1407,9 +1506,10 @@ function tick(dt){
   if(G.dino){ G.dino.t-=dt; if(G.dino.t<=0){ G.stats.dinoGone++; endDino(); } }
   checkNote();
   // arrivals
-  G.spawnIn-=dt; const here=G.guests.filter(g=>g.state!=='leaving').length;
-  if(!here&&G.queue.length&&G.clock>3) G.spawnIn=Math.min(G.spawnIn,1);
-  if(G.queue.length&&G.spawnIn<=0&&here<G.cfg.atOnce&&G.guests.length<3){ spawn(); G.spawnIn=G.cfg.gap; }
+  if(G.night) nightTick(dt); if(G.phase!=='play') return;
+  if(!G.night) G.spawnIn-=dt; const here=G.guests.filter(g=>g.state!=='leaving').length;
+  if(!G.night&&!here&&G.queue.length&&G.clock>3) G.spawnIn=Math.min(G.spawnIn,1);
+  if(!G.night&&G.queue.length&&G.spawnIn<=0&&here<G.cfg.atOnce&&G.guests.length<3){ spawn(); G.spawnIn=G.cfg.gap; }
   // guests
   for(const g of [...G.guests]){ g.t+=dt;
     if(g.state==='arriving'&&g.t>1.2){ g.state='waiting'; g.t=0; syncGuest(g); if(g.vip&&G.mega?.uid===g.uid){ renderMega(); hint(`Mega Tray! Tap the ${megaSource()} 10 times, fast.`,5); }
@@ -1417,13 +1517,14 @@ function tick(dt){
       else if(g.vip?.call) g.call=g.vip.call.seconds;
       else if(g.who){ g.haggle=g.who.seconds; mountHaggle(g); if(g.cid==='karen') Sound.nag(); } }
     else if(g.haggle>0){ g.haggle-=dt; if(g.haggle<=0) g.who?answer(g,g.who.silent):settle(g,false); }
+    else if(g.courier&&g.state==='waiting') g.left=Math.max(g.max*.05,g.left-dt);      // delivery animals never give up, but quick food earns a bigger tip
     else if(g.state==='waiting'){ g.left-=dt;
       if(g.call>0){ g.call-=dt; if(g.call<=0){ G.stats.callDropped++; hint(`${g.vip.name}’s call dropped. The usual tip it is!`); } }
       if(g.dino&&g.t>2.5&&!G.dino){ g.dino=false; const like=g.vip.dino.likes.filter(t=>activeBins().some(b=>b.top===t)); G.dino={uid:g.uid,top:rnd(like),t:g.vip.dino.seconds,tip:g.vip.dino.tip}; Sound.squeak(); renderDino(); }
       const slow=g.vip?.slow, f=g.left/g.max, stage2=slow&&(f<=.27?2:f<=.52?1:0);
       if(slow&&stage2>(g.nag||0)&&g.left>0){ g.nag=stage2; g.line=rnd(stage2===2?slow.low:slow.half); syncGuest(g); $('.bubble',g.el).classList.add('nag'); Sound.nag(); say(g.line); }
       if(g.left<=0) loseGuest(g); }
-    else if(g.state==='thanks'&&g.t>(G.bonus?.6:2.8)) leave(g);
+    else if(g.state==='thanks'&&g.t>(G.bonus?.6:g.courier?1.3:2.8)) leave(g);
     else if(g.state==='leaving'&&g.t>1.1){ g.el.remove(); G.guests.splice(G.guests.indexOf(g),1); }
   }
   if(G.mega&&G.mega.n>=MEGA_SIZE&&!megaReady()){ G.mega.baked+=dt; if(megaReady()){ Sound.done('oven'); renderMega(); hint('Mega Tray ready! Tap the tray to serve it.'); } }
@@ -1433,10 +1534,10 @@ function tick(dt){
     else if(s.phase==='ready'&&!isTap(id)&&!s.warned&&s.t>=burnTime()*.6){ s.warned=true; Sound.warn(); }
     else if(s.phase==='ready'&&!isTap(id)&&s.t>=burnTime()){ s.phase='burnt'; G.stats.burnt++; if(s.food===CAFE.cookie) G.stats.burntCookies++; breakStreak(); Sound.burn(); renderStation(id); hint(`Burnt ${FOODS[s.food].name}! Tap it to clear.`); }
   }
-  if(!G.bonus&&!G.failIn&&!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) endDay(); }
+  if(!G.bonus&&!G.night&&!G.failIn&&!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) CAFE.id==='desi'?dayOver():endDay(); }
 }
 const review=(g,stars)=>G.stats.reviews.push({sprite:g.sprite,cid:g.cid,answer:g.answer,name:g.vip?g.vip.name:g.who?g.who.name:REVIEWERS[g.sprite]||'A guest',food:FOODS[g.items[0].id].name,vip:!!g.vip,vid:g.vip?.id,deal:g.deal,special:!!g.treat||g.call>0||g.vip?.id==='vihaan'&&G.stats.dino>0,stars});
-function loseGuest(g){ G.stats.lost++; const left=HEARTS-G.stats.lost; if(G.bonus) hint('They got too cold and left. Here comes the next one!'); else if(left<=0) G.failIn=1.3; else hint(left===1?'Last heart! One more hungry guest and the day is lost.':`${left} hearts left!`,3); review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,g.vip?.slow?.leave||'Too slow!'); }
+function loseGuest(g){ G.stats.lost++; const left=HEARTS-G.stats.lost; if(G.bonus) hint('They got too cold and left. Here comes the next one!'); else if(G.night) hint('A hungry guest left. That lowers your rating.'); else if(left<=0) G.failIn=1.3; else hint(left===1?'Last heart! One more hungry guest and the day is lost.':`${left} hearts left!`,3); review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,g.vip?.slow?.leave||'Too slow!'); }
 function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } if(G.dino?.uid===g.uid){ G.stats.dinoGone++; endDino(); } renderHud(); }
 
 /* ---- dishes: every dish is on the board, clean, or dirty in the sink ---- */
@@ -1461,7 +1562,7 @@ const whoWants=p=>line().find(g=>!(g.haggle>0)&&g.items.some(o=>!o.done&&!FOODS[
 function hand(g,o){ o.done=true; Sound.eat(o.id); if(g.items.every(o=>o.done)) finish(g); else { Sound.clink(); syncGuest(g); } }
 function serve(i){ const p=G.plates[i], g=whoWants(p); if(!g) return false;
   const o=g.items.find(o=>!o.done&&accepts(g,p,o)); if(garnished(g,p,o)) g.treat=true;
-  toss($('#p-'+i+' .food'),lay.plates[i],g); G.plates[i]=null; if(G.sel===i) G.sel=-1; soil(); hand(g,o); renderPlates(); return true; }
+  toss($('#p-'+i+' .food'),lay.plates[i],g); G.plates[i]=null; if(G.sel===i) G.sel=-1; if(!g.courier) soil(); hand(g,o); renderPlates(); return true; }
 function serveTray(){ const g=megaGuest(), o=g?.items.find(o=>!o.done&&FOODS[o.id].tray); if(!o||g.state!=='waiting') return; toss($('#mega .food'),lay.mega,g); hand(g,o); }
 function toss(el,box,g){              // the dish slides across the counter to the guest
   if(!el||matchMedia('(prefers-reduced-motion:reduce)').matches) return; const c=el.cloneNode(true), x=parseFloat(el.style.left)||0, w=parseFloat(el.style.width)||box.w, h=parseFloat(el.style.height)||box.h;
@@ -1530,7 +1631,7 @@ const ACT={
   music(){ Sound.musicOn=!Sound.musicOn; if(Sound.musicOn) Sound.on=true; toggles(); }, effects(){ Sound.fxOn=!Sound.fxOn; if(Sound.fxOn) Sound.on=true; toggles(); Sound.ding(); },
   store(){ if(G.phase==='news') G.day++; G.phase='store'; showStore(); }, buy(id){ buy(id); },
   pause(){ setPause(true); }, resume(){ setPause(false); },
-  redo(){ G.coins=G.dawn; G.bonus?startBonus():startDay(); }, bonus(){ if(G.stand) startBonus(); }, wipe(){ confirmWipe(); }, keep(){ G.phase==='play'?pauseMenu():G.phase==='lost'?failScreen():title(); },
+  redo(){ G.coins=G.dawn; G.bonus?startBonus():G.night?startNight():startDay(); }, night(){ if(G.phase==='dusk') startNight(); }, paper(){ if(G.phase==='dusk') endDay(); }, phone(){ pickUp(); }, say(k){ talkBack(+k); }, bonus(){ if(G.stand) startBonus(); }, wipe(){ confirmWipe(); }, keep(){ G.phase==='play'?pauseMenu():G.phase==='lost'?failScreen():title(); },
   note(){ showMorning($('#morning').hidden,true); Sound.tap(); }, closenote(){ showMorning(false); },
   dino(){ if(!G.dino) return; G.dino.sel=true; Sound.tap(); renderDino(); hint(`Dino wants ${TOPPINGS[G.dino.top]==='marshmallows'?'one tiny marshmallow':'a tiny bit of '+TOPPINGS[G.dino.top]}. Tap the ${BINS.find(b=>b.top===G.dino.top).label} bin!`); },
   travel(){ setCafe(otherCafe().id); title(); Sound.vip(); say(`Welcome to ${CAFE.name}`); },
@@ -1544,22 +1645,22 @@ const megaSource=()=>{ const f=megaFood(); return isTap(f)?(TAP_LABEL[f]||cap(f)
 const megaReady=()=>!!G.mega&&G.mega.n>=MEGA_SIZE&&G.mega.baked>=(FOODS[G.mega.kind].bake||0);
 const megaOn=food=>G.mega&&megaFood()===food&&G.megaMode&&G.mega.n<MEGA_SIZE&&megaGuest()?.state==='waiting';
 function finish(g){
-  const st=G.stats, v=g.vip, w=G.cfg.weather, mult=v?VIP_PAY:(G.bonus?STAND.pay:GUEST_PAY), onCall=g.call>0, said=g.who&&g.who.answers[g.answer];
+  const st=G.stats, v=g.vip, w=G.cfg.weather, mult=v?VIP_PAY:(G.bonus?STAND.pay:g.courier?NIGHT.pay:GUEST_PAY), onCall=g.call>0, said=g.who&&g.who.answers[g.answer];
   const full=g.items.reduce((s,o)=>s+FOODS[o.id].price+(o.top?TOPPING_PRICE:0),0), base=said?.free?0:Math.round(full*(g.deal?1-v.haggle.off:1)*mult), time=g.max-g.left;
-  const times=(said?.tip??1)*mult*(g.deal===false?.5:1)*(G.rush>0?RUSH.tipTimes:1)*(g.treat?v.healthy.tipTimes:1)*(onCall?v.call.tipTimes:1)*(w?.tipTimes||1);
+  const times=(said?.tip??1)*mult*(g.deal===false?.5:1)*(G.rush>0?RUSH.tipTimes:1)*(g.treat?v.healthy.tipTimes:1)*(onCall?v.call.tipTimes:1)*(w?.tipTimes||1)*(g.courier?NIGHT.tips[g.rude]:1);
   const tip=Math.round(full*.5*g.left/g.max*(1+.25*lvl('tipjar'))*times)+(g.treat?v.healthy.bonus:0)+(said?.tip===0?0:w?.tipBonus||0);
-  G.coins+=base+tip; st.coins+=base+tip; st.tips+=tip; st.served++; review(g,reviewStars(g.left/g.max)); st.fastest=st.fastest===null?time:Math.min(st.fastest,time);
+  G.coins+=base+tip; st.coins+=base+tip; st.tips+=tip; st.served++; if(g.courier){ const n=reviewStars(g.left/g.max); phoned(g.call,Math.max(1,n-g.rude),g.rude?'grumpy':n===5?'great':'ok'); } else review(g,reviewStars(g.left/g.max)); st.fastest=st.fastest===null?time:Math.min(st.fastest,time);
   if(g.items.some(o=>HOT_DRINKS.includes(o.id)||/^mega(cocoa|badam)$/.test(o.id))) st.drinks++;
   st.times.push(time); if(onCall){ st.onCall++; st.callLeft=g.call; }
   if(v){ const rec=st.vips.find(x=>x.v===v); rec.happy=true; if(onCall) rec.quotes=v.call.quotes; if(g.treat) rec.quotes=v.healthy.quotes; }
   g.happy=true; Sound.serve(G.rush>0); flyCoins((g.slot+.5)*lay.slotW,lay.D+20,[[base,'+'+base],[tip,'+'+tip+' tip']]);
   addStreak();
-  const words=g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:g.grumble?v.grumble.served:v?.thanks||null;
+  const words=g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:g.grumble?v.grumble.served:v?.thanks||(g.courier?[`Off to ${g.call.name}!`,'Zoom! Thank you!','Still hot! On my way!']:null);
   if(words){ g.line=rnd(words); g.state='thanks'; g.t=0; syncGuest(g); renderHud(); } else leave(g);
 }
-function pauseMenu(){ overlay.innerHTML=`<div class="over"><div class="sign" role="dialog" aria-label="Paused"><h2>Paused</h2><p>The ${CAFE.id==='desi'?'chai':'cocoa'} is staying warm.</p>${toggleHtml()}<button class="go" data-act="resume">Keep serving</button><button class="go alt" data-act="redo">Restart ${G.bonus?'the bonus round':`day ${G.day}`}</button><button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); }
+function pauseMenu(){ overlay.innerHTML=`<div class="over"><div class="sign" role="dialog" aria-label="Paused"><h2>Paused</h2><p>The ${CAFE.id==='desi'?'chai':'cocoa'} is staying warm.</p>${toggleHtml()}<button class="go" data-act="resume">Keep serving</button><button class="go alt" data-act="redo">Restart ${G.bonus?'the bonus round':G.night?'the night shift':`day ${G.day}`}</button><button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); }
 function confirmWipe(){ overlay.innerHTML=`<div class="over"><div class="sign" role="alertdialog" aria-label="Restart the whole game?"><h2>Start over from Day 1?</h2><p>This clears your coins, recipes and upgrades${secondOpen()?` at ${CAFE.name}. The other café keeps its own`:''}. It can’t be undone.</p><button class="go" data-act="keep">Keep my café</button><button class="go alt bad" data-act="fresh">Yes, start over</button></div></div>`; $('.go').focus(); }
-function setPause(p){ if(G.phase!=='play'||G.paused===p) return; G.paused=p; stage.classList.toggle('paused',p); Sound.mix(); Sound.cooking(); if(p) pauseMenu(); else overlay.innerHTML=''; }
+function setPause(p){ if(G.phase!=='play'||G.paused===p) return; G.paused=p; stage.classList.toggle('paused',p); Sound.mix(); Sound.cooking(); if(p) pauseMenu(); else if(G.talk) renderCall(); else overlay.innerHTML=''; }
 
 /* =====================================================================
    7. DRAWING STATE TO SCREEN
@@ -1578,6 +1679,7 @@ function mountGuest(g){
     <span class="pbar" style="left:${bar.x}px;top:${bar.y}px;height:${bar.h}px"><i></i></span><span class="bubble ${L.land?'side':'up'}" style="${bub}"></span>
     ${g.vip?.call?`<span class="call" style="left:${body.x-18}px;top:${body.y-(L.land?2:12)}px" hidden><i>${ICON.phone}</i></span>`:''}
     ${g.vip?.call?`<span class="blah" style="left:${body.x+40}px;top:${body.y+(L.land?1:-7)}px" hidden aria-hidden="true"><i>blah</i><i>blah</i><i>blah</i></span>`:''}
+    ${g.courier?`<span class="tag folk" style="left:${body.x-6}px;width:${body.w+12}px;top:${ph-3}px">Delivery</span>`:''}
     ${g.who?`<span class="tag folk" style="left:${body.x-6}px;width:${body.w+12}px;top:${ph-3}px">${g.who.name}</span>`:''}
     ${g.vip?`<span class="tag" style="left:${body.x-6}px;width:${g.vip.dino&&!L.land?sw-body.x-96:body.w+12}px;top:${ph-3}px">${ICON.star}${g.vip.name}</span>`+[[-4,.34],[.02,.8],[.93,.1]].map(([a,b],i)=>`<span class="spark" style="left:${body.x+(a<0?-6:a*body.w)}px;top:${body.y+b*body.h}px;animation-delay:${-i*.5}s">${ICON.spark}</span>`).join(''):''}</span>`;
   g.dinoBox=L.land?{x:g.slot*sw+body.x+body.w+12,y:L.D-30,w:104,h:84}:{x:(g.slot+1)*sw-98,y:L.D-24,w:94,h:78};
@@ -1590,10 +1692,10 @@ function mountHaggle(g){          // sits exactly where the bubble is, so it nev
   stage.insertBefore(e,$('#hint')); say(g.ask+' '+(w?w.answers.map(a=>a.label).join(' or ')+'?':'Deal or no deal?'));
 }
 function syncGuest(g){
-  g.el.className=`guest ${g.state==='thanks'?'waiting thanks':g.state} ${g.vip?'vip':''}`; g.mood=g.react=null;
-  $('.bubble',g.el).innerHTML=((g.vip||g.who)&&g.line?`<span class="say">${g.line}</span>`:'')+`<span class="items">${g.items.map(o=>`<span class="want ${o.done?'done':''}">${sprite('food.'+o.id+(o.top?'+'+o.top:''))}${FOODS[o.id].tray?'<span class="x10">×10</span>':''}${o.done?`<span class="tick">${ICON.tick}</span>`:o.top?`<span class="top">${sprite('top.'+o.top)}</span>`:''}</span>`).join('')}</span>`+(g.vip?.healthy&&!g.treat?`<span class="leafhint">${sprite('top.mint')}</span>`:'');
+  g.el.className=`guest ${g.state==='thanks'?'waiting thanks':g.state} ${g.vip?'vip':''} ${g.courier?'rider':''}`; g.mood=g.react=null;
+  $('.bubble',g.el).innerHTML=((g.vip||g.who||g.courier)&&g.line?`<span class="say">${g.line}</span>`:'')+`<span class="items">${g.items.map(o=>`<span class="want ${o.done?'done':''}">${sprite('food.'+o.id+(o.top?'+'+o.top:''))}${FOODS[o.id].tray?'<span class="x10">×10</span>':''}${o.done?`<span class="tick">${ICON.tick}</span>`:o.top?`<span class="top">${sprite('top.'+o.top)}</span>`:''}</span>`).join('')}</span>`+(g.vip?.healthy&&!g.treat?`<span class="leafhint">${sprite('top.mint')}</span>`:'');
   if(g.state==='thanks') $('.items',g.el).remove();
-  g.el.setAttribute('aria-label',`${(g.vip||g.who)?.name||'Guest'} wants ${g.items.filter(o=>!o.done).map(describe).join(' and ')||'nothing more'}`);
+  g.el.setAttribute('aria-label',`${g.courier?'Delivery for '+g.call.name:(g.vip||g.who)?.name||'Guest'} wants ${g.items.filter(o=>!o.done).map(describe).join(' and ')||'nothing more'}`);
 }
 /* Who can see their order coming together? Plates count, and so does food past halfway on a station.
    Impatient guests claim matching food first, so one mug never excites two guests. */
@@ -1607,7 +1709,7 @@ function almostReady(){
 }
 const zone=id=>{ const e=$('#s-'+id); return [parseFloat(e.style.width),parseFloat(e.style.height)]; };
 const HOT_FOOD=new Set(Object.keys(FOODS));      // everything here is served warm
-const STEAMY={masala:1,badam:1,kaapi:1,rasam:1,venpongal:1,gajar:1,sarson:1,chai:1,pongal:1,halwa:1,saag:1,cocoa:1,tea:1,cider:1,soup:1};     // these steam the most
+const STEAMY={butterchicken:1,biryani:1,masala:1,badam:1,kaapi:1,rasam:1,venpongal:1,gajar:1,sarson:1,chai:1,pongal:1,halwa:1,saag:1,cocoa:1,tea:1,cider:1,soup:1};     // these steam the most
 const wisps=(food,dark)=>HOT_FOOD.has(food)?`<span class="wisps ${STEAMY[food]?'':'light'} ${dark?'dark':''}"><i></i><i></i><i></i></span>`:'';
 const SIZZLE=`<span class="sizz">${Array.from({length:9},(_,i)=>`<i style="--x:${[-46,38,-22,52,-60,14,-8,60,-34][i]}px;--h:${-[34,44,56,26,30,62,40,38,50][i]}px;left:${[24,64,40,78,18,55,47,84,32][i]}%;animation-delay:${-i*.13}s"></i>`).join('')}</span>`;
 function renderStation(id){
@@ -1650,8 +1752,8 @@ function renderMega(){
   const mw=lay.land?122:Math.min(150,lay.cw-lay.trash.w-20); m.style.cssText=lay.land?pos({x:lay.note.x,y:lay.note.y-112,w:mw-10,h:104}):pos({x:lay.cx+lay.cw-mw-(lay.cw>290?14:2),y:lay.trash.y+20,w:mw,h:108});
   m.style.fontSize=lay.land?'19px':''; m.innerHTML=G.megaMode?`Switch to<br>1 ${isTap(megaFood())?'cup':megaFood()==='samosa'?'samosa':'cookie'}`:'Switch to<br>Mega'; m.setAttribute('aria-label','Switch between the Mega Tray and single items'); m.style.background=G.megaMode?'':'#fff6e3';
 }
-function renderHud(){ if(!$('#hud')) return; $('#coins').textContent=G.coins-G.inflight; $('#day').innerHTML=G.bonus?'Bonus':'Day '+G.day+(G.phase==='play'||G.phase==='news'?ICON[weatherOn(G.day)]||'':''); const s=G.stats, d=s?s.served+s.lost:0, t=G.total||0; $('#prog .fill').style.width=(t?d/t*100:0)+'%'; $('#progTxt').textContent=`${d}/${t}`+(lay.land?' guests':''); if(G.bonus){ $('#prog .fill').style.width=G.time/G.bonus*100+'%'; $('#progTxt').textContent=(s?.served||0)+(lay.land?' served':''); } renderLives(); renderStreak(); }
-function renderLives(){ const e=$('#lives'); if(!e) return; e.style.display=G.bonus?'none':''; const left=Math.max(0,HEARTS-(G.stats?.lost||0)), was=+e.dataset.left; e.dataset.left=left; if(was===left) return;
+function renderHud(){ if(!$('#hud')) return; $('#coins').textContent=G.coins-G.inflight; $('#day').innerHTML=G.bonus?'Bonus':G.night?'Night '+G.day+' <svg viewBox="0 0 24 24" style="width:30px;height:30px;vertical-align:-4px"><path d="M15 2A10.500 10.500 0 1 0 22 15A8.500 8.500 0 0 1 15 2Z" fill="#ffe08a"/></svg>':'Day '+G.day+(G.phase==='play'||G.phase==='news'?ICON[weatherOn(G.day)]||'':''); const s=G.stats, d=s?s.served+s.lost+s.missed:0, t=G.total||0; $('#prog .fill').style.width=(t?d/t*100:0)+'%'; $('#progTxt').textContent=`${d}/${t}`+(lay.land?G.night?' orders':' guests':''); if(G.bonus){ $('#prog .fill').style.width=G.time/G.bonus*100+'%'; $('#progTxt').textContent=(s?.served||0)+(lay.land?' served':''); } renderLives(); renderStreak(); }
+function renderLives(){ const e=$('#lives'); if(!e) return; e.style.display=G.bonus||G.night?'none':''; const left=Math.max(0,HEARTS-(G.stats?.lost||0)), was=+e.dataset.left; e.dataset.left=left; if(was===left) return;
   e.innerHTML=Array.from({length:HEARTS},(_,i)=>`<i class="${i<left?'':'gone'} ${i===left&&was>left?'pop':''}">${ICON.heart}</i>`).join(''); e.classList.toggle('last',left===1); e.setAttribute('aria-label',`${left} of ${HEARTS} hearts left`); }
 function renderStreak(){ const e=$('#streak'); if(!e) return; const on=G.rush>0; stage.classList.toggle('rushing',on); e.className=on?'on':'';
   e.innerHTML=on?`<b>${lay.land?'Cozy Rush':'Rush'} <span>${Math.ceil(G.rush)}</span></b>`:Array.from({length:RUSH.need},(_,i)=>`<i class="${i<G.streak?'lit':''}">${ICON.spark}</i>`).join('');
@@ -1675,11 +1777,12 @@ function renderSigns(){ const c=$('#clock'), n=$('#nextup'); if(!c) return; c.in
   const g=G.queue[0]; n.innerHTML=g?`<small>Next up</small><span class="row"><i class="who">${sprite(g.sprite)}</i>${g.items.map(o=>`<i class="dish">${sprite('food.'+o.id+(o.top?'+'+o.top:''))}${o.top?`<em>${sprite('top.'+o.top)}</em>`:''}</i>`).join('')}</span>`:'';
   n.setAttribute('aria-label',g?'Next guest wants '+g.items.map(o=>FOODS[o.id].name+(o.top?' with '+TOPPINGS[o.top]:'')).join(' and '):''); }
 function renderFrame(){
+  if(G.ring){ const m=$('#phone .meter i'); if(m) m.style.width=clamp(G.ring.t/G.ring.max,0,1)*100+'%'; }
   if(G.bonus){ $('#prog .fill').style.width=G.time/G.bonus*100+'%'; const c=$('#clock'), t=clockText(); if(c){ if(c.children[1].textContent!==t) c.children[1].textContent=t; const e='Earned '+G.stats.coins; if(c.children[2].textContent!==e) c.children[2].textContent=e; c.classList.toggle('late',G.time<=10); } }
   Sound.cooking();
   G.plates.forEach((p,i)=>{ $('#p-'+i)?.classList.toggle('wanted',!!p&&!!whoWants(p)); });
   const soon=almostReady();
-  for(const g of G.guests){ const f=clamp(g.left/g.max,0,1), eager=soon.has(g), react=g.state==='thanks'?'eager':g.state!=='waiting'?'':eager?'eager':f<=.28?'low':f<=.5?'tap':'calm', bar=$('.pbar',g.el); bar.firstChild.style.height=f*100+'%';
+  for(const g of G.guests){ const f=g.courier?1:clamp(g.left/g.max,0,1), eager=soon.has(g), react=g.state==='thanks'?'eager':g.state!=='waiting'?'':eager?'eager':f<=.28?'low':f<=.5?'tap':'calm', bar=$('.pbar',g.el); bar.firstChild.style.height=f*100+'%';
     if(g.react!==react){ g.react=react; g.el.dataset.react=react; }
     const mood=(g.happy||eager)&&!g.angry?'happy':g.angry||f<.28?'sad':f>.5?'happy':'ok'; if(mood!==g.mood){ g.mood=mood; g.el.dataset.mood=mood; }
     bar.classList.toggle('mid',f<=.5&&f>.28); bar.classList.toggle('low',f<=.28); }
@@ -1696,13 +1799,14 @@ function fly(g,t){ const e=document.createElement('div'); e.className='fly'; e.t
 /* =====================================================================
    8. END OF DAY + TITLE
    ===================================================================== */
-function rate(s){ const wasted=s.burnt+s.trashed; let r=Math.round(5*s.served/Math.max(1,s.served+s.lost)-wasted*.35); if(wasted>=6) r=Math.min(r,2); r=clamp(r,1,5); return {stars:r,tier:r>=4?'great':r===3?'mixed':'chaos'}; }
+function rate(s){ const wasted=s.burnt+s.trashed; let r=Math.round(5*s.served/Math.max(1,s.served+s.lost)-wasted*.35-(s.missed||0)*NIGHT.missed-(s.rude||0)*NIGHT.rude); if(wasted>=6) r=Math.min(r,2); r=clamp(r,1,5); return {stars:r,tier:r>=4?'great':r===3?'mixed':'chaos'}; }
 /* three hungry guests: the day doesn't count, and coins go back to what they were that morning */
 function failDay(){ G.phase='lost'; G.failIn=0; G.rush=0; G.dino=null; G.inflight=0; G.flight={}; G.coins=G.dawn; document.querySelectorAll('.bank').forEach(e=>e.remove()); showMorning(false); Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.lose(); failScreen(); }
 function failScreen(){ const s=G.stats, tip=s.burnt>2?'Lots of food burnt. Collect it as soon as the bar turns green.':s.trashed>2?'Lots of food was binned. Check the bubbles before you cook.':rnd(['Start slow dishes first, then pour drinks while they cook.','Watch for tapping feet: that guest is running out of patience.','Keep a spare drink or cookie on a plate for the next guest.']);
   overlay.innerHTML=`<div class="over"><div class="sign" role="alertdialog" aria-label="Day lost"><div class="broken" aria-hidden="true">${ICON.heart.repeat(HEARTS)}</div><h2>Café closed early!</h2><p>${HEARTS} guests left hungry, so Day ${G.day} doesn’t count. You’re back to this morning’s ${G.coins} coins.</p><p class="tip"><b>Tip:</b> ${tip}</p><button class="go" data-act="redo">Try Day ${G.day} again</button>${G.day>1?'<button class="go alt" data-act="store">Visit the store</button>':''}<button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); say('Day lost. Three guests left hungry.'); }
 function endDay(){
   checkNote(true); showMorning(false); G.rush=0; G.inflight=0; G.flight={}; G.phase='news'; Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.close();
+  const n=G.nightStats; if(n){ const m=G.stats={...G.stats}; for(const k of ['coins','tips','served','lost','burnt','trashed','missed','rude']) m[k]+=n[k]; m.longest=Math.max(m.longest,n.longest); if(n.fastest!==null) m.fastest=m.fastest===null?n.fastest:Math.min(m.fastest,n.fastest); }
   const s=G.stats, wasted=s.burnt+s.trashed, {stars,tier}=rate(s), story=rnd([...STORIES[tier],...(CAFE.stories?.[tier]||[]).flatMap(x=>[x,x,x])].filter(x=>!x.needs||x.needs(s)));
   const v=rnd(s.vips), quote=rnd(v.happy?v.quotes:v.v.sadQuotes||v.quotes);
   const fill=t=>local(t).replace(/\{(\w+)\}/g,(_,k)=>({served:s.served,total:s.served+s.lost,coins:s.coins,wasted,lost:s.lost,day:G.day})[k]);
@@ -1710,6 +1814,7 @@ function endDay(){
   const avg=all.reduce((a,x)=>a+x.stars,0)/(all.length||1), folk=all.filter(x=>x.cid), plain=folk.length?folk:all.filter(x=>!x.vip), gap=x=>Math.abs(x.stars-avg), near=Math.min(...plain.map(gap)), top=folk.length?folk.find(x=>x.cid==='karen')||rnd(folk):plain.length?rnd(plain.filter(x=>gap(x)===near)):null;
   const starRow=(n,label)=>`<span class="stars" role="img" aria-label="${label}"><i>★★★★★</i><i style="width:${n*20}%">★★★★★</i></span>`;
   const fam=family.length?`<div class="fam"><h3>VIP reviews</h3>${family.map(x=>`<div class="said"><span class="mug" data-mood="${x.low?'sad':'happy'}">${sprite(x.sprite)}</span><div><b>${x.name}</b> ${starRow(x.stars,x.stars+' out of 5 stars')} <small>${x.stars}</small><p>“${x.said}”</p></div></div>`).join('')}</div>`:'';
+  const night=n?`<div class="fam night"><h3>The night shift</h3><p>${n.phoned.length-n.missed} of ${n.phoned.length} calls answered · ${n.served} fed · ${n.coins} coins</p>${n.missed?`<p class="miss"><b>${n.missed} missed call${n.missed>1?'s':''}: down ${n.missed} paw${n.missed>1?'s':''}</b></p>`:''}${[...n.phoned].sort((a,b)=>!!b.fam-!!a.fam||a.stars-b.stars).slice(0,3).map(x=>`<div class="said"><span class="mug" data-mood="${x.stars<3?'sad':'happy'}">${sprite(x.sprite)}</span><div><b>${x.name}</b> ${starRow(x.stars,x.stars+' out of 5 stars')} <small>${x.kind==='missed'?'missed call':'by phone'}</small><p>“${x.said}”</p></div></div>`).join('')}</div>`:'';
   const reviews=top?`<div class="review"><div class="score"><b>${avg.toFixed(1)}</b>${starRow(avg,avg.toFixed(1)+' out of 5 stars')}<small>${all.length} guest review${all.length>1?'s':''}</small></div><div class="said"><span class="mug" data-mood="${top.stars>2?'happy':'sad'}">${sprite(top.sprite)}</span><div>${starRow(top.stars,top.stars+' out of 5 stars')}<p>“${top.said||rnd(REVIEWS[top.stars]).replaceAll('{food}',top.food)}”</p><small>${top.name}</small></div></div></div>`:'';
   const wasOpen=secondOpen(); if(G.day%STAND.every===0) G.stand=G.day; save(G.day+1); const opening=CAFE.id==='frosty'&&secondOpen()?`<div class="opening"><b>${wasOpen?'Also in town':'Grand opening!'}</b> ${CAFES.desi.name}: chai, samosas and winter spice.<button class="go" data-act="travel">Visit ${CAFES.desi.name}</button></div>`:'';
   overlay.innerHTML=`<div class="over"><section class="news" role="dialog" aria-label="${CAFE.paper}, day ${G.day}"><div class="pin"></div><div class="sheet"><div class="in">
@@ -1717,8 +1822,8 @@ function endDay(){
     <h2>${fill(story.h)}</h2><div class="paws" role="img" aria-label="${stars} out of 5 paws">${[1,2,3,4,5].map(i=>ICON.paw(i<=stars)).join('')}</div>
     <article>${fill(story.b)}</article>
     <blockquote><figure><span class="face" data-mood="${v.happy?'happy':'sad'}">${sprite(v.v.sprite)}</span><figcaption>VIP guest<b>${v.v.name}</b>${v.v.role}</figcaption></figure><span>${quote}</span></blockquote>
-    ${fam}${reviews}
-    <div class="stats"><div><b>${s.coins}</b>Coins Earned</div><div><b>${s.served}</b>Guests Served</div><div><b>${wasted+s.lost}</b>Mistakes Made</div></div>
+    ${fam}${night}${reviews}
+    <div class="stats"><div><b>${s.coins}</b>Coins Earned</div><div><b>${s.served}</b>Guests Served</div><div><b>${wasted+s.lost+s.missed}</b>Mistakes Made</div></div>
     <p class="small">Tips ${s.tips} · Lost guests ${s.lost} · Burnt ${s.burnt} · Binned ${s.trashed} · Fastest order ${s.fastest===null?'none':s.fastest.toFixed(1)+'s'} · Best streak ${s.longest}</p><p class="small">Sticky note: “${G.note.def.text}” ${G.note.state==='done'?`<b>Done, +${G.note.pay} coins</b>`:'Missed'}</p>
     ${G.stand?`<div class="opening snowy"><b>Bonus: The Snow Stand!</b> Cook outside for ${STAND.seconds(G.stand)/60} minute${STAND.seconds(G.stand)>60?'s':''}, one guest at a time. Make all the money you can. Starting the next day skips it.<button class="go" data-act="bonus">Play the bonus round</button></div>`:''}${opening}<div class="acts"><button class="go" data-act="next">Start Next Day</button><button class="go shop" data-act="store">Visit the store (${G.coins} coins)</button></div></div></div></section></div>`;
 }
@@ -1735,7 +1840,7 @@ function showStore(msg=CAFE.hello,bought){
       ${full?`<span class="sold">${max>1?'Fully upgraded':kind==='recipes'?'On the menu':'Owned'}</span>`:`<button class="buy" data-act="buy" data-id="${w.id}" ${short>0?'aria-disabled="true"':''} aria-label="Buy ${w.name}${max>1?' level '+(n+1):''} for ${cost} coins">${ICON.coin}${cost}</button><small>${short>0?short+' more to go':'&nbsp;'}</small>`}</li>`; };
   overlay.innerHTML=`<div class="over"><section class="store" role="dialog" aria-label="${CAFE.store}"><div class="awning"></div>
     <header><span class="keeper" data-mood="happy">${sprite(CAFE.keeper)}</span><div><h1>${CAFE.store}</h1><p>${msg}</p></div><div class="purse" aria-label="${G.coins} coins">${ICON.coin}${G.coins}</div></header>
-    <h2>New recipes</h2><ul>${CAFE.recipes.map(w=>ware(w,'recipes')).join('')}</ul>${CAFE.secret.length?`<section class="hush"><h2>Psst... the secret menu</h2><p>Indian winter specials. Only your VIP guests can order these.</p><ul>${CAFE.secret.map(w=>ware(w,'recipes')).join('')}</ul></section>`:''}<h2>Tools and upgrades</h2><ul>${STORE.tools.map(w=>ware(w,'tools')).join('')}</ul>
+    <h2>New recipes</h2><ul>${CAFE.recipes.map(w=>ware(w,'recipes')).join('')}</ul>${CAFE.secret.length?`<section class="hush"><h2>Psst... the secret menu</h2><p>${CAFE.id==='desi'?'The grandest dishes in town.':'Indian winter specials.'} Only your VIP guests can order these.</p><ul>${CAFE.secret.map(w=>ware(w,'recipes')).join('')}</ul></section>`:''}<h2>Tools and upgrades</h2><ul>${STORE.tools.map(w=>ware(w,'tools')).join('')}</ul>
     <footer><button class="go" data-act="start">Open for Day ${G.day}</button></footer>${standOffer()}${travel()}</section></div>`;
   $('.over').scrollTop=top; say(msg);
 }
@@ -1747,7 +1852,7 @@ function buy(id){
 }
 function title(){
   const s=load(), can=s&&s.day>1, open=secondOpen(); if(can){ G.day=s.day; G.coins=s.coins; G.owned=loadOwned(s.owned); G.stand=Number.isInteger(s.stand)?s.stand:0; G.snow=Object.fromEntries([60,120].map(k=>[k,Number(s.snow?.[k])||0])); G.plates=Array(plateCount()).fill(null); }
-  G.phase='title'; G.bonus=0; build();
+  G.phase='title'; G.night=0; G.bonus=0; build();
   overlay.innerHTML=`<div class="over"><div class="sign"><h1>${CAFE.name}</h1><ol><li><b>Cook:</b> tap a front bin or a drink tap.</li><li><b>Plate:</b> tap cooked food before it burns. Drinks plate themselves.</li><li><b>Top:</b> tap a topping to add it to the glowing plate.</li><li><b>Serve:</b> tap a plate marked Serve. It goes to whoever came first.</li><li><b>Careful:</b> if 3 guests leave hungry, the day is lost.</li></ol>
     ${can?standOffer():''}<button class="go" data-act="start">${can?`Open for Day ${G.day}`:'Open the café'}</button>${can?'<button class="go alt" data-act="store">Visit the store</button><button class="go alt" data-act="wipe">Start over from Day 1</button>':''}${open?travel():`<p class="soon">Reach Day ${UNLOCK_DAY} and a second café opens in town...</p>`}</div></div>`;
 }
@@ -1755,7 +1860,7 @@ function title(){
 /* =====================================================================
    9. INPUT + LOOP
    ===================================================================== */
-const MENU=['start','fresh','resume','next','sound','music','effects','store','buy','redo','wipe','keep','travel','bonus'];
+const MENU=['start','fresh','resume','next','sound','music','effects','store','buy','redo','wipe','keep','travel','bonus','night','paper'];
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; Sound.wake(); const a=b.dataset.act; if(!MENU.includes(a)&&(G.phase!=='play'||G.paused)) return; ACT[a](b.dataset.id); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') setPause(!G.paused); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ setPause(true); Sound.ctx?.suspend(); } else Sound.ctx?.resume(); });
