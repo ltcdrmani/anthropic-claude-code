@@ -1,6 +1,6 @@
 // The save file: collection, levels, diamonds (stored as `crystals`). Stored in this browser, and in the player's
 // claude.ai account when the page runs there.
-import { TYPE, TYPES, STAGES, EVO, DRILLS, TRAIN_MAX, stageOf, statsOf, STORE } from './data.js';
+import { TYPE, TYPES, STAGES, EVO, DRILLS, TRAIN_MAX, MEDALS, stageOf, statsOf, STORE } from './data.js';
 
 const KEY = STORE ? 'dragonmaster.save.v1' : 'emberpeak.save.v1';   // the first name of the game; changing it would lose saves
 export const GIFT = STORE ? 150 : 1_000_000;
@@ -50,9 +50,9 @@ export function evolve(s) {
   s.crystals -= cost; if (n < 2) d.level = STAGES[n + 1].from; else d.evo = (d.evo || 0) + 1; return n < 2 ? STAGES[n + 1].name : EVO[d.evo - 1].name;
 }
 
-/** A finished drill. `medal` is 0 to 3, and raises that skill of the active dragon by as many levels. */
+/** A finished drill. `medal` is an index into MEDALS, which says how many levels that skill of the active dragon goes up. */
 export function trained(s, id, medal) {
-  const d = active(s), from = d.train?.[id] || 0, to = Math.min(TRAIN_MAX, from + medal), crystals = [0, 10, 20, 35][medal] * (STORE ? 1 : 500);
+  const d = active(s), from = d.train?.[id] || 0, to = Math.min(TRAIN_MAX, from + MEDALS[medal]), crystals = [0, 10, 20, 35, 80][medal] * (STORE ? 1 : 500);
   if (medal) d.train = { ...d.train, [id]: to }; s.crystals += crystals; return { from, to, crystals };
 }
 

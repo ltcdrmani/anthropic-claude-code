@@ -163,12 +163,21 @@ export const EVO = [
   { name: 'Eternal', a: 0xfff0d8, b: 0xff86dc, base: 0xe6e0f0, dark: 0x8a7ab0, mult: STORE ? 1.35 : 7, cost: 7000 },
 ];
 /** Training: four drills, one for each skill. `marks` are what bronze, silver and gold take; for flying, the seconds left for silver and gold. */
-export const TRAIN_MAX = 10, TRAIN_GAIN = STORE ? .02 : .1;
+export const TRAIN_MAX = STORE ? 10 : 30, TRAIN_GAIN = STORE ? .02 : .1;
 export const DRILLS = [
   { id: 'power', skill: 'Power', name: 'Target practice', total: 12, time: 40, marks: [5, 8, 12], verb: 'targets smashed', gain: `+${Math.round(TRAIN_GAIN * 100)}% power each level`, about: 'Smash 12 targets in 40 seconds.', keys: 'Press 2 or 4 to smash the nearest target, or click one.', touch: 'Tap a target, or use your breath button.' },
   { id: 'health', skill: 'Health', name: 'Guard drill', total: 8, marks: [4, 6, 8], verb: 'shots blocked', gain: `+${Math.round(TRAIN_GAIN * 100)}% health each level`, about: 'Block 8 shots with Guard. Timing matters.', keys: 'Press 3 to Guard just before each shot hits you.', touch: 'Tap Guard just before each shot hits you.' },
-  { id: 'dodge', skill: 'Dodge', name: 'Meteor dodge', total: 12, marks: [6, 9, 12], verb: 'meteors dodged', gain: 'Dodge recharges 5% faster each level', about: 'Get out of the way of 12 meteors.', keys: 'Press Y or Shift to dodge when the red ring closes.', touch: 'Tap Dodge when the red ring closes.' },
+  { id: 'dodge', skill: 'Dodge', name: 'Meteor dodge', total: 12, marks: [6, 9, 12], verb: 'meteors dodged', gain: STORE ? 'Dodge recharges 5% faster each level' : 'Dodge recharges faster each level', about: 'Get out of the way of 12 meteors.', keys: 'Press Y or Shift to dodge when the red ring closes.', touch: 'Tap Dodge when the red ring closes.' },
   { id: 'speed', skill: 'Speed', name: 'Ring flight', total: 10, time: 90, marks: [25, 45], verb: 'rings', gain: '+4% speed each level', about: 'Fly through 10 rings in 90 seconds.', keys: 'Steer into the gold ring with W A S D. Your dragon climbs by itself.', touch: 'Steer into the gold ring with the stick.' },
+];
+/** Levels a medal is worth: none, bronze, silver, gold, and the owner's god medal for a perfect score. */
+export const MEDALS = STORE ? [0, 1, 2, 3] : [0, 2, 4, 6, 10];
+/** Dodge recharge after training. The owner's skills go up to 30, so theirs keeps shrinking but never reaches zero. */
+export const dodgeWait = n => STORE ? 1 - .05 * n : 1 / (1 + .1 * n);
+/** The God Base's own drills (owner only). `gives`: every skill the medal raises. */
+export const GOD_DRILLS = STORE ? [] : [
+  { id: 'range', god: true, gives: ['power', 'speed'], skill: 'Power and Speed', name: 'Crystal Storm', total: 30, time: 45, marks: [10, 18, 25, 30], verb: 'crystals shattered', gain: 'Raises 2 skills at once', about: 'Shatter 30 flying crystals in 45 seconds.', keys: 'Turn to face a crystal, then press 1, 2 or 4 to blast it.', touch: 'Tap a crystal to blast it, or face it and use an attack.' },
+  { id: 'trial', god: true, gives: ['power', 'health', 'dodge', 'speed'], skill: 'All 4 skills', name: 'God Trial', total: 24, marks: [10, 16, 21, 24], verb: 'tests passed', gain: 'Raises all 4 skills at once', about: 'The golden dragon wakes up! Dodge its meteors, Guard its starfire and shatter its crystals.', keys: 'Red ring: Dodge (Y). Guard warning: 3. Crystal: 2.', touch: 'Red ring: Dodge. Guard warning: Guard. Crystal: tap it.' },
 ];
 export const evoOf = d => stageOf(d) === 2 ? EVO[(d.evo || 0) - 1] : undefined;
 export const TIER_MULT = { elemental: 1, legendary: 1.4, form: 1.4, dark: STORE ? 1 : 7, god: STORE ? 1.8 : Infinity };

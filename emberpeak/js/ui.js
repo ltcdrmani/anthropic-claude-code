@@ -1,7 +1,7 @@
 // Interface: heads-up display, panels and floating numbers. Names are player text, so they only ever go in as textContent.
 import { ELEMENTS, ATTACKS, elementId } from './elements.js';
 import { FORM_GROUPS } from './forms.js';
-import { TYPES, TYPE, STAGES, EVO, evoOf, stageOf, statsOf, playerMoves, isGod, fmt, css, DRILLS, TRAIN_MAX, BOSSES, STORE } from './data.js';
+import { TYPES, TYPE, STAGES, EVO, evoOf, stageOf, statsOf, playerMoves, isGod, fmt, css, DRILLS, GOD_DRILLS, TRAIN_MAX, BOSSES, STORE } from './data.js';
 import { active, priceOf } from './state.js';
 
 export const $ = id => document.getElementById(id);
@@ -166,7 +166,8 @@ export function settings(s, { onSound, onQuality, onClose }) {
   p.append(el('h3', '', 'Controls'), kv([['Move', 'W A S D or arrow keys'], ['Go to a place', 'Click or tap the ground'], ['Chase a rival', 'Click or tap it'], ['Fly or land', 'F'], ['Supersonic boosters', '='], ['Nuke minigun', 'Hold G'], ['Titan Cannon', 'H'], ['Laser pistol', 'R (tap or hold)'], ['AK-47 giant laser', 'K'], ['Orbit Cannon' + (STORE ? '' : ' (one shot for every god)'), 'O'], ...(STORE ? [] : [['World Orbit (explodes the world)', 'P'], ['Omega Gun (the strongest gun)', '-'], ['Fire All, Freeze, Lightning, Gravity', '[  ]  ;  ,'], ['Meteors, Shield, Warp, Drones', '.  /  \\  \''], ['Tornado, Quake, Laser Eyes, Heal', 'F2  F4  F8  F9'], ['Powers menu', 'Enter'], ['Clones, Roar, Fire Ring, Diamonds', '`  F6  F7  F10']]), ['Tail sniper', 'T'], ['Head machine gun', 'V (hold)'], ['Morph into a dragon or object', 'X'], ['Copy the dragon you fight', 'Z'], ['Go to your base, or back', '8'], ['Training', '7'], ['Lie down in your nest, or get up', '9'], ['Back to normal size', '0'], ['Dodge an attack', 'Y, or Shift in a fight'], ['Evolve your dragon', '6'], ['Grow bigger and stronger', 'U'], [STORE ? 'Win over nearby dragons' : 'Suck up and control every dragon', 'E'], ['See your team and remove dragons', 'L'], [STORE ? 'Star Blaster' : 'Infinity Blaster (goes for the War God)', 'I'], ...(STORE ? [] : [['Mind Control, in a fight', 'Q'], ['Time Stop, then make them hit themselves', 'N'], ['Hacker mode', 'J']]), ['You, mini or both attack', 'B'], ['Climb', 'Hold Space'], ['Descend', 'Hold C'], ['Go faster', 'Hold Shift'], ['Attack', '1, 2, 3 and 4'], ['Look around', 'Drag'], ['Mute', 'M']]));
 }
 export function training(d, { onStart, onClose }) {
-  const p = open('Training', { onClose }); p.append(el('p', 'lead', `Train ${d.name} at your base. Bronze gives 1 level, silver 2 and gold 3.`)); const box = el('div', 'drills');
+  const p = open('Training', { onClose }); p.append(el('p', 'lead', STORE ? `Train ${d.name} at your base. Bronze gives 1 level, silver 2 and gold 3.` : `Train ${d.name} at your God Base. Bronze gives 2 levels, silver 4, gold 6, and a perfect score 10.`)); const box = el('div', 'drills');
+  for (const q of GOD_DRILLS) { const b = el('button', 'godly'); b.dataset.drill = q.id; b.append(el('b', '', q.name), el('em', '', q.skill), el('span', '', q.about), el('small', '', q.gain)); b.onclick = () => onStart(q.id); box.append(b); }
   for (const q of DRILLS) { const n = d.train?.[q.id] || 0, b = el('button'), bar = el('span', 'pips'); b.dataset.drill = q.id; for (let i = 0; i < TRAIN_MAX; i++) bar.append(el('i', i < n ? 'on' : '')); b.append(el('b', '', q.name), el('em', '', `${q.skill} ${n}/${TRAIN_MAX}`), el('span', '', q.about), el('small', '', q.gain), bar); b.onclick = () => onStart(q.id); box.append(b); }
   p.append(box); if (isGod(d)) p.append(el('p', '', 'Your health and power are already infinite, so train Speed and Dodge first.'));
 }

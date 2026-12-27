@@ -153,9 +153,9 @@ test('evolving climbs the stages, then four forms, each stronger, and is saved',
 
 test('training raises a skill for good, stops at the top, and is saved', () => {
   const s = fresh(); s.pending = 'fire'; const d = hatch(s, 'Ember'), was = statsOf(d); assert.deepEqual(trained(s, 'power', 0), { from: 0, to: 0, crystals: 0 }); assert.equal(d.train, undefined);
-  assert.equal(trained(s, 'power', 3).to, 3); assert.ok(statsOf(d).power > was.power); assert.equal(statsOf(d).hp, was.hp); for (let i = 0; i < 5; i++) trained(s, 'power', 3); trained(s, 'health', 1);
-  const c = clean(JSON.parse(JSON.stringify(s))).dragons[0]; assert.equal(c.train.power, 10); assert.equal(c.train.health, 1); assert.equal(c.train.speed, 0); assert.ok(statsOf(c).hp > was.hp);
-  assert.equal(clean({ v: 1, dragons: [{ id: 1, type: 'fire', name: 'x', level: 1, wins: 0, train: { power: 999, dodge: 'a' } }] }).dragons[0].train.power, 10);
+  assert.equal(trained(s, 'power', 3).to, 6); assert.ok(statsOf(d).power > was.power); assert.equal(statsOf(d).hp, was.hp); for (let i = 0; i < 5; i++) trained(s, 'power', 3); trained(s, 'health', 1);
+  const c = clean(JSON.parse(JSON.stringify(s))).dragons[0]; assert.equal(c.train.power, 30); assert.equal(c.train.health, 2); assert.equal(c.train.speed, 0); assert.ok(statsOf(c).hp > was.hp);
+  assert.equal(clean({ v: 1, dragons: [{ id: 1, type: 'fire', name: 'x', level: 1, wins: 0, train: { power: 999, dodge: 'a' } }] }).dragons[0].train.power, 30);
 });
 test('upgraded moves hit three times as hard, wait half as long, and Guard throws hits back', () => {
   const mk = up => fighter({ type: 'fire', level: 12 }, up), foe = () => fighter({ type: 'tide', level: 40 }), a = hit(mk(false), foe(), 'breath', 0, { rnd: mid }).dmg, b = hit(mk(true), foe(), 'breath', 0, { rnd: mid }).dmg; assert.ok(Math.abs(b / a - 3) < .05);

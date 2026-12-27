@@ -1,4 +1,5 @@
 // The valley: terrain, sky, water, glowing forest, waterfalls, floating mountains and small wildlife.
+import { TYPES, STORE } from './data.js';
 import * as THREE from '../vendor/three.js';
 import { time, sunDir } from './dragon.js';
 import { Skin, part, sculpt, arc } from './sculpt.js';
@@ -183,7 +184,7 @@ ${VAC} attribute vec4 aO; uniform float uTime; uniform vec3 uC; uniform vec4 uP;
     const o = new THREE.Object3D(), c = new THREE.Color();
     for (const L of cells.values()) { const m = new THREE.InstancedMesh(geo, mat, L.length); L.forEach((t, i) => { o.position.set(t.x, t.y, t.z); o.rotation.set(t.rx || 0, t.r ?? 0, t.rz || 0); o.scale.set(t.s, t.sy ?? t.s, t.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (t.c !== undefined) m.setColorAt(i, c.set(t.c)); }); m.castShadow = shadow; m.receiveShadow = shadow; if (shadow) m.customDepthMaterial = this.depthMat ??= (() => { const q = new THREE.MeshDepthMaterial(); q.onBeforeCompile = pulled; q.customProgramCacheKey = () => 'pulled'; return q; })(); m.computeBoundingSphere(); this.scene.add(m); if (far) this.far.push([m, far]); }
   }
-  spots(n, test, tries = n * 14) { const a = []; while (a.length < n && tries-- > 0) { const r = Math.sqrt(rnd()) * (EDGE + 20), t = rnd() * 6.283, x = Math.cos(t) * r, z = Math.sin(t) * r, y = height(x, z); if (Math.hypot(x - BASE.x, z - BASE.z) > BASE.r + 3 && test(x, y, z, r)) a.push({ x, y, z, r: rnd() * 6.28, s: 1 }); } return a; }
+  spots(n, test, tries = n * 14) { const a = []; while (a.length < n && tries-- > 0) { const r = Math.sqrt(rnd()) * (EDGE + 20), t = rnd() * 6.283, x = Math.cos(t) * r, z = Math.sin(t) * r, y = height(x, z); if (Math.hypot(x - BASE.x, z - BASE.z) > BASE.r + 3 && (STORE || Math.hypot(x - BASE.x, z - BASE.z - 60) > 24) && test(x, y, z, r)) a.push({ x, y, z, r: rnd() * 6.28, s: 1 }); } return a; }
 
   /** Plant material: vertex colour, soft sway, and glow stored in vertex-colour alpha (as attribute aG). */
   plantMat({ sway = .02, map = null, back = .5, rough = .8, grain = '' } = {}) {
