@@ -162,3 +162,9 @@ test('upgraded moves hit three times as hard, wait half as long, and Guard throw
   const p = mk(true), q = mk(false); use(p, 'special', 0); use(q, 'special', 0); assert.equal(p.cd.special * 2, q.cd.special);
   p.hp = 100; use(p, 'guard', 0); const h = p.hp, e = foe(), r = hit(e, p, 'claw', 3, { rnd: mid }); assert.ok(h > 100 && p.hp === h && r.guarded && e.hp < e.max);
 });
+
+test('the owner\'s guns shoot through a god\'s shield; other infinite hits do not', () => {
+  const me = fighter({ type: 'fire', level: 13 }), god = () => { const g = fighter({ type: 'darkgod', level: 13 }); g.wardUntil = 99; return g; }, a = god(), b = god();
+  assert.ok(shoot(me, a, 1, () => .5, Infinity, 'gun').dmg > 0 && a.hp < a.max);
+  assert.ok(shoot(me, b, 1, () => .5, Infinity, true).immune && b.hp === b.max);
+});
