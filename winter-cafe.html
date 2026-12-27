@@ -195,7 +195,6 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
 .nightcounter{pointer-events:none;background:radial-gradient(ellipse at 50% 34%,#ffb45a26,#0b0d3066 62%,#070a2a99)}
 #phone{z-index:5;display:block}#phone svg{width:100%;height:100%}#phone .flag{left:50%;top:-30px;bottom:auto;transform:translateX(-50%);background:#a3231d;white-space:nowrap}#phone .meter{left:4%;width:92%;bottom:-6px}
 #phone.ringing svg{animation:ringing .12s linear infinite alternate}#phone.ringing::before{content:"";position:absolute;inset:-16px;border-radius:50%;background:radial-gradient(#ffe08acc,#ffcf4d55 55%,#0000 72%);animation:hearth .4s ease-in-out infinite alternate}@keyframes ringing{from{transform:rotate(-5deg)}to{transform:rotate(5deg) translateY(-3px)}}
-.rider .pbar{display:none}
 .talk .caller{display:flex;align-items:center;gap:14px;text-align:left}.talk .mug{flex:none;width:92px;height:100px}.talk .mug svg{width:100%;height:100%}.talk .says{flex:1;background:#fffdf6;color:#4d2c05;border-radius:16px;padding:10px 14px}.talk .says p{margin:2px 0 0;font-size:18px;line-height:1.3}
 .talk .wants{display:flex;justify-content:center;gap:10px;margin:10px 0 2px}.talk .wants i{position:relative;width:78px;height:65px}.talk .wants svg,.talk .wants img{width:100%;height:100%}.talk .wants em{position:absolute;right:-6px;bottom:-4px;width:30px;height:30px;padding:3px;border-radius:50%;background:#fff6e3}
 .talk .go.reply{font-size:18px;line-height:1.2;padding:8px 12px}
@@ -332,9 +331,9 @@ svg,img{display:block;pointer-events:none}svg{overflow:visible}
             "No deal" keeps the full price but halves the tip.                                   */
 let VIP_FAMILY = [
   { id:'vihaan', name:'Vihaan', role:'Brother', sprite:'guest.vihaan',
-    secret:{ lines:{ chai:'Dino says it’s chai time! Extra foamy!', pongal:'Pongal! Dino wants all the cashews!', halwa:'Orange dessert! Biggest bowl, please!', saag:'Dino is a leaf-eater. Green stuff, please!', butterchicken:'Butter chicken! Dino gets the naan!', biryani:'A millianore’s biryani, please! Biggest pot!' },
+    secret:{ lines:{ chai:'Dino says it’s chai time! Extra foamy!', pongal:'Pongal! Dino wants all the cashews!', halwa:'Orange dessert! Biggest bowl, please!', saag:'Dino is a leaf-eater. Green stuff, please!', butterchicken:'Butter chicken! Dino gets the naan!', biryani:'A millianore’s biryani, please! Biggest pot!', jamun:'Gulab jamun! Dino thinks they’re dino eggs!', payasam:'Payasam! I’ll need a straw. And a bathtub.' },
       quotes:['“Only millianores know about the {dish},” whispers Vihaan, very loudly.','“The secret menu is so secret I told everyone,” says Vihaan about the {dish}.','“Dino tried the {dish}. Dino has moved in,” says Vihaan.'] },
-    line:['The dino wants five of them too!','I’m a millianore! Ten cocoas, please!','Millianores drink TEN cocoas. It’s the law.'],
+    line:['The dino wants five of them too!','I’m a millianore! Ten cocoas, please!','Millianores drink TEN cocoas. It’s the law.','Ten cocoas! One for each finger. Dino has three.','My wallet is empty because I’m SO rich. Ten!'],
     // "millianore" is spelled his way, on purpose
     thanks:['Keep the change. I’m a millianore!','I’m a millianore! Dino is my banker.','Easy! I’m a millianore. I have 14 coins!'],
     dino:{ chance:.7, seconds:22, tip:12, likes:['marshmallow','cheese','berries','frosting'] },
@@ -343,14 +342,14 @@ let VIP_FAMILY = [
         quotes:['Vihaan & Dino declare the cocoa supply “barely enough, 10/10.”',
                 '“Ten cups was the healthy choice. Dino wanted twelve,” reports Vihaan.',
                 '“I’m a millianore,” says Vihaan, paying in chocolate coins.'] },
-      { want:['megacookies'], line:['Ten cookies, please! Dino only eats the heads.','I’m a millianore, so ten cookies, please!'],
+      { want:['megacookies'], line:['Ten cookies, please! Dino only eats the heads.','I’m a millianore, so ten cookies, please!','Ten cookies. It’s for my “friend”. He’s green.'],
         quotes:['Vihaan & Dino rate the cookies “10 out of 10, because we had 10.”',
                 '“Dino bit the heads off. I had to finish the rest,” sighs Vihaan.',
                 'Local millianore Vihaan buys ten cookies, asks Mom for the money.'] },
     ],
     sadQuotes:['“Dino is not angry. Dino is just very hungry,” says Vihaan.'] },
   { id:'suji', name:'Suji', role:'Mom', sprite:'guest.suji',
-    secret:{ lines:{ chai:'Kanna, oru masala chai! Sugar kammi, okay?', pongal:'Pongal-ah! Ghee konjam kammi podu, kanna!', halwa:'Gajar halwa! Carrot irukku, so healthy dhaan!', saag:'Aiyo, full green! Saag kudu, super kanna!', butterchicken:'Butter chicken-ah? Butter kammi, chicken jaasthi!', biryani:'Biryani vaasanai theru varaikkum varudhu, kanna!' },
+    secret:{ lines:{ chai:'Kanna, oru masala chai! Sugar kammi, okay?', pongal:'Pongal-ah! Ghee konjam kammi podu, kanna!', halwa:'Gajar halwa! Carrot irukku, so healthy dhaan!', saag:'Aiyo, full green! Saag kudu, super kanna!', butterchicken:'Butter chicken-ah? Butter kammi, chicken jaasthi!', biryani:'Biryani vaasanai theru varaikkum varudhu, kanna!', jamun:'Oru jamun podhum. Seri, rendu. Yaarum paakala!', payasam:'Payasam-ah! Inniki diet leave, kanna!' },
       quotes:['“{Dish} semma! Naan kooda ivlo nalla panna maatten. Don’t print that,” says Suji.','“{Dish}-ku full marks. Recipe kudunga!” demands Suji.'] },
     // some visits she skips the secret menu (skip = how often) and grumbles about everything else instead
     grumble:{ skip:.6,
@@ -365,7 +364,7 @@ let VIP_FAMILY = [
     orders:[
       { want:['tea+mint','soup+mint'], line:['Aiyo, evlo oil pa! Healthy-ah kudunga!','Aiyo, idhu café-ah, oil factory-ah? Healthy please!'] },
       { want:['tea+lemon','toast'] },
-      { want:['soup+mint'], line:['Adada, pan full-ah oil! Soup mattum podhum.','Hot soup kudu kanna. Extra green podu!'] },
+      { want:['soup+mint'], line:['Adada, pan full-ah oil! Soup mattum podhum.','Hot soup kudu kanna. Extra green podu!','Soup-la carrot count pannuven. Paathuko!'] },
       { want:['tea','toast'], line:'Oil venaam, sugar venaam. Tea, toast podhum!' },
     ],
     quotes:['“Semma taste! But vegetables enga?” asks Suji.',
@@ -379,7 +378,7 @@ let VIP_FAMILY = [
     sadQuotes:['“Karthik’s café never makes me wait. Karthik’s café also calls its mother every day,” says Suji.','“Naan compare panna maatten. But Karthik’s café...” says Suji, comparing for forty minutes.',
       '“Evlo neram pa? I could have made sambar for the whole street,” says Suji.'] },
   { id:'mani', name:'Mani', role:'Dad', sprite:'guest.mani',
-    secret:{ lines:{ chai:'I’ll call you back. They have masala chai!', pongal:'Hold the line... is that ghee pongal?', halwa:'Cancel my three o’clock. Gajar halwa, please!', saag:'Put me on mute. Saag and makki roti, please!', butterchicken:'I have to drop. Butter chicken just joined the call.', biryani:'Move my whole afternoon. They have biryani!' },
+    secret:{ lines:{ chai:'I’ll call you back. They have masala chai!', pongal:'Hold the line... is that ghee pongal?', halwa:'Cancel my three o’clock. Gajar halwa, please!', saag:'Put me on mute. Saag and makki roti, please!', butterchicken:'I have to drop. Butter chicken just joined the call.', biryani:'Move my whole afternoon. They have biryani!', jamun:'Kevin, I’m going into a jamun. Hold my calls.', payasam:'Agenda item one: payasam. There is no item two.' },
       quotes:['“I hung up on my boss for the {dish}. Worth it,” says Mani.','Mani ordered the {dish}, then forgot to ask for a discount.'] },
     line:'Hold on, I’m on a call—just the usual, please!',
     call:{ seconds:28, tipTimes:3, thanks:['Hold on, gotta tell them how fast this place is!'],
@@ -426,6 +425,8 @@ const FOODS = {   // cook = seconds, station = where it is made, top = the toppi
   sarson:     { cafe:'desi', name:'saag and makki roti', price:16, station:'griddle', cook:7, recipe:true },
   butterchicken: { cafe:'desi', name:'butter chicken',  price:40, station:'griddle', cook:8, recipe:true, secret:true },
   biryani:    { cafe:'desi', name:'chicken biryani',  price:46, station:'pot',     cook:9,   recipe:true, secret:true },
+  jamun:      { cafe:'desi', name:'gulab jamun',      price:34, station:'griddle', cook:7,   recipe:true, secret:true },
+  payasam:    { cafe:'desi', name:'payasam',          price:36, station:'pot',     cook:7,   recipe:true, secret:true },
   megabadam:  { cafe:'desi', name:'Mega Tray of 10 badam milks', price:40, tray:'badam' },
   megasamosa: { cafe:'desi', name:'Mega Tray of 10 samosas', price:44, tray:'samosa', bake:4 },
   megacocoa:  { name:'Mega Tray of 10 hot chocolates', price:40, tray:'cocoa' },
@@ -537,8 +538,11 @@ const STAND = { every:5, seconds:day=>day<10?60:120, patience:26, perItem:8, two
 
 /* ---- The night shift: after every day at the Indian café. Fewer walk-ins, phone orders, delivery animals. No hearts;
    a missed call takes a paw off the newspaper's rating. ring = seconds to pick up, pay = what phone orders pay. ---- */
-const NIGHT = { calls:day=>Math.min(2+Math.floor(day/2),6), walkins:day=>Math.min(1+Math.floor(day/4),3), ring:day=>Math.max(8-day*.2,6),
-  gap:day=>Math.max(13-day*.6,7), twoItems:.45, pay:.8, tips:[1.3,.8,.4], missed:1, rude:.25 };       // tips: by how many rude answers you gave
+const NIGHT = { from:5, calls:day=>Math.min(4+Math.floor((day-5)/2),9), walkins:day=>Math.min(2+Math.floor((day-5)/3),5), ring:day=>Math.max(6-(day-5)*.2,4),
+  gap:day=>Math.max(8-(day-5)*.5,4), atOnce:2, twoItems:.65, wait:day=>Math.max(40-(day-5)*1.5,28), perItem:7,          // from: first day with a night shift. wait: a delivery animal's patience
+  pay:.8, tips:[1.3,.8,.4], missed:1, late:.5, rude:.25 };       // tips: by how many rude answers you gave. missed, late, rude: paws lost for each
+const RIDER = { half:['My scooter is freezing to the road!','Is it cooking or hibernating?','My helmet is fogging up in here.','I’ve named all your floor tiles.'],
+  low:['I have three more houses to go!','My sleigh is double-parked!','They’re calling ME now!','My tail has gone numb!'], leave:'No delivery!' };
 const TALK = {
   first:['Hello! How can I help you?','What do you want?'], second:['That sounds great! Thank you for ordering.','Are you sure? That takes a lot of work to make.'],
   hello:['Hello? Is this The Masala Paw?','Hi there! Are you still open?','Brrr! It’s too snowy to walk over. Hello?','Hello? My tummy is making noises.'],
@@ -547,16 +551,29 @@ const TALK = {
   bye:['Yay! I’ll wait by the window.','Thank you! You made my night.','Wonderful! My slippers are doing a dance.'], better:['That’s more like it. Thank you!','Okay, you’re forgiven. Bye!'],
   drop:['Hmph! Fine. Just {order}, then.','Oh. Well... only {order}, I guess.'], sure:['YES, I’m sure. Hmph!','It’s your job! Yes, I’m sure.'],
 };
-const TALKERS = {      // the family rings up too, one of them a night
-  vihaan:{ want:['samosa+chutney','badam+nuts'], hello:'Hello, it’s me, the millianore! Dino pressed the buttons.', nice:'You’re nice! Millianores want {order}, please!', rude:'Dino wants {order}. Dino also wants you to say please.', bye:'Yesss! Dino is running in circles!', sure:'Millianores are ALWAYS sure!',
-    great:'I called and food came. The phone is magic.', grumpy:'The phone man was grumpy. Dino hung up on him. With his tail.', missed:'It rang and rang. Dino thinks the phone was asleep.' },
-  suji:{ want:['rasam+coriander','masala+tulsi'], hello:'Hello kanna, naan dhaan. Saaptiya?', nice:'Aww, enna oru mariyaadhai! {order} anuppu, kanna.', rude:'Enna pechu idhu?! Karthik phone-la vanakkam solluvaan! {order} venum.', bye:'Seri kanna, sweater pottuko. Bye bye bye bye.', sure:'Velai-ah? Naan daily moonu velai samaikaren!',
-    great:'Phone-la pesinadhu romba nalla irundhudhu. Food-um super!', grumpy:'Karthik’s café says “vanakkam” first. I am only saying.', missed:'Phone edukala. Karthik first ring-laye eduppaan.' },
-  mani:{ want:['masala','paratha+butter'], hello:'Hi, quick one. You’re on hold. No wait, I’m on hold.', nice:'Great energy. Let’s action {order}.', rude:'Noted. I’ll circle back with {order}.', bye:'Perfect. Send me a calendar invite for the chai.', sure:'I’ve run the numbers. Yes, I’m sure.',
-    great:'Best call I had all day, and I had nineteen.', grumpy:'Tone needs work. Paratha exceeded targets.', missed:'Left a voicemail. Then left a voicemail about the voicemail.' },
+const TALKERS = {      // the family rings up too, one of them a night. A list means one is picked each time
+  vihaan:{ want:['samosa+chutney','badam+nuts'],
+    hello:['Hello, it’s me, the millianore! Dino pressed the buttons.','Is this the food police? I’d like to report a hunger.','Hi! I’m calling from inside a blanket.'],
+    nice:['You’re nice! Millianores want {order}, please!','Yay! {order}! Mom said one. I said it quietly.'], rude:['Dino wants {order}. Dino also wants you to say please.','Rude! I’m telling Dino. {order}. HMPH.'],
+    bye:['Yesss! Dino is running in circles!','Bye! I’ll hang up. No, you hang up!'], sure:['Millianores are ALWAYS sure!','Dino is sure. Dino is never wrong. Except about socks.'],
+    great:['I called and food came. The phone is magic.','The delivery animal let me wear the helmet. BEST NIGHT EVER.'], grumpy:['The phone person was grumpy. Dino hung up with his tail.','I said please. The phone said “ugh”.'],
+    missed:['It rang and rang. Dino thinks the phone was asleep.','Nobody answered so I ordered from Mom. Mom said no.'], late:['The samosa never came. Dino is writing a sad song.','I waited so long I grew. Mom measured.'] },
+  suji:{ want:['rasam+coriander','masala+tulsi'],
+    hello:['Hello kanna, naan dhaan. Saaptiya?','Hello? HELLO? Signal irukka? HELLO?','Hello, amma pesuren. En ivlo neram phone edukka?'],
+    nice:['Aww, enna oru mariyaadhai! {order} anuppu, kanna.','Chamathu! {order} podhum. Neeyum saapidu.'], rude:['Enna pechu idhu?! Karthik phone-la vanakkam solluvaan! {order} venum.','What do I WANT? Oru nalla pulla venum. And {order}.'],
+    bye:['Seri kanna, sweater pottuko. Bye bye bye bye.','Okay, vechidren. Oh, one more thing... seri, onnum illa.'], sure:['Velai-ah? Naan daily moonu velai samaikaren!','Work-ah? Unna valathadhu dhaan work!'],
+    great:['Phone-la pesinadhu romba nalla irundhudhu. Food-um super!','Rider-ku kooda oru sweater kuduthen. Paavam, kulirudhu.'], grumpy:['Karthik’s café says “vanakkam” first. I am only saying.','Phone manners zero. Rasam nooru. Average ambadhu.'],
+    missed:['Phone edukala. Karthik first ring-laye eduppaan.','I rang once. Then I rang all the aunties. Now everybody knows.'], late:['Food varala. Naane samaichen. As usual.','Rider-um varala, rasam-um varala. Karthik would have come himself.'] },
+  mani:{ want:['masala','paratha+butter'],
+    hello:['Hi, quick one. You’re on hold. No wait, I’m on hold.','Hello, thanks for joining. Shall we do introductions?','Hi! Kevin is also on the line. Say hi, Kevin.'],
+    nice:['Great energy. Let’s action {order}.','Love it. Putting {order} on the agenda.'], rude:['Noted. I’ll circle back with {order}.','Bold opening. I respect it. {order}, minus the attitude.'],
+    bye:['Perfect. Send me a calendar invite for the chai.','Great sync, everyone. Kevin, you can go.'], sure:['I’ve run the numbers. Yes, I’m sure.','I made a spreadsheet. The spreadsheet is hungry.'],
+    great:['Best call I had all day, and I had nineteen.','Delivered on time. I’ve never seen that before. I may cry.'], grumpy:['Tone needs work. Paratha exceeded targets.','I was put in my place. The place had good chai.'],
+    missed:['Left a voicemail. Then left a voicemail about the voicemail.','No answer. Finally, someone busier than me.'], late:['The order is “in transit”. So is my patience.','Deadline missed. Dinner has been moved to Q3.'] },
 };
 const NIGHT_REVIEWS = { great:['Such a friendly voice! And the food was still steaming.','I ordered in pajamas. Best night of the winter.','The delivery animal bowed. I bowed back. We’re friends now.'],
   ok:['Tasty, but it took a while. I ate a mitten.','Lovely call. Slow sleigh.'], grumpy:['Yummy food. Grumpy phone.','They asked if I was SURE. About dinner!','The chai was warm. The phone call was not.'],
+  late:['The food never came. I ate the menu.','I waited at the window. The window waited with me.','My tummy filed a complaint.'],
   missed:['Nobody picked up. I had toast. Sad toast.','I let it ring and ring. My soup of tears was cold.','I sang along to the ringing. All of it.'] };
 const COURIERS = ['guest.rider1','guest.rider2','guest.rider3','guest.rider4'];
 
@@ -578,17 +595,35 @@ const dayPlan = day => { const d=difficulty(day), w=WEATHER[weatherOn(day)]; if(
    ===================================================================== */
 const UNLOCK_DAY = 10;                     // reach this day in the first café to open the second
 const FROSTY_FAMILY = VIP_FAMILY;
+/* more jokes for the family, shared by both cafés */
+{ const [vihaan,suji,mani]=VIP_FAMILY, add=(a,...b)=>a.push(...b);
+  add(vihaan.thanks,'Put it on my tab. What’s a tab?','I’ll buy this café! How many cashews is it?','Dino says you’re hired. He’s the boss now.','I’m tipping you one whole button!','Millianores don’t burp. Excuse me.');
+  add(vihaan.sadQuotes,'“I waited a hundred years. I’m basically a grandpa,” says Vihaan, who is not.','“Dino ate my mitten. I let him,” says Vihaan.','“I’m a millianore and I still had to wait,” gasps Vihaan. Economists are looking into it.');
+  add(vihaan.secret.quotes,'“I paid for the {dish} with a button and a really good rock,” says Vihaan.','“The {dish} is so fancy I used a fork. For most of it,” says Vihaan.');
+  suji.thanks=['Super kanna! Un amma kitta solren!','Nalla irukku! Tiffin box irukka? Pack pannu!','Seri, un jaathagam anuppu. Summa dhaan!','Good job kanna! Ippo poi thoongu!','Aiyo, evlo thin-ah irukka! Neeyum saapidu!'];
+  add(suji.slow.half,'Karthik’s café-la rendu course mudinjirukkum!','Karthik’s café kan moodi samaikkum!','Karthik’s café already dishes kazhuvirukkum!');
+  add(suji.slow.low,'Karthik’s café NASA-la irukku ippo!','Karthik’s café kalyanam kooda mudinjuduchu!','Naan vandhapo mudi karuppa irundhuchu!');
+  add(suji.slow.served,'Aah, vandhuducha? Naan retire aayiten!','Karthik’s café-ku idhu warm-up. Seri, nalla irukku.');
+  add(suji.sadQuotes,'“Karthik’s café cooks, codes and plays the veena. But no pressure,” says Suji.','“Naan kovama illa. Just disappointed,” says Suji. Three waiters sat up straighter.');
+  add(suji.quotes,'“Nalla irukku. Uppu konjam. Salt konjam. Life-um konjam,” says Suji, mysteriously.','“I only came to look,” says Suji, asking for a second container.');
+  add(suji.healthy.thanks,'Pachai colour! En kannu kalangudhu!','Idha paathu Karthik kathukkanum!');
+  add(suji.grumble.served,'Okay, okay. Lift venaam, padi-la poren!','Taste super. Adhu dhaan problem-ey!');
+  mani.thanks=['Fantastic. Kevin, are you writing this down?','I’m giving this chef a promotion. Can I do that?','Sorry, I was on mute. I said WOW.','Let’s take this offline. Into my mouth.'];
+  add(mani.haggle.asks,'I have a coupon. It’s from 1998. 20% off?','Kevin says 20% off is standard. Right, Kevin?','What if I pay in exposure? No? 20% off?','I’ll name a table after you. 20% off?');
+  mani.haggle.yes=[mani.haggle.yes,'Deal! Shake my flipper. The usual, please.','Kevin, we got it! KEVIN! The usual, please.']; mani.haggle.no=[mani.haggle.no,'Ouch. My flipper hurts. The usual, please.','You drive a hard bargain. And a soft chair.'];
+  add(mani.call.thanks,'Everyone, please hold for my lunch.','Kevin, stop chewing. That’s ME chewing!'); add(mani.quotes,'“I came for lunch and left with a merger,” says Mani. It was a sandwich.','“This is the only meeting that should not have been an email,” says Mani.');
+  add(mani.sadQuotes,'“I’ve been on hold with banks that were warmer,” says Mani.','“My lunch hour became a lunch quarter,” says Mani, showing a chart.'); }
 const DESI_FAMILY = (([vihaan,suji,mani])=>[
-  { ...vihaan, line:['Ten badam milks, please! Dino wants five.','I’m a millianore! Ten badam milks, please!','Millianores drink TEN badam milks. It’s the law.'],
+  { ...vihaan, line:['Ten badam milks, please! Dino wants five.','I’m a millianore! Ten badam milks, please!','Millianores drink TEN badam milks. It’s the law.','Ten badam milks! I need a very big moustache.','Dino is thirsty in ten places. Ten, please!'],
     dino:{ ...vihaan.dino, likes:['nuts','butter'] },
     orders:[ { want:['megabadam'], quotes:['Vihaan & Dino declare the badam milk supply “barely enough, 10/10.”','“Dino has a yellow moustache now. So do I,” reports Vihaan.','“I’m a millianore,” says Vihaan, paying in cashews.'] },
-             { want:['megasamosa'], line:['Ten samosas, please! Dino only eats the corners.','I’m a millianore, so ten samosas, please!'], quotes:['“A samosa has three corners. Dino ate all thirty,” reports Vihaan.','Local millianore Vihaan buys ten samosas, asks Mom for the money.'] } ] },
+             { want:['megasamosa'], line:['Ten samosas, please! Dino only eats the corners.','I’m a millianore, so ten samosas, please!','Ten samosas! We’re building a pyramid. To eat.'], quotes:['“A samosa has three corners. Dino ate all thirty,” reports Vihaan.','Local millianore Vihaan buys ten samosas, asks Mom for the money.'] } ] },
   { ...suji, line:['En veetu rasam maadhiri varuma? Paakalaam!','Kanna, saaptiya? Naanum oru vaai saapidaren!'],
     healthy:{ ...suji.healthy, extras:['tulsi','coriander'], quotes:['“Tulsi leaf potta chai! Indha pulla dhaan best,” says Suji, looking at nobody in particular.','Suji found fresh coriander, said “Romba nalla irukku!” and packed two more for home.'] },
     grumble:{ ...suji.grumble, lines:['Ivlo ghee-ah?! Doctor bill neenga kudupeengala?','Butter, ghee, sugar... heart enna aagum, pa?','Samosa-la potato mattum dhaana? Vegetables enga?','Naan veetla panna idhu half oil dhaan!'],
       quotes:['“I counted the ghee. Naalu spoon! Nobody needs naalu spoon,” says Suji.','“Potato is not a vegetable, kanna. Potato is a feeling,” says Suji.','“Nalla irukku. But en veetla innum nalla irukkum,” says Suji, about everything.'] },
-    orders:[ { want:['masala+tulsi','rasam+coriander'], line:['Rasam-la pepper irukka? Cold-ku adhu dhaan medicine!','Tulsi chai kudu kanna. Sugar kammi, okay?'] }, { want:['masala','paratha'], line:'Paratha-la butter venaam! Konjam health paaru.' },
-             { want:['rasam+coriander'], line:['Hot rasam kudu kanna. Extra coriander podu!','En rasam recipe-a copy adichiya? Paakalaam!'] }, { want:['masala+tulsi','samosa'], line:'Samosa bake pannadhu dhaane? Fry-na naan kelambaren!' } ],
+    orders:[ { want:['masala+tulsi','rasam+coriander'], line:['Rasam-la pepper irukka? Cold-ku adhu dhaan medicine!','Tulsi chai kudu kanna. Sugar kammi, okay?','Oru chai podhum. Seri, rasam-um kudu. Avlo dhaan!'] }, { want:['masala','paratha'], line:'Paratha-la butter venaam! Konjam health paaru.' },
+             { want:['rasam+coriander'], line:['Hot rasam kudu kanna. Extra coriander podu!','Mookku adaichirukku. Rasam dhaan doctor!','En rasam recipe-a copy adichiya? Paakalaam!'] }, { want:['masala+tulsi','samosa'], line:'Samosa bake pannadhu dhaane? Fry-na naan kelambaren!' } ],
     quotes:['“En rasam maadhiri varaadhu, but not bad,” says Suji, which is the highest score any mom can give.','“Semma taste! Recipe yaar kuduthaanga? Naan dhaana?” asks Suji.','“Karthik’s café-la idhe chai double price,” says Suji, almost proud.'] },
   { ...mani, orders:[ { want:['masala','samosa+chutney'] }, { want:['badam+nuts','paratha+butter'] }, { want:['masala+tulsi','samosa'] } ],
     quotes:['Mani gave a glowing five-star review while never hanging up his phone.','“Best chai. No, not you, Kevin. You’re more of a decaf,” says Mani, mid-call.','“I opened at 20% off. They opened at a samosa,” says Mani of the talks.'] },
@@ -601,6 +636,8 @@ const CAFES = {
     menu:day=>day===1?['masala','masala','badam','nankhatai','nankhatai','paratha']:['masala','badam','nankhatai','samosa','rasam','paratha'],
     paper:'The Chai Times', price:'1 cashew', store:'Pinecone Masala Mart', keeper:'guest.cat', hello:'Vanakkam! Namaste! Mind the chillies.',
     secret:[
+      { id:'jamun',         name:'Gulab jamun',     text:'Warm, golden, soaked in rose syrup',  prices:[900] },
+      { id:'payasam',       name:'Payasam',         text:'Creamy milk, vermicelli, cashews',    prices:[1000] },
       { id:'butterchicken', name:'Butter chicken',  text:'Creamy tomato gravy, warm naan',      prices:[1200] },
       { id:'biryani',       name:'Chicken biryani', text:'Sealed pot, saffron rice, fried onion', prices:[1700] },
     ],
@@ -854,6 +891,8 @@ const FOOD_ART = {
   halwa:()=>KADAI+`<path d="M20 45Q28 18 60 15Q93 18 100 45Q84 56 60 56T20 45Z" fill="url(#cHalwa)" filter="url(#crumb)"/><g stroke-width="2.600" stroke-linecap="round" fill="none" filter="url(#glaze)">${[[30,40,-30],[38,30,20],[48,24,-10],[58,20,35],[70,22,-25],[80,28,15],[90,38,50],[34,48,10],[46,46,-40],[58,50,5],[72,48,30],[84,46,-15],[52,34,60],[66,34,-50],[76,38,-5],[44,38,15]].map(([x,y,a],i)=>`<path transform="rotate(${a} ${x} ${y})" d="M${x-6} ${y}q6 -3 12 0" stroke="${['#ff8a3c','#e2551b','#ffa85c'][i%3]}"/>`).join('')}</g>${CASHEW(47,29,-10)}${CASHEW(74,33,40)}<g filter="url(#glaze)">${[[58,24,20],[66,42,-30],[38,40,50],[84,42,10],[54,42,70]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="4.500" ry="2" transform="rotate(${a} ${x} ${y})" fill="#8cc152"/>`).join('')}${[[62,32],[42,46],[78,47]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3.600" ry="2.800" fill="#5a2116"/>`).join('')}</g>`,
   saag:()=>`<g filter="url(#dough)"><ellipse cx="78" cy="36" rx="35" ry="29" fill="url(#cRoti)" transform="rotate(16 78 36)"/></g><g filter="url(#dough)"><ellipse cx="42" cy="34" rx="35" ry="28" fill="url(#cRoti)" transform="rotate(-14 42 34)"/></g>${[[27,22,4],[38,17,3],[50,24,4.500],[33,31,3],[60,17,3],[44,36,3],[20,33,3.500],[86,20,4],[96,29,3.500],[80,28,2.500],[103,40,3],[73,15,2.500],[56,32,2.500]].map(([x,y,q],i)=>`<ellipse cx="${x}" cy="${y}" rx="${q}" ry="${q*.6}" transform="rotate(${i*31} ${x} ${y})" fill="#6b300a" fill-opacity=".6" filter="url(#blur1)"/>`).join('')}<g transform="translate(9 17) scale(.85)">${KADAI}<path d="M19 45Q30 28 60 26Q92 28 101 45Q84 56 60 56T19 45Z" fill="url(#cSaag)" filter="url(#crumb)"/><path d="M32 42q12 -9 26 -5t30 -1" stroke="#8fc063" stroke-width="3" stroke-opacity=".6" fill="none" stroke-linecap="round" filter="url(#blur1)"/><ellipse cx="62" cy="42" rx="18" ry="6" fill="#ffe27a" fill-opacity=".6"/><g filter="url(#glaze)"><path d="M52 34L66 30L75 36L61 41Z" fill="#fff0a8"/><path d="M52 34L61 41V46L52 39ZM61 41L75 36V41L61 46Z" fill="#efc75a"/></g>${SPECKS([[36,46],[46,38],[82,46],[88,40]],'#c9302a',1.800)}</g>`,
   megacocoa:()=>megaArt(10,'megacocoa'),
+  jamun:()=>`<path d="M12 50Q18 94 48 95H72Q102 94 108 50Z" fill="url(#cChina)" filter="url(#dough)"/><path d="M19 68Q60 84 101 68" stroke="#c9302a" stroke-width="3" fill="none" stroke-opacity=".75"/><ellipse cx="60" cy="50" rx="48" ry="15" fill="url(#cChina)" filter="url(#dough)"/><ellipse cx="60" cy="51" rx="42" ry="11.500" fill="#d98a1e"/><ellipse cx="56" cy="53" rx="30" ry="6" fill="#ffd36b" fill-opacity=".55" filter="url(#blur1)"/>${[[60,24,15],[37,38,17],[83,38,17],[60,44,17]].map(([x,y,q])=>`<circle cx="${x}" cy="${y}" r="${q}" fill="#8f3d14" filter="url(#bread)"/><ellipse cx="${x-q*.34}" cy="${y-q*.45}" rx="${q*.34}" ry="${q*.2}" transform="rotate(-28 ${x-q*.34} ${y-q*.45})" fill="#fff0d0" fill-opacity=".8"/>`).join('')}<path d="M20 54Q38 62 60 61T100 54Q92 63 60 64T20 54Z" fill="#f2b03c" fill-opacity=".85" filter="url(#glaze)"/><g filter="url(#glaze)">${[[56,31,20],[66,33,-30],[44,30,50],[76,30,10],[62,17,70]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="4.500" ry="1.900" transform="rotate(${a} ${x} ${y})" fill="#8cc152"/>`).join('')}<path d="M24 50q6 -8 13 -3q-4 8 -13 3ZM88 52q4 -8 12 -4q-3 8 -12 4Z" fill="#e8558a"/></g>`,
+  payasam:()=>BRASS+`<path d="M18 47Q28 34 60 33Q92 34 102 47Q86 58 60 58T18 47Z" fill="#fbe9c6" filter="url(#glaze)"/><g fill="none" stroke-width="2.200" stroke-linecap="round">${[[32,44,8],[44,39,-25],[56,48,12],[68,38,30],[80,46,-15],[90,43,20],[48,51,-6],[72,52,10],[60,42,-40]].map(([x,y,a],i)=>`<path transform="rotate(${a} ${x} ${y})" d="M${x-8} ${y}q4 -4 8 0t8 0" stroke="${i%2?'#fffaf0':'#e3bd7c'}"/>`).join('')}</g>${CASHEW(42,42,-20)}${CASHEW(64,37,30)}${CASHEW(80,43,70)}${CASHEW(57,49,-50)}<g filter="url(#glaze)">${[[50,37],[73,48],[34,48]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="4" ry="3" fill="#6a2a16"/>`).join('')}</g><g stroke="#e2571b" stroke-width="1.700" stroke-linecap="round">${[[54,43,20],[69,43,-35],[86,49,10],[39,49,60],[61,53,-10]].map(([x,y,a])=>`<path transform="rotate(${a} ${x} ${y})" d="M${x-3.500} ${y}h7"/>`).join('')}</g>`,
   butterchicken:()=>`<g filter="url(#dough)"><path d="M58 40Q60 10 88 6Q116 6 114 32Q110 54 82 56Q60 56 58 40Z" fill="url(#cRoti)"/></g>${[[78,18,5],[94,14,4],[104,28,5],[88,30,4],[72,32,3.500]].map(([x,y,q])=>`<ellipse cx="${x}" cy="${y}" rx="${q}" ry="${q*.65}" fill="#7a3a10" fill-opacity=".6" filter="url(#blur1)"/>`).join('')}<g transform="translate(-2 8) scale(.95)">${KADAI}<ellipse cx="60" cy="44" rx="41" ry="12" fill="#e2611c" filter="url(#glaze)"/><g filter="url(#bread)">${[[36,40,15,10,-14],[60,35,17,11,8],[84,41,14,9.500,18],[50,47,14,8,4],[73,48,13,7.500,-10]].map(([x,y,a,b,q])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${q} ${x} ${y})" fill="#d9581a"/>`).join('')}</g><path d="M26 44Q34 34 45 41T64 38T82 45T97 41" stroke="#ffb068" stroke-width="4" stroke-opacity=".75" fill="none" stroke-linecap="round" filter="url(#blur1)"/><path d="M31 47Q42 38 54 45Q66 52 77 42Q84 37 92 43" stroke="#fff4dc" stroke-width="3.500" fill="none" stroke-linecap="round" filter="url(#glaze)"/><g filter="url(#glaze)"><path d="M51 30L63 26L72 31L60 36Z" fill="#fff3b0"/><path d="M51 30L60 36V41L51 35ZM60 36L72 31V36L60 41Z" fill="#efc75a"/></g>${CORI(82,40,24,.55)}${CORI(38,40,-20,.5)}</g>`,
   biryani:()=>`<path d="M16 52Q10 95 44 96H76Q110 95 104 52Z" fill="url(#cClay)" filter="url(#dough)"/><path d="M15 66Q60 80 105 66" stroke="#ffe3bd" stroke-width="3" stroke-dasharray="7 6" fill="none" stroke-opacity=".85"/><ellipse cx="60" cy="52" rx="48" ry="14" fill="#c4703c" filter="url(#dough)"/><ellipse cx="60" cy="53" rx="42" ry="11" fill="#5a2a12"/><path d="M19 52Q26 22 60 18Q95 22 101 52Q84 63 60 63T19 52Z" fill="#f6d27a" filter="url(#crumb)"/><g filter="url(#glaze)">${Array.from({length:46},(_,i)=>{ const a=i*2.399, d=Math.sqrt((i+.5)/46), x=60+37*d*Math.cos(a), y=42+17*d*Math.sin(a); return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="5" ry="1.500" transform="rotate(${i*47%180} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${['#fff8e2','#f7a823','#fff1c4','#fdfaf0','#e9861c'][i%5]}"/>`; }).join('')}</g><g filter="url(#bread)"><path d="M38 40Q32 24 48 20Q64 20 62 34Q58 46 46 45Z" fill="#b9551c"/><path d="M58 27L74 15" stroke="#f4e4c4" stroke-width="6" stroke-linecap="round"/><circle cx="76" cy="12" r="4" fill="#fbf0d8"/><circle cx="79" cy="17" r="4" fill="#fbf0d8"/><ellipse cx="80" cy="42" rx="12" ry="8" fill="#c2611f"/></g><path d="M66 37q5 -6 11 -2M30 48q6 -5 12 0M56 52q6 -5 12 0M84 33q5 -4 9 1" stroke="#5e2609" stroke-width="2.600" fill="none" stroke-linecap="round" filter="url(#glaze)"/>${CASHEW(33,40,-30)}${CASHEW(72,51,25)}${HERB(66,33,28,.6)}${HERB(58,33,-20,.6)}`,
   megacookies:()=>megaArt(10,'megacookies'), megabadam:()=>megaArt(10,'megabadam'), megasamosa:()=>megaArt(10,'megasamosa'),
@@ -1202,7 +1241,7 @@ const Sound = {
     else { this.thunk(0,.26); this.crunch(.12,1.2,24,3600,.3); } },        // fresh crust crackling as it cools
   eat(food,at=.42){
     if(isTap(food)||['soup','chai','rasam','megacocoa','megabadam'].includes(food)){ this.whoosh(at,.34,750,2300,.2,4,5); this.note(260,at+.46,.12,'sine',.18,130); return; }
-    const soft=['pancakes','pie','cinnamon','pongal','halwa','saag','venpongal','gajar','sarson','til','butterchicken','biryani'].includes(food), f=soft?1300:2700; [0,.23,.43].forEach((d,i)=>{ this.crunch(at+d,.085,soft?6:15,f*(1-i*.14),(soft?.22:.42)*(1-i*.24)); this.note(150,at+d,.07,'sine',.13,95); }); },
+    const soft=['pancakes','pie','cinnamon','pongal','halwa','saag','venpongal','gajar','sarson','til','butterchicken','biryani','jamun','payasam'].includes(food), f=soft?1300:2700; [0,.23,.43].forEach((d,i)=>{ this.crunch(at+d,.085,soft?6:15,f*(1-i*.14),(soft?.22:.42)*(1-i*.24)); this.note(150,at+d,.07,'sine',.13,95); }); },
   nag(){ [310,350,290,240].forEach((f,i)=>this.note(f,i*.1,.09,'triangle',.13,f*.86)); },
   lose(){ [[392,0],[370,.32],[349,.64],[311,.96]].forEach(([f,t],i)=>{ this.note(f,t,i===3?1.1:.3,'triangle',.2,i===3?f*.84:f*.97); this.note(f/2,t,i===3?1:.28,'sine',.16); }); },
   rustle(){ this.crunch(0,.36,30,3900,.24); this.whoosh(0,.3,1900,1100,.13,1); this.note(105,.36,.18,'sine',.36,62); this.tick(.36,600,.3,.06); },
@@ -1367,13 +1406,13 @@ const plateCount=()=>4+lvl('plates')*2;
 const cookTime=food=>{ const at=FOODS[food].station; return FOODS[food].cook*(isTap(food)?.75**lvl('taps')*(G.rush>0?RUSH.pour:1):.8**lvl(at==='oven'?'oven':'stove')); };
 const burnTime=()=>G.cfg.burnAfter+4*lvl('warmer');
 
-const G={ night:0, nightStats:null, dayStats:null, dayNote:null, calls:[], ring:null, talk:null, ringIn:0,   // the night shift
+const G={ night:0, tonight:null, nightStats:null, dayStats:null, dayNote:null, calls:[], ring:null, talk:null, ringIn:0,   // the night shift
   bonus:0, stand:0, snow:{}, time:0, dirty:0,   // bonus: seconds in this Snow Stand round (0 = a normal day). stand: a round waiting to be played. snow: best coins per length
   owned:{}, streak:0, rush:0, note:null, dino:null, inflight:0, flight:{}, dawn:0, phase:'title', paused:false, day:1, coins:0, guests:[], queue:[], plates:[null,null,null,null], sel:-1, st:{}, stats:null, cfg:null,
   mega:null, megaMode:true, clock:0, spawnIn:0, uid:0, endIn:0 };
-const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[],reviews:[],best:0,rushes:0,drinks:0,missed:0,rude:0,phoned:[],dino:0,dinoTime:0,dinoGone:0,onCall:0,callLeft:0,times:[],run:0,longest:0,callDropped:0,burntCookies:0,bonus:0,washed:0});
+const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[],reviews:[],best:0,rushes:0,drinks:0,missed:0,late:0,rude:0,phoned:[],dino:0,dinoTime:0,dinoGone:0,onCall:0,callLeft:0,times:[],run:0,longest:0,callDropped:0,burntCookies:0,bonus:0,washed:0});
 
-function save(day=G.day){ if(CAFE.id==='frosty'&&day>=UNLOCK_DAY) keepOpen(); try{localStorage.setItem(CAFE.save,JSON.stringify({day,coins:G.coins,owned:G.owned,stand:G.stand,snow:G.snow}))}catch(e){} }
+function save(day=G.day){ if(CAFE.id==='frosty'&&day>=UNLOCK_DAY) keepOpen(); try{localStorage.setItem(CAFE.save,JSON.stringify({day,coins:G.coins,owned:G.owned,stand:G.stand,snow:G.snow,tonight:G.tonight||undefined}))}catch(e){} }
 function load(){ try{const s=JSON.parse(localStorage.getItem(CAFE.save)); return s&&Number.isInteger(s.day)&&s.day>0&&Number.isFinite(s.coins)?s:null}catch(e){return null} }
 
 function keepOpen(){ try{localStorage.setItem(OPENED,'1')}catch(e){} }
@@ -1381,40 +1420,45 @@ function secondOpen(){ try{ if(localStorage.getItem(OPENED)) return true; const 
 const otherCafe=()=>CAFES[CAFE.id==='desi'?'frosty':'desi'];
 /* swap cafés: everything on the counter is cleared, then that café's own save is loaded */
 function setCafe(id){ CAFE=CAFES[id]||CAFES.frosty; VIP_FAMILY=CAFE.family; try{localStorage.setItem(NOW,CAFE.id)}catch(e){}
-  Object.assign(G,{night:0,nightStats:null,calls:[],ring:null,talk:null,bonus:0,stand:0,snow:{},total:0,clock:0,day:1,coins:0,owned:{},guests:[],queue:[],st:{},stats:null,note:null,mega:null,dino:null,sel:-1,dirty:0,streak:0,rush:0,inflight:0,flight:{},dawn:0,cfg:null}); G.plates=Array(plateCount()).fill(null); prepareFood(); }
+  Object.assign(G,{night:0,tonight:null,nightStats:null,calls:[],ring:null,talk:null,bonus:0,stand:0,snow:{},total:0,clock:0,day:1,coins:0,owned:{},guests:[],queue:[],st:{},stats:null,note:null,mega:null,dino:null,sel:-1,dirty:0,streak:0,rush:0,inflight:0,flight:{},dawn:0,cfg:null}); G.plates=Array(plateCount()).fill(null); prepareFood(); }
 function loadOwned(o){ const out={}; for(const w of allWares()){ const n=Math.floor(Number(o?.[w.id])); if(n>0) out[w.id]=Math.min(n,w.prices.length); } return out; }
 
 /* ---- the night shift ---- */
 function dayOver(){           // the day is saved here; the newspaper comes out after the night
-  checkNote(true); if(G.day%STAND.every===0) G.stand=G.day; save(G.day+1); showMorning(false); G.rush=0; G.inflight=0; G.flight={}; G.dayStats=G.stats; G.dayNote=G.note; G.phase='dusk'; Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.close();
+  checkNote(true); if(G.day%STAND.every===0) G.stand=G.day; G.tonight=packNight(); save(G.day+1); showMorning(false); G.rush=0; G.inflight=0; G.flight={}; G.dayStats=G.stats; G.dayNote=G.note; G.phase='dusk'; Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.close();
   const n=NIGHT.calls(G.day);
-  overlay.innerHTML=`<div class="over"><div class="sign dusk" role="dialog" aria-label="Night shift"><div class="ph">${sprite('phone')}</div><h2>Night falls...</h2><p>Day ${G.day} is done: ${G.stats.served} served, ${G.stats.coins} coins. Now it’s the night shift!</p><ul><li>Fewer guests, but about ${n} phone orders.</li><li>When the phone rings, <b>tap it fast</b>. A missed call lowers your rating.</li><li>Choose what to say, then cook. A delivery animal waits for the food.</li></ul><button class="go" data-act="night">Start the night shift</button><button class="go alt" data-act="paper">Skip it and read the paper</button></div></div>`; $('.go').focus(); say('Night falls. Time for the night shift.');
+  overlay.innerHTML=`<div class="over"><div class="sign dusk" role="dialog" aria-label="Night shift"><div class="ph">${sprite('phone')}</div><h2>Night falls...</h2><p>Day ${G.day} is done: ${G.stats.served} served, ${G.stats.coins} coins. Now it’s the night shift!</p><ul><li>Fewer guests, but about ${n} phone orders.</li><li>When the phone rings, <b>tap it fast</b>. A missed call lowers your rating.</li><li>Choose what to say, then cook. A delivery animal comes for the food, and <b>it won’t wait forever</b>.</li></ul><button class="go" data-act="night">Start the night shift</button></div></div>`; $('.go').focus(); say('Night falls. Time for the night shift.');
 }
+/* closing the game before the night is done doesn't skip it: the day's results wait in the save */
+const packNight=()=>({day:G.day,note:{def:{text:G.note.def.text},state:G.note.state,pay:G.note.pay},stats:{...G.stats,vips:G.stats.vips.map(x=>({id:x.v.id,quotes:x.quotes,happy:x.happy}))}});
+const goodNight=t=>CAFE.id==='desi'&&t&&Number.isInteger(t.day)&&t.note?.def&&t.stats?.vips?.some?.(x=>VIP_FAMILY.some(v=>v.id===x.id))&&Array.isArray(t.stats.reviews)?t:null;
+function wakeNight(){ const t=G.tonight; if(G.phase!=='title'||!t) return false; G.day=t.day; G.dayNote=t.note; G.dayStats={...freshStats(),...t.stats,vips:t.stats.vips.map(x=>({v:VIP_FAMILY.find(v=>v.id===x.id),quotes:x.quotes,happy:x.happy})).filter(x=>x.v)}; return true; }
 function makeCall(items,fam){ if(fam){ const v=VIP_FAMILY.find(v=>v.id===fam), t=TALKERS[fam]; return {fam,name:v.name,sprite:v.sprite,t,items:t.want.map(parse)}; } const sp=rnd(GUEST_SPRITES); return {name:REVIEWERS[sp],sprite:sp,t:{},items}; }
 function startNight(){
   const d=G.day, calls=NIGHT.calls(d), walk=NIGHT.walkins(d);
   clearCounter(); G.night=1; G.bonus=0; G.dawn=G.coins; G.note=null; G.phase='play'; G.paused=false; overlay.innerHTML='';
   G.cfg={...difficulty(d),weather:null,guests:calls+walk,twoItems:NIGHT.twoItems}; const q=makeQueue();
-  const fam=Math.floor(Math.random()*calls); G.calls=q.slice(0,calls).map((g,i)=>makeCall(g.items,i===fam?VIP_FAMILY[d%VIP_FAMILY.length].id:null)); G.queue=q.slice(calls); G.total=calls+walk; G.ringIn=2.5; G.spawnIn=14;
+  const fam=Math.floor(Math.random()*calls); G.calls=q.slice(0,calls).map((g,i)=>makeCall(g.items,i===fam?VIP_FAMILY[d%VIP_FAMILY.length].id:null)); G.queue=q.slice(calls); G.total=calls+walk; G.ringIn=2.5; G.spawnIn=8;
   build(); Sound.mix(); hint('Night shift! Listen for the phone.',3);
 }
 function nightTick(dt){
   const riders=G.guests.filter(g=>g.courier&&g.state!=='leaving').length+G.queue.filter(g=>g.courier).length;
   if(G.ring){ const r=G.ring, was=Math.ceil(r.t/1.7); r.t-=dt; if(Math.ceil(r.t/1.7)!==was) Sound.ring(); if(r.t<=0) missCall(); }
-  else if(G.calls.length&&riders<2){ if(!G.guests.length) G.ringIn=Math.min(G.ringIn,1.6); G.ringIn-=dt; if(G.ringIn<=0){ const t=NIGHT.ring(G.day); G.ring={t,max:t,call:G.calls.shift()}; Sound.ring(); hint('Ring ring! Tap the phone to pick up!',3); renderPhone(); } }
+  else if(G.calls.length&&riders<NIGHT.atOnce){ if(!G.guests.length) G.ringIn=Math.min(G.ringIn,1.6); G.ringIn-=dt; if(G.ringIn<=0){ const t=NIGHT.ring(G.day); G.ring={t,max:t,call:G.calls.shift()}; Sound.ring(); hint('Ring ring! Tap the phone to pick up!',3); renderPhone(); } }
   const h=G.queue[0], walkin=G.guests.some(g=>!g.courier&&g.state!=='leaving'); G.spawnIn-=dt; if(!G.calls.length&&!G.guests.length&&!G.ring) G.spawnIn=Math.min(G.spawnIn,1);
-  if(h&&G.guests.length<3&&(h.courier||G.spawnIn<=0&&!walkin)){ spawn(); if(!h.courier) G.spawnIn=16; }
+  if(h&&G.guests.length<3&&(h.courier||G.spawnIn<=0&&!walkin)){ spawn(); if(!h.courier) G.spawnIn=NIGHT.gap(G.day)+4; }
   if(!G.queue.length&&!G.guests.length&&!G.calls.length&&!G.ring&&!G.talk){ G.endIn+=dt; if(G.endIn>.9) endNight(); }
 }
 function missCall(){ const c=G.ring.call; G.ring=null; G.ringIn=NIGHT.gap(G.day); G.stats.missed++; phoned(c,1,'missed'); breakStreak(); Sound.missed(); hint(`You missed ${c.name}’s call! That lowers your rating.`,3.4); renderPhone(); renderHud(); }
 /* how a caller rates you, for the newspaper */
-function phoned(c,stars,kind){ G.stats.phoned.push({name:c.name,sprite:c.sprite,fam:c.fam,stars,kind,said:c.t[kind==='ok'?'great':kind]||rnd(NIGHT_REVIEWS[kind])}); }
+function phoned(c,stars,kind){ G.stats.phoned.push({name:c.name,sprite:c.sprite,fam:c.fam,stars,kind,said:one(c.t[kind==='ok'?'great':kind]||NIGHT_REVIEWS[kind])}); }
+const one=x=>rnd([].concat(x));
 const orderText=items=>items.map(o=>FOODS[o.id].name+(o.top?' with '+TOPPINGS[o.top]:'')).join(' and ');
-function pickUp(){ if(!G.ring){ Sound.tap(); return hint(G.calls.length?'Nobody is calling yet. Keep an ear out!':'No more calls tonight.'); } G.talk={call:G.ring.call,step:0,rude:0,line:G.ring.call.t.hello||rnd(TALK.hello)}; G.ring=null; Sound.pickUp(); renderPhone(); renderCall(); }
+function pickUp(){ if(!G.ring){ Sound.tap(); return hint(G.calls.length?'Nobody is calling yet. Keep an ear out!':'No more calls tonight.'); } G.talk={call:G.ring.call,step:0,rude:0,line:one(G.ring.call.t.hello||TALK.hello)}; G.ring=null; Sound.pickUp(); renderPhone(); renderCall(); }
 function talkBack(k){          // k: 0 = the kind answer, 1 = the rude one
   const T=G.talk; if(!T) return; if(T.step===2) return hangUp(); const c=T.call, own=c.t; T.rude+=k; T.last=k; Sound.chat(k);
-  if(T.step===0) T.line=(k?own.rude||rnd(TALK.rude):own.nice||rnd(TALK.nice)).replace('{order}',orderText(c.items));
-  else { if(k&&c.items.length>1&&!c.fam){ c.items=[c.items[0]]; T.line=rnd(TALK.drop).replace('{order}',orderText(c.items)); } else T.line=k?own.sure||rnd(TALK.sure):T.rude?rnd(TALK.better):own.bye||rnd(TALK.bye); }
+  if(T.step===0) T.line=one(k?own.rude||TALK.rude:own.nice||TALK.nice).replace('{order}',orderText(c.items));
+  else { if(k&&c.items.length>1&&!c.fam){ c.items=[c.items[0]]; T.line=rnd(TALK.drop).replace('{order}',orderText(c.items)); } else T.line=one(k?own.sure||TALK.sure:T.rude?TALK.better:own.bye||TALK.bye); }
   T.step++; renderCall(); }
 function hangUp(){ const {call,rude}=G.talk; G.talk=null; overlay.innerHTML=''; Sound.hangUp(); G.stats.rude+=rude; G.ringIn=NIGHT.gap(G.day); let s; do s=rnd(COURIERS); while(G.guests.some(g=>g.sprite===s));
   G.queue.unshift({courier:true,sprite:s,call,rude,items:call.items,line:`For ${call.name}`}); hint(`Make the order. A delivery animal is coming for it!`,3.2); renderPhone(); }
@@ -1446,7 +1490,7 @@ function clearCounter(){
   G.st=Object.fromEntries(allSpots().map(id=>[id,null])); tapList().forEach(t=>G.st[t]=null);
 }
 function startDay(){
-  G.night=0; G.nightStats=null; G.bonus=0; G.stand=0; G.cfg=dayPlan(G.day); G.dawn=G.coins; clearCounter();
+  G.night=0; G.tonight=null; G.nightStats=null; G.bonus=0; G.stand=0; G.cfg=dayPlan(G.day); G.dawn=G.coins; clearCounter();
   G.queue=makeQueue(); G.total=G.queue.length; const can=notesFor(G.day,G.queue).filter(n=>n.id!==G.note?.def.id); G.note={def:rnd(can),state:'open',pay:noteReward(G.day)}; G.phase='play'; G.paused=false; overlay.innerHTML='';
   build(); showMorning(true); Sound.mix(); hint(G.day===1?'Doors open! Check each bubble, make the food, then tap the food to serve it.':`Day ${G.day}. Doors open!`,4);
 }
@@ -1490,7 +1534,7 @@ function makeQueue(){
 function spawn(){
   const free=G.bonus?[1]:[1,0,2].filter(s=>!G.guests.some(g=>g.slot===s)); if(!free.length) return;
   const g=G.queue.shift(); g.uid=++G.uid; g.slot=free[0]; g.state='arriving'; g.t=0;
-  g.max=g.left=(G.cfg.patience+G.cfg.perItem*g.items.length)*(g.vip?VIP_PATIENCE:g.who?1.2:1)*(1+.12*lvl('chairs'));
+  g.max=g.left=(G.cfg.patience+G.cfg.perItem*g.items.length)*(g.vip?VIP_PATIENCE:g.who?1.2:1)*(1+.12*lvl('chairs')); if(g.courier) g.max=g.left=(NIGHT.wait(G.day)+NIGHT.perItem*(g.items.length-1))*(1+.12*lvl('chairs'));
   G.guests.push(g); mountGuest(g); if(G.bonus) renderSigns();
   if(g.vip){ Sound.vip(); G.stats.vips.push({v:g.vip,quotes:g.quotes,happy:false}); say(`${g.vip.name} is here!`);
     const tray=g.items.find(i=>FOODS[i.id].tray); if(tray){ G.mega={n:0,uid:g.uid,kind:tray.id,baked:0}; G.megaMode=true; } }
@@ -1517,11 +1561,10 @@ function tick(dt){
       else if(g.vip?.call) g.call=g.vip.call.seconds;
       else if(g.who){ g.haggle=g.who.seconds; mountHaggle(g); if(g.cid==='karen') Sound.nag(); } }
     else if(g.haggle>0){ g.haggle-=dt; if(g.haggle<=0) g.who?answer(g,g.who.silent):settle(g,false); }
-    else if(g.courier&&g.state==='waiting') g.left=Math.max(g.max*.05,g.left-dt);      // delivery animals never give up, but quick food earns a bigger tip
     else if(g.state==='waiting'){ g.left-=dt;
       if(g.call>0){ g.call-=dt; if(g.call<=0){ G.stats.callDropped++; hint(`${g.vip.name}’s call dropped. The usual tip it is!`); } }
       if(g.dino&&g.t>2.5&&!G.dino){ g.dino=false; const like=g.vip.dino.likes.filter(t=>activeBins().some(b=>b.top===t)); G.dino={uid:g.uid,top:rnd(like),t:g.vip.dino.seconds,tip:g.vip.dino.tip}; Sound.squeak(); renderDino(); }
-      const slow=g.vip?.slow, f=g.left/g.max, stage2=slow&&(f<=.27?2:f<=.52?1:0);
+      const slow=g.courier?RIDER:g.vip?.slow, f=g.left/g.max, stage2=slow&&(f<=.27?2:f<=.52?1:0);
       if(slow&&stage2>(g.nag||0)&&g.left>0){ g.nag=stage2; g.line=rnd(stage2===2?slow.low:slow.half); syncGuest(g); $('.bubble',g.el).classList.add('nag'); Sound.nag(); say(g.line); }
       if(g.left<=0) loseGuest(g); }
     else if(g.state==='thanks'&&g.t>(G.bonus?.6:g.courier?1.3:2.8)) leave(g);
@@ -1534,10 +1577,10 @@ function tick(dt){
     else if(s.phase==='ready'&&!isTap(id)&&!s.warned&&s.t>=burnTime()*.6){ s.warned=true; Sound.warn(); }
     else if(s.phase==='ready'&&!isTap(id)&&s.t>=burnTime()){ s.phase='burnt'; G.stats.burnt++; if(s.food===CAFE.cookie) G.stats.burntCookies++; breakStreak(); Sound.burn(); renderStation(id); hint(`Burnt ${FOODS[s.food].name}! Tap it to clear.`); }
   }
-  if(!G.bonus&&!G.night&&!G.failIn&&!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) CAFE.id==='desi'?dayOver():endDay(); }
+  if(!G.bonus&&!G.night&&!G.failIn&&!G.queue.length&&!G.guests.length){ G.endIn+=dt; if(G.endIn>.9) CAFE.id==='desi'&&G.day>=NIGHT.from?dayOver():endDay(); }
 }
 const review=(g,stars)=>G.stats.reviews.push({sprite:g.sprite,cid:g.cid,answer:g.answer,name:g.vip?g.vip.name:g.who?g.who.name:REVIEWERS[g.sprite]||'A guest',food:FOODS[g.items[0].id].name,vip:!!g.vip,vid:g.vip?.id,deal:g.deal,special:!!g.treat||g.call>0||g.vip?.id==='vihaan'&&G.stats.dino>0,stars});
-function loseGuest(g){ G.stats.lost++; const left=HEARTS-G.stats.lost; if(G.bonus) hint('They got too cold and left. Here comes the next one!'); else if(G.night) hint('A hungry guest left. That lowers your rating.'); else if(left<=0) G.failIn=1.3; else hint(left===1?'Last heart! One more hungry guest and the day is lost.':`${left} hearts left!`,3); review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,g.vip?.slow?.leave||'Too slow!'); }
+function loseGuest(g){ G.stats.lost++; const left=HEARTS-G.stats.lost; if(G.bonus) hint('They got too cold and left. Here comes the next one!'); else if(G.night) hint(g.courier?`Too slow! ${g.call.name}’s food never went out. That lowers your rating.`:'A hungry guest left. That lowers your rating.',3.2); else if(left<=0) G.failIn=1.3; else hint(left===1?'Last heart! One more hungry guest and the day is lost.':`${left} hearts left!`,3); if(g.courier){ G.stats.late++; phoned(g.call,1,'late'); } else review(g,1); breakStreak(); Sound.angry(); g.angry=true; leave(g); fly(g,g.courier?RIDER.leave:g.vip?.slow?.leave||'Too slow!'); }
 function leave(g){ g.state='leaving'; g.t=0; syncGuest(g); if(G.mega?.uid===g.uid){ G.mega=null; renderMega(); } if(G.dino?.uid===g.uid){ G.stats.dinoGone++; endDino(); } renderHud(); }
 
 /* ---- dishes: every dish is on the board, clean, or dirty in the sink ---- */
@@ -1589,7 +1632,7 @@ function fillMega(){ G.mega.n++; Sound.plop(G.mega.n); if(isTap(megaFood())) Sou
 function answer(g,k){ const a=g.who.answers[k]; g.haggle=0; g.answer=k; dropAsk(g); if(a.patience) g.left=Math.min(g.max,g.left*a.patience); g.line=rnd(a.says); g.angry=!!a.angry;
   a.angry?Sound.angry():Sound.ding(); syncGuest(g); if(a.angry) g.el.animate?.([{transform:'none'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'none'}],{duration:130,iterations:matchMedia('(prefers-reduced-motion:reduce)').matches?0:4}); say(g.line); }
 const dropAsk=g=>stage.querySelector(`.haggle[data-uid="${g.uid}"]`)?.remove();
-function settle(g,deal){ g.haggle=0; g.deal=deal; if(g.vip.call) g.call=g.vip.call.seconds; g.line=g.secretLine||g.vip.haggle[deal?'yes':'no']; dropAsk(g); deal?Sound.buy():Sound.tap(); syncGuest(g); }
+function settle(g,deal){ g.haggle=0; g.deal=deal; if(g.vip.call) g.call=g.vip.call.seconds; g.line=g.secretLine||rnd([].concat(g.vip.haggle[deal?'yes':'no'])); dropAsk(g); deal?Sound.buy():Sound.tap(); syncGuest(g); }
 
 const ACT={
   deal(){ const g=G.guests.find(g=>g.haggle>0&&g.vip); if(g) settle(g,true); }, nodeal(){ const g=G.guests.find(g=>g.haggle>0&&g.vip); if(g) settle(g,false); },
@@ -1631,11 +1674,11 @@ const ACT={
   music(){ Sound.musicOn=!Sound.musicOn; if(Sound.musicOn) Sound.on=true; toggles(); }, effects(){ Sound.fxOn=!Sound.fxOn; if(Sound.fxOn) Sound.on=true; toggles(); Sound.ding(); },
   store(){ if(G.phase==='news') G.day++; G.phase='store'; showStore(); }, buy(id){ buy(id); },
   pause(){ setPause(true); }, resume(){ setPause(false); },
-  redo(){ G.coins=G.dawn; G.bonus?startBonus():G.night?startNight():startDay(); }, night(){ if(G.phase==='dusk') startNight(); }, paper(){ if(G.phase==='dusk') endDay(); }, phone(){ pickUp(); }, say(k){ talkBack(+k); }, bonus(){ if(G.stand) startBonus(); }, wipe(){ confirmWipe(); }, keep(){ G.phase==='play'?pauseMenu():G.phase==='lost'?failScreen():title(); },
+  redo(){ G.coins=G.dawn; G.bonus?startBonus():G.night?startNight():startDay(); }, night(){ if(G.phase!=='dusk'&&!wakeNight()) return; startNight(); }, phone(){ pickUp(); }, say(k){ talkBack(+k); }, bonus(){ if(G.stand) startBonus(); }, wipe(){ confirmWipe(); }, keep(){ G.phase==='play'?pauseMenu():G.phase==='lost'?failScreen():title(); },
   note(){ showMorning($('#morning').hidden,true); Sound.tap(); }, closenote(){ showMorning(false); },
   dino(){ if(!G.dino) return; G.dino.sel=true; Sound.tap(); renderDino(); hint(`Dino wants ${TOPPINGS[G.dino.top]==='marshmallows'?'one tiny marshmallow':'a tiny bit of '+TOPPINGS[G.dino.top]}. Tap the ${BINS.find(b=>b.top===G.dino.top).label} bin!`); },
   travel(){ setCafe(otherCafe().id); title(); Sound.vip(); say(`Welcome to ${CAFE.name}`); },
-  start(){ startDay(); }, fresh(){ G.stand=0; G.snow={}; G.day=1; G.coins=0; G.owned={}; save(); startDay(); },
+  start(){ startDay(); }, fresh(){ G.tonight=null; G.stand=0; G.snow={}; G.day=1; G.coins=0; G.owned={}; save(); startDay(); },
   next(){ G.day++; save(); startDay(); },
 };
 const cap=s=>s[0].toUpperCase()+s.slice(1);
@@ -1655,7 +1698,7 @@ function finish(g){
   if(v){ const rec=st.vips.find(x=>x.v===v); rec.happy=true; if(onCall) rec.quotes=v.call.quotes; if(g.treat) rec.quotes=v.healthy.quotes; }
   g.happy=true; Sound.serve(G.rush>0); flyCoins((g.slot+.5)*lay.slotW,lay.D+20,[[base,'+'+base],[tip,'+'+tip+' tip']]);
   addStreak();
-  const words=g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:g.grumble?v.grumble.served:v?.thanks||(g.courier?[`Off to ${g.call.name}!`,'Zoom! Thank you!','Still hot! On my way!']:null);
+  const words=g.courier?[`Off to ${g.call.name}!`,'Zoom! Thank you!','Still hot! On my way!','Helmet on. Snacks secured!','I only sniffed it once. Promise!']:g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:g.grumble?v.grumble.served:v?.thanks||null;
   if(words){ g.line=rnd(words); g.state='thanks'; g.t=0; syncGuest(g); renderHud(); } else leave(g);
 }
 function pauseMenu(){ overlay.innerHTML=`<div class="over"><div class="sign" role="dialog" aria-label="Paused"><h2>Paused</h2><p>The ${CAFE.id==='desi'?'chai':'cocoa'} is staying warm.</p>${toggleHtml()}<button class="go" data-act="resume">Keep serving</button><button class="go alt" data-act="redo">Restart ${G.bonus?'the bonus round':G.night?'the night shift':`day ${G.day}`}</button><button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); }
@@ -1709,7 +1752,7 @@ function almostReady(){
 }
 const zone=id=>{ const e=$('#s-'+id); return [parseFloat(e.style.width),parseFloat(e.style.height)]; };
 const HOT_FOOD=new Set(Object.keys(FOODS));      // everything here is served warm
-const STEAMY={butterchicken:1,biryani:1,masala:1,badam:1,kaapi:1,rasam:1,venpongal:1,gajar:1,sarson:1,chai:1,pongal:1,halwa:1,saag:1,cocoa:1,tea:1,cider:1,soup:1};     // these steam the most
+const STEAMY={jamun:1,payasam:1,butterchicken:1,biryani:1,masala:1,badam:1,kaapi:1,rasam:1,venpongal:1,gajar:1,sarson:1,chai:1,pongal:1,halwa:1,saag:1,cocoa:1,tea:1,cider:1,soup:1};     // these steam the most
 const wisps=(food,dark)=>HOT_FOOD.has(food)?`<span class="wisps ${STEAMY[food]?'':'light'} ${dark?'dark':''}"><i></i><i></i><i></i></span>`:'';
 const SIZZLE=`<span class="sizz">${Array.from({length:9},(_,i)=>`<i style="--x:${[-46,38,-22,52,-60,14,-8,60,-34][i]}px;--h:${-[34,44,56,26,30,62,40,38,50][i]}px;left:${[24,64,40,78,18,55,47,84,32][i]}%;animation-delay:${-i*.13}s"></i>`).join('')}</span>`;
 function renderStation(id){
@@ -1782,7 +1825,7 @@ function renderFrame(){
   Sound.cooking();
   G.plates.forEach((p,i)=>{ $('#p-'+i)?.classList.toggle('wanted',!!p&&!!whoWants(p)); });
   const soon=almostReady();
-  for(const g of G.guests){ const f=g.courier?1:clamp(g.left/g.max,0,1), eager=soon.has(g), react=g.state==='thanks'?'eager':g.state!=='waiting'?'':eager?'eager':f<=.28?'low':f<=.5?'tap':'calm', bar=$('.pbar',g.el); bar.firstChild.style.height=f*100+'%';
+  for(const g of G.guests){ const f=clamp(g.left/g.max,0,1), eager=soon.has(g), react=g.state==='thanks'?'eager':g.state!=='waiting'?'':eager?'eager':f<=.28?'low':f<=.5?'tap':'calm', bar=$('.pbar',g.el); bar.firstChild.style.height=f*100+'%';
     if(g.react!==react){ g.react=react; g.el.dataset.react=react; }
     const mood=(g.happy||eager)&&!g.angry?'happy':g.angry||f<.28?'sad':f>.5?'happy':'ok'; if(mood!==g.mood){ g.mood=mood; g.el.dataset.mood=mood; }
     bar.classList.toggle('mid',f<=.5&&f>.28); bar.classList.toggle('low',f<=.28); }
@@ -1799,14 +1842,14 @@ function fly(g,t){ const e=document.createElement('div'); e.className='fly'; e.t
 /* =====================================================================
    8. END OF DAY + TITLE
    ===================================================================== */
-function rate(s){ const wasted=s.burnt+s.trashed; let r=Math.round(5*s.served/Math.max(1,s.served+s.lost)-wasted*.35-(s.missed||0)*NIGHT.missed-(s.rude||0)*NIGHT.rude); if(wasted>=6) r=Math.min(r,2); r=clamp(r,1,5); return {stars:r,tier:r>=4?'great':r===3?'mixed':'chaos'}; }
+function rate(s){ const wasted=s.burnt+s.trashed; let r=Math.round(5*s.served/Math.max(1,s.served+s.lost)-wasted*.35-(s.missed||0)*NIGHT.missed-(s.late||0)*NIGHT.late-(s.rude||0)*NIGHT.rude); if(wasted>=6) r=Math.min(r,2); r=clamp(r,1,5); return {stars:r,tier:r>=4?'great':r===3?'mixed':'chaos'}; }
 /* three hungry guests: the day doesn't count, and coins go back to what they were that morning */
 function failDay(){ G.phase='lost'; G.failIn=0; G.rush=0; G.dino=null; G.inflight=0; G.flight={}; G.coins=G.dawn; document.querySelectorAll('.bank').forEach(e=>e.remove()); showMorning(false); Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.lose(); failScreen(); }
 function failScreen(){ const s=G.stats, tip=s.burnt>2?'Lots of food burnt. Collect it as soon as the bar turns green.':s.trashed>2?'Lots of food was binned. Check the bubbles before you cook.':rnd(['Start slow dishes first, then pour drinks while they cook.','Watch for tapping feet: that guest is running out of patience.','Keep a spare drink or cookie on a plate for the next guest.']);
   overlay.innerHTML=`<div class="over"><div class="sign" role="alertdialog" aria-label="Day lost"><div class="broken" aria-hidden="true">${ICON.heart.repeat(HEARTS)}</div><h2>Café closed early!</h2><p>${HEARTS} guests left hungry, so Day ${G.day} doesn’t count. You’re back to this morning’s ${G.coins} coins.</p><p class="tip"><b>Tip:</b> ${tip}</p><button class="go" data-act="redo">Try Day ${G.day} again</button>${G.day>1?'<button class="go alt" data-act="store">Visit the store</button>':''}<button class="go alt" data-act="wipe">Restart whole game</button></div></div>`; $('.go').focus(); say('Day lost. Three guests left hungry.'); }
 function endDay(){
   checkNote(true); showMorning(false); G.rush=0; G.inflight=0; G.flight={}; G.phase='news'; Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.close();
-  const n=G.nightStats; if(n){ const m=G.stats={...G.stats}; for(const k of ['coins','tips','served','lost','burnt','trashed','missed','rude']) m[k]+=n[k]; m.longest=Math.max(m.longest,n.longest); if(n.fastest!==null) m.fastest=m.fastest===null?n.fastest:Math.min(m.fastest,n.fastest); }
+  G.tonight=null; const n=G.nightStats; if(n){ const m=G.stats={...G.stats}; for(const k of ['coins','tips','served','lost','burnt','trashed','missed','late','rude']) m[k]+=n[k]; m.longest=Math.max(m.longest,n.longest); if(n.fastest!==null) m.fastest=m.fastest===null?n.fastest:Math.min(m.fastest,n.fastest); }
   const s=G.stats, wasted=s.burnt+s.trashed, {stars,tier}=rate(s), story=rnd([...STORIES[tier],...(CAFE.stories?.[tier]||[]).flatMap(x=>[x,x,x])].filter(x=>!x.needs||x.needs(s)));
   const v=rnd(s.vips), quote=rnd(v.happy?v.quotes:v.v.sadQuotes||v.quotes);
   const fill=t=>local(t).replace(/\{(\w+)\}/g,(_,k)=>({served:s.served,total:s.served+s.lost,coins:s.coins,wasted,lost:s.lost,day:G.day})[k]);
@@ -1814,7 +1857,7 @@ function endDay(){
   const avg=all.reduce((a,x)=>a+x.stars,0)/(all.length||1), folk=all.filter(x=>x.cid), plain=folk.length?folk:all.filter(x=>!x.vip), gap=x=>Math.abs(x.stars-avg), near=Math.min(...plain.map(gap)), top=folk.length?folk.find(x=>x.cid==='karen')||rnd(folk):plain.length?rnd(plain.filter(x=>gap(x)===near)):null;
   const starRow=(n,label)=>`<span class="stars" role="img" aria-label="${label}"><i>★★★★★</i><i style="width:${n*20}%">★★★★★</i></span>`;
   const fam=family.length?`<div class="fam"><h3>VIP reviews</h3>${family.map(x=>`<div class="said"><span class="mug" data-mood="${x.low?'sad':'happy'}">${sprite(x.sprite)}</span><div><b>${x.name}</b> ${starRow(x.stars,x.stars+' out of 5 stars')} <small>${x.stars}</small><p>“${x.said}”</p></div></div>`).join('')}</div>`:'';
-  const night=n?`<div class="fam night"><h3>The night shift</h3><p>${n.phoned.length-n.missed} of ${n.phoned.length} calls answered · ${n.served} fed · ${n.coins} coins</p>${n.missed?`<p class="miss"><b>${n.missed} missed call${n.missed>1?'s':''}: down ${n.missed} paw${n.missed>1?'s':''}</b></p>`:''}${[...n.phoned].sort((a,b)=>!!b.fam-!!a.fam||a.stars-b.stars).slice(0,3).map(x=>`<div class="said"><span class="mug" data-mood="${x.stars<3?'sad':'happy'}">${sprite(x.sprite)}</span><div><b>${x.name}</b> ${starRow(x.stars,x.stars+' out of 5 stars')} <small>${x.kind==='missed'?'missed call':'by phone'}</small><p>“${x.said}”</p></div></div>`).join('')}</div>`:'';
+  const night=n?`<div class="fam night"><h3>The night shift</h3><p>${n.phoned.length-n.missed} of ${n.phoned.length} calls answered · ${n.served} fed · ${n.coins} coins</p>${n.missed?`<p class="miss"><b>${n.missed} missed call${n.missed>1?'s':''}: down ${n.missed} paw${n.missed>1?'s':''}</b></p>`:''}${n.late?`<p class="miss"><b>${n.late} deliver${n.late>1?'ies':'y'} never went out</b></p>`:''}${[...n.phoned].sort((a,b)=>!!b.fam-!!a.fam||a.stars-b.stars).slice(0,3).map(x=>`<div class="said"><span class="mug" data-mood="${x.stars<3?'sad':'happy'}">${sprite(x.sprite)}</span><div><b>${x.name}</b> ${starRow(x.stars,x.stars+' out of 5 stars')} <small>${x.kind==='missed'?'missed call':x.kind==='late'?'no delivery':'by phone'}</small><p>“${x.said}”</p></div></div>`).join('')}</div>`:'';
   const reviews=top?`<div class="review"><div class="score"><b>${avg.toFixed(1)}</b>${starRow(avg,avg.toFixed(1)+' out of 5 stars')}<small>${all.length} guest review${all.length>1?'s':''}</small></div><div class="said"><span class="mug" data-mood="${top.stars>2?'happy':'sad'}">${sprite(top.sprite)}</span><div>${starRow(top.stars,top.stars+' out of 5 stars')}<p>“${top.said||rnd(REVIEWS[top.stars]).replaceAll('{food}',top.food)}”</p><small>${top.name}</small></div></div></div>`:'';
   const wasOpen=secondOpen(); if(G.day%STAND.every===0) G.stand=G.day; save(G.day+1); const opening=CAFE.id==='frosty'&&secondOpen()?`<div class="opening"><b>${wasOpen?'Also in town':'Grand opening!'}</b> ${CAFES.desi.name}: chai, samosas and winter spice.<button class="go" data-act="travel">Visit ${CAFES.desi.name}</button></div>`:'';
   overlay.innerHTML=`<div class="over"><section class="news" role="dialog" aria-label="${CAFE.paper}, day ${G.day}"><div class="pin"></div><div class="sheet"><div class="in">
@@ -1851,16 +1894,16 @@ function buy(id){
   ($(`[data-act=buy][data-id=${id}]`)||$('.store .go')).focus({preventScroll:true});
 }
 function title(){
-  const s=load(), can=s&&s.day>1, open=secondOpen(); if(can){ G.day=s.day; G.coins=s.coins; G.owned=loadOwned(s.owned); G.stand=Number.isInteger(s.stand)?s.stand:0; G.snow=Object.fromEntries([60,120].map(k=>[k,Number(s.snow?.[k])||0])); G.plates=Array(plateCount()).fill(null); }
+  const s=load(), can=s&&s.day>1, open=secondOpen(); if(can){ G.day=s.day; G.coins=s.coins; G.owned=loadOwned(s.owned); G.stand=Number.isInteger(s.stand)?s.stand:0; G.tonight=goodNight(s.tonight); G.snow=Object.fromEntries([60,120].map(k=>[k,Number(s.snow?.[k])||0])); G.plates=Array(plateCount()).fill(null); }
   G.phase='title'; G.night=0; G.bonus=0; build();
   overlay.innerHTML=`<div class="over"><div class="sign"><h1>${CAFE.name}</h1><ol><li><b>Cook:</b> tap a front bin or a drink tap.</li><li><b>Plate:</b> tap cooked food before it burns. Drinks plate themselves.</li><li><b>Top:</b> tap a topping to add it to the glowing plate.</li><li><b>Serve:</b> tap a plate marked Serve. It goes to whoever came first.</li><li><b>Careful:</b> if 3 guests leave hungry, the day is lost.</li></ol>
-    ${can?standOffer():''}<button class="go" data-act="start">${can?`Open for Day ${G.day}`:'Open the café'}</button>${can?'<button class="go alt" data-act="store">Visit the store</button><button class="go alt" data-act="wipe">Start over from Day 1</button>':''}${open?travel():`<p class="soon">Reach Day ${UNLOCK_DAY} and a second café opens in town...</p>`}</div></div>`;
+    ${can&&G.tonight?`<button class="go" data-act="night">Start the Day ${G.tonight.day} night shift</button>`:`${can?standOffer():''}<button class="go" data-act="start">${can?`Open for Day ${G.day}`:'Open the café'}</button>`}${can?(G.tonight?'':'<button class="go alt" data-act="store">Visit the store</button>')+'<button class="go alt" data-act="wipe">Start over from Day 1</button>':''}${open?travel():`<p class="soon">Reach Day ${UNLOCK_DAY} and a second café opens in town...</p>`}</div></div>`;
 }
 
 /* =====================================================================
    9. INPUT + LOOP
    ===================================================================== */
-const MENU=['start','fresh','resume','next','sound','music','effects','store','buy','redo','wipe','keep','travel','bonus','night','paper'];
+const MENU=['start','fresh','resume','next','sound','music','effects','store','buy','redo','wipe','keep','travel','bonus','night'];
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; Sound.wake(); const a=b.dataset.act; if(!MENU.includes(a)&&(G.phase!=='play'||G.paused)) return; ACT[a](b.dataset.id); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') setPause(!G.paused); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ setPause(true); Sound.ctx?.suspend(); } else Sound.ctx?.resume(); });
