@@ -576,8 +576,9 @@ const difficulty = day => ({              // the family-friendly ramp
   vips:        day >= 4 ? 2 : 1,
 });
 
-/* ---- The Snow Stand: a bonus round outside after every 5th day. One guest at a time, no hearts, most coins wins. ---- */
-const STAND = { every:5, seconds:day=>day<10?60:120, patience:26, perItem:8, twoItems:.25, pay:1 };   // pay: guests pay full price out here
+/* ---- The Snow Stand: a bonus round outside after every odd day (1, 3, 5...) at the winter café only. One guest at a time, no hearts, most coins wins. ---- */
+const standDue = day => CAFE.id==='frosty'&&day%2===1;
+const STAND = { seconds:day=>day<10?60:120, patience:26, perItem:8, twoItems:.25, pay:1 };   // pay: guests pay full price out here
 
 /* ---- The night shift: after every day at the Indian café. Fewer walk-ins, phone orders, delivery animals. No hearts;
    a missed call takes a paw off the newspaper's rating. ring = seconds to pick up, pay = what phone orders pay. ---- */
@@ -651,7 +652,7 @@ const dayPlan = day => { const d=difficulty(day), kind=weatherOn(day), w=kind&&{
    THE THREE CAFES. Same layout and rules; each has its own menu, taps, store, paper, look and save.
    swap: words changed in shared texts. family: what a VIP does differently here.
    ===================================================================== */
-const UNLOCK_DAY = 10;                     // reach this day in the first café to open the second
+const UNLOCK_DAY = 5;                      // finish this day in one café to open the next
 const FROSTY_FAMILY = VIP_FAMILY;
 /* more jokes for the family, shared by both cafés */
 { const [vihaan,suji,mani]=VIP_FAMILY, add=(a,...b)=>a.push(...b);
@@ -1681,12 +1682,12 @@ const G={ night:0, tonight:null, nightStats:null, dayStats:null, dayNote:null, c
   mega:null, megaMode:true, clock:0, spawnIn:0, uid:0, endIn:0 };
 const freshStats=()=>({served:0,lost:0,burnt:0,trashed:0,coins:0,tips:0,fastest:null,vips:[],reviews:[],best:0,rushes:0,drinks:0,missed:0,late:0,rude:0,phoned:[],dino:0,dinoTime:0,dinoGone:0,onCall:0,callLeft:0,times:[],run:0,longest:0,callDropped:0,burntCookies:0,bonus:0,washed:0,pairs:0,boats:0,boatsDone:0,boatSaid:[]});
 
-function save(day=G.day){ if(CAFE.id==='frosty'&&day>=UNLOCK_DAY) keepOpen(); if(CAFE.id==='desi'&&day>UNLOCK_DAY&&!G.tonight) keepOpen(THIRD); try{localStorage.setItem(CAFE.save,JSON.stringify({day,coins:G.coins,owned:G.owned,stand:G.stand,snow:G.snow,tonight:G.tonight||undefined}))}catch(e){} }
+function save(day=G.day){ if(CAFE.id==='frosty'&&day>UNLOCK_DAY) keepOpen(); if(CAFE.id==='desi'&&day>UNLOCK_DAY&&!G.tonight) keepOpen(THIRD); try{localStorage.setItem(CAFE.save,JSON.stringify({day,coins:G.coins,owned:G.owned,stand:G.stand,snow:G.snow,tonight:G.tonight||undefined}))}catch(e){} }
 function load(){ try{const s=JSON.parse(localStorage.getItem(CAFE.save)); return s&&Number.isInteger(s.day)&&s.day>0&&Number.isFinite(s.coins)?s:null}catch(e){return null} }
 
 function keepOpen(k=OPENED){ try{localStorage.setItem(k,'1')}catch(e){} }
-function secondOpen(){ try{ if(localStorage.getItem(OPENED)) return true; const d=JSON.parse(localStorage.getItem(CAFES.frosty.save))?.day; if(d>=UNLOCK_DAY){ keepOpen(); return true; } }catch(e){} return CAFE.id!=='frosty'; }
-/* the island opens once ten days are finished at the second café, night shift included */
+function secondOpen(){ try{ if(localStorage.getItem(OPENED)) return true; const d=JSON.parse(localStorage.getItem(CAFES.frosty.save))?.day; if(d>UNLOCK_DAY){ keepOpen(); return true; } }catch(e){} return CAFE.id!=='frosty'; }
+/* the island opens once UNLOCK_DAY days are finished at the second café, night shift included */
 function thirdOpen(){ try{ if(localStorage.getItem(THIRD)) return true; const d=JSON.parse(localStorage.getItem(CAFES.desi.save)); if(d?.day>UNLOCK_DAY&&!d.tonight){ keepOpen(THIRD); return true; } }catch(e){} return CAFE.id==='island'; }
 const isOpen=id=>id==='frosty'||(id==='desi'?secondOpen():id==='island'&&thirdOpen());
 const otherCafes=()=>Object.values(CAFES).reverse().filter(c=>c.id!==CAFE.id&&isOpen(c.id));
@@ -1698,7 +1699,7 @@ function loadOwned(o){ const out={}; for(const w of allWares()){ const n=Math.fl
 
 /* ---- the night shift ---- */
 function dayOver(){           // the day is saved here; the newspaper comes out after the night
-  checkNote(true); if(G.day%STAND.every===0) G.stand=G.day; G.tonight=packNight(); save(G.day+1); showMorning(false); G.rush=0; G.inflight=0; G.flight={}; G.dayStats=G.stats; G.dayNote=G.note; G.phase='dusk'; Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.close();
+  checkNote(true); if(standDue(G.day)) G.stand=G.day; G.tonight=packNight(); save(G.day+1); showMorning(false); G.rush=0; G.inflight=0; G.flight={}; G.dayStats=G.stats; G.dayNote=G.note; G.phase='dusk'; Sound.cooking(); renderHud(); stage.classList.add('paused'); Sound.mix(); Sound.close();
   const n=NIGHT.calls(G.day);
   overlay.innerHTML=`<div class="over"><div class="sign dusk" role="dialog" aria-label="Night shift"><div class="ph">${sprite('phone')}</div><h2>Night falls...</h2><p>Day ${G.day} is done: ${G.stats.served} served, ${G.stats.coins} coins. Now it’s the night shift!</p><ul><li>Fewer guests, but about ${n} phone orders.</li><li>When the phone rings, <b>tap it fast</b>. A missed call lowers your rating.</li><li>Choose what to say, then cook. A delivery animal comes for the food, and <b>it won’t wait forever</b>.</li></ul><button class="go" data-act="night">Start the night shift</button></div></div>`; $('.go').focus(); say('Night falls. Time for the night shift.');
 }
@@ -2016,7 +2017,7 @@ function finish(g){
   const words=g.courier?[`Off to ${g.call.name}!`,'Zoom! Thank you!','Still hot! On my way!','Helmet on. Snacks secured!','I only sniffed it once. Promise!']:g.treat?v.healthy.thanks:onCall?v.call.thanks:g.nag===2?v.slow.served:g.grumble?v.grumble.served:v?.thanks||null;
   if(words){ g.line=rnd(words); g.state='thanks'; g.t=0; syncGuest(g); renderHud(); } else leave(g);
 }
-const soonText=()=>CAFE.id==='frosty'&&!secondOpen()?`<p class="soon">Reach Day ${UNLOCK_DAY} and a second café opens in town...</p>`:CAFE.id==='desi'&&!thirdOpen()?`<p class="soon">Finish Day ${UNLOCK_DAY} and its night shift here and a café opens on a tropical beach...</p>`:'';
+const soonText=()=>CAFE.id==='frosty'&&!secondOpen()?`<p class="soon">Finish Day ${UNLOCK_DAY} and a second café opens in town...</p>`:CAFE.id==='desi'&&!thirdOpen()?`<p class="soon">Finish Day ${UNLOCK_DAY} and its night shift here and a café opens on a tropical beach...</p>`:'';
 function pauseMenu(){ overlay.innerHTML=`<div class="over"><div class="sign" role="dialog" aria-label="Paused"><h2>Paused</h2><p>${CAFE.warm}</p>${toggleHtml()}<button class="go" data-act="resume">Keep serving</button>${travel()}<button class="go alt" data-act="redo">Restart ${G.bonus?'the bonus round':G.night?'the night shift':`day ${G.day}`}</button><button class="go alt" data-act="wipe">Restart whole game</button>${otherCafes().length?`<p class="soon">If you leave now, this ${G.night?'night shift':G.bonus?'round':'day'} starts over when you come back.</p>`:''}${soonText()}</div></div>`; $('.go').focus(); }
 function confirmWipe(){ overlay.innerHTML=`<div class="over"><div class="sign" role="alertdialog" aria-label="Restart the whole game?"><h2>Start over from Day 1?</h2><p>This clears your coins, recipes and upgrades${otherCafes().length?` at ${CAFE.name}. Your other cafés keep their own`:''}. It can’t be undone.</p><button class="go" data-act="keep">Keep my café</button><button class="go alt bad" data-act="fresh">Yes, start over</button></div></div>`; $('.go').focus(); }
 function setPause(p){ if(G.phase!=='play'||G.paused===p) return; G.paused=p; stage.classList.toggle('paused',p); Sound.mix(); Sound.cooking(); if(p) pauseMenu(); else if(G.talk) renderCall(); else overlay.innerHTML=''; }
@@ -2191,7 +2192,7 @@ function endDay(){
   const fam=family.length?`<div class="fam"><h3>VIP reviews</h3>${family.map(x=>`<div class="said"><span class="mug" data-mood="${x.low?'sad':'happy'}">${sprite(x.sprite)}</span><div><b>${x.name}</b> ${starRow(x.stars,x.stars+' out of 5 stars')} <small>${x.stars}</small><p>“${x.said}”</p></div></div>`).join('')}</div>`:'';
   const night=n?`<div class="fam night"><h3>The night shift</h3><p>${n.phoned.length-n.missed} of ${n.phoned.length} calls answered · ${n.served} fed · ${n.coins} coins</p>${n.missed?`<p class="miss"><b>${n.missed} missed call${n.missed>1?'s':''}: down ${n.missed} paw${n.missed>1?'s':''}</b></p>`:''}${n.late?`<p class="miss"><b>${n.late} deliver${n.late>1?'ies':'y'} never went out</b></p>`:''}${[...n.phoned].sort((a,b)=>!!b.fam-!!a.fam||a.stars-b.stars).slice(0,3).map(x=>`<div class="said"><span class="mug" data-mood="${x.stars<3?'sad':'happy'}">${sprite(x.sprite)}</span><div><b>${x.name}</b> ${starRow(x.stars,x.stars+' out of 5 stars')} <small>${x.kind==='missed'?'missed call':x.kind==='late'?'no delivery':'by phone'}</small><p>“${x.said}”</p></div></div>`).join('')}</div>`:'';
   const reviews=top?`<div class="review"><div class="score"><b>${avg.toFixed(1)}</b>${starRow(avg,avg.toFixed(1)+' out of 5 stars')}<small>${all.length} guest review${all.length>1?'s':''}</small></div><div class="said"><span class="mug" data-mood="${top.stars>2?'happy':'sad'}">${sprite(top.sprite)}</span><div>${starRow(top.stars,top.stars+' out of 5 stars')}<p>“${cap(top.said||rnd((CAFE.guestReviews||REVIEWS)[top.stars]).replaceAll('{food}',top.food))}”</p><small>${top.name}</small></div></div></div>`:'';
-  const nx=nextCafe(), wasOpen=nx&&isOpen(nx.id); if(G.day%STAND.every===0) G.stand=G.day; save(G.day+1); const opening=nx&&isOpen(nx.id)?`<div class="opening"><b>${wasOpen?nx.id==='island'?'Also by the sea':'Also in town':'Grand opening!'}</b> ${nx.name}: ${nx.ad}<button class="go" data-act="travel" data-id="${nx.id}">Visit ${nx.name}</button></div>`:'';
+  const nx=nextCafe(), wasOpen=nx&&isOpen(nx.id); if(standDue(G.day)) G.stand=G.day; save(G.day+1); const opening=nx&&isOpen(nx.id)?`<div class="opening"><b>${wasOpen?nx.id==='island'?'Also by the sea':'Also in town':'Grand opening!'}</b> ${nx.name}: ${nx.ad}<button class="go" data-act="travel" data-id="${nx.id}">Visit ${nx.name}</button></div>`:'';
   overlay.innerHTML=`<div class="over"><section class="news" role="dialog" aria-label="${CAFE.paper}, day ${G.day}"><div class="pin"></div><div class="sheet"><div class="in">
     <div class="mast">${CAFE.paper}</div><div class="dateline"><span>Day ${G.day}</span><span>Weather: ${G.cfg.weather?.paper||CAFE.sky||'Crisp'}</span><span>Price: ${CAFE.price}</span></div>
     <h2>${fill(story.h)}</h2><div class="paws" role="img" aria-label="${stars} out of 5 paws">${[1,2,3,4,5].map(i=>ICON.paw(i<=stars)).join('')}</div>
@@ -2226,7 +2227,7 @@ function buy(id){
   ($(`[data-act=buy][data-id=${id}]`)||$('.store .go')).focus({preventScroll:true});
 }
 function title(){
-  const s=load(), can=s&&s.day>1, open=secondOpen(); if(can){ G.day=s.day; G.coins=s.coins; G.owned=loadOwned(s.owned); G.stand=Number.isInteger(s.stand)?s.stand:0; G.tonight=goodNight(s.tonight); G.snow=Object.fromEntries([60,120].map(k=>[k,Number(s.snow?.[k])||0])); G.plates=Array(plateCount()).fill(null); }
+  const s=load(), can=s&&s.day>1, open=secondOpen(); if(can){ G.day=s.day; G.coins=s.coins; G.owned=loadOwned(s.owned); G.stand=CAFE.id==='frosty'&&Number.isInteger(s.stand)?s.stand:0; G.tonight=goodNight(s.tonight); G.snow=Object.fromEntries([60,120].map(k=>[k,Number(s.snow?.[k])||0])); G.plates=Array(plateCount()).fill(null); }
   G.phase='title'; G.night=0; G.bonus=0; build();
   overlay.innerHTML=`<div class="over"><div class="sign"><h1>${CAFE.name}</h1><ol><li><b>Cook:</b> tap a front bin or a drink tap.</li><li><b>Plate:</b> tap cooked food before it burns. Drinks plate themselves.</li><li><b>Top:</b> tap a topping to add it to the glowing plate.</li><li><b>Serve:</b> tap a plate marked Serve. It goes to whoever came first.</li><li><b>Careful:</b> if 3 guests leave hungry, the day is lost.</li></ol>
     ${can&&G.tonight?`<button class="go" data-act="night">Start the Day ${G.tonight.day} night shift</button>`:`${can?standOffer():''}<button class="go" data-act="start">${can?`Open for Day ${G.day}`:'Open the café'}</button>`}${can?(G.tonight?'':'<button class="go alt" data-act="store">Visit the store</button>')+'<button class="go alt" data-act="wipe">Start over from Day 1</button>':''}${travel()}${soonText()}</div></div>`;
