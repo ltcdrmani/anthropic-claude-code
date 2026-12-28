@@ -9,9 +9,10 @@ export const WEAPONS = [
   { id: 'uzi',    name: 'Uzi', short: 'Uzi', dmg: 24, rate: 11, range: 50, mag: 45, reload: 1.5, spread: 2.0, auto: true, noise: 32, kick: .35 },
   { id: 'mg',     name: 'Machine gun', short: 'Machine gun', dmg: 34, rate: 10, range: 80, mag: 120, reload: 3.6, spread: 1.7, auto: true, noise: 45, kick: .6, slow: .8 },
   { id: 'sniper', name: 'Sniper rifle', short: 'Sniper', dmg: 230, rate: .75, range: 220, mag: 10, reload: 2.8, spread: .06, noise: 50, kick: 2.2, slow: .9, scope: true },
-  // Found in weapon rooms. These run out: stock is the most spare ammunition you can carry.
+  // The rifle is found in weapon rooms and runs out: stock is the most spare ammunition you can carry.
+  // The launcher has no stock, so it never runs out, and you carry it from mission 1.
   { id: 'rifle',  name: 'Assault rifle', short: 'Rifle', dmg: 44, rate: 9, range: 110, mag: 30, reload: 1.8, spread: .75, auto: true, noise: 42, kick: .5, stock: 120 },
-  { id: 'launcher', name: 'Rocket launcher', short: 'Rockets', dmg: 330, rate: .8, range: 140, mag: 1, reload: 2.6, spread: .1, noise: 80, kick: 2, slow: .8, stock: 5, rocket: true },
+  { id: 'launcher', name: 'Rocket launcher', short: 'Rockets', dmg: 330, rate: .8, range: 140, mag: 1, reload: 2.6, spread: .1, noise: 80, kick: 2, slow: .8, rocket: true },
 ];
 export const GRENADES = 5; // most you can carry
 // Seconds of continuous fire before a reload: pistol 3, Uzi 4, machine gun 12, sniper 13.

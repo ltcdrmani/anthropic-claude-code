@@ -13,7 +13,7 @@ export class Hud {
   hit(k) { this.hitT = k ? .3 : .16; $('hitm').className = k ? 'k' : ''; }
   hitFrom(a) { const e = document.createElement('i'); e.style.transform = `rotate(${-a}rad)`; $('dirs').append(e); this.dirs.push({ e, t: 1 }); if (this.dirs.length > 5) this.dirs.shift().e.remove(); }
   weapon(G) {
-    const P = G.player, W = WEAPONS[G.w]; $('wname').textContent = P.tank ? P.tank.air ? 'Gun and rockets' : 'Cannon and machine gun' : W.name; $('mag').textContent = P.tank ? P.tank.air ? `${P.tank.rockets} / ${ROCKETS}` : '' : W.melee ? '' : `${G.ammo[G.w]} / ${W.stock ? G.spare[G.w] : W.mag}`; const n = $('nades'); n.textContent = `Grenades ${G.nades}`; n.hidden = !!P.tank || (!G.nades && !G.owned.some(i => WEAPONS[i].stock));
+    const P = G.player, W = WEAPONS[G.w]; $('wname').textContent = P.tank ? P.tank.air ? 'Gun and rockets' : 'Cannon and machine gun' : W.name; $('mag').textContent = P.tank ? P.tank.air ? `${P.tank.rockets} / ${ROCKETS}` : '' : W.melee ? '' : `${G.ammo[G.w]} / ${W.stock ? G.spare[G.w] : W.rocket ? '∞' : W.mag}`; const n = $('nades'); n.textContent = `Grenades ${G.nades}`; n.hidden = !!P.tank || (!G.nades && !G.owned.some(i => WEAPONS[i].stock));
     $('slots').replaceChildren(...WEAPONS.map((w, i) => { const s = document.createElement('span'); s.textContent = `${i + 1} ${w.short}`; s.className = i === G.w && !P.tank ? 'on' : G.owned.includes(i) && !G.dry(i) ? '' : 'off'; return s; }));
   }
   update(G, dt, cam, W, H) {

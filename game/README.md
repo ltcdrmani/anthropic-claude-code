@@ -34,7 +34,8 @@ Reloading is automatic: at once when the magazine is empty, and a top-up in quie
 
 ## Weapon rooms, weather and the helicopter
 
-- Every mission has a weapon room (green on the compass). Walk in to take the assault rifle, grenades and, from mission 4, the rocket launcher. These run out; the racks refill after 40 seconds. The original five weapons never run out.
+- Every mission has a weapon room (green on the compass). Walk in to take the assault rifle and grenades. These run out; the racks refill after 40 seconds. The original five weapons never run out.
+- You carry the rocket launcher (7) in every mission, and its rockets never run out.
 - Each mission starts clear, rainy or stormy at random and can change while you play. Mission 7 is always a sandstorm. Rain makes it harder for enemies to see and hear you. Add `?weather=clear`, `rain` or `storm` to the address to choose the starting weather.
 - Missions 3, 4, 5, 6, 8, 9 and 10 have a helicopter (blue on the compass). Its rockets reload by themselves, and its landing pad repairs it.
 
