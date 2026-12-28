@@ -40,7 +40,7 @@ export function height(x, z) {
 export const steep = (x, z) => Math.hypot(height(x + 1.5, z) - height(x - 1.5, z), height(x, z + 1.5) - height(x, z - 1.5)) / 3;
 
 // The railgun's pull. hole = target point and seconds since it opened (0 = calm); grow = 0..1 while the valley grows back.
-export const hole = { value: new THREE.Vector4(0, 0, 0, 0) }, grow = { value: 1 }, dark = { value: 0 };   // dark = 0..1, how far night has fallen
+export const hole = { value: new THREE.Vector4(0, 0, 0, 0) }, grow = { value: 1 }, dark = { value: 0 }, snowy = { value: 0 };   // dark = 0..1, how far night has fallen; snowy = 0..1, how much snow lies on the ground
 const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 /** How far along its fall into the hole something at (x, y, z) is, 0 to 1. */
 export function pull(x, y, z) { const h = hole.value, q = clamp((h.w - Math.min(3.3, Math.hypot(x - h.x, y - h.y, z - h.z) / 95) - .4) / 1.7); return q * q * q; }
@@ -92,9 +92,9 @@ export class World {
   }
 
   sky(renderer) {
-    const mat = this.skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: this.uSun, uTime: time, uDark: dark, uRain: this.uRain = { value: 0 } },
+    const mat = this.skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: this.uSun, uTime: time, uDark: dark, uRain: this.uRain = { value: 0 }, uSnow: this.uSnow = { value: 0 }, uFire: this.uFire = { value: 0 } },
       vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
-      fragmentShader: `uniform float uTime, uRain, uDark; varying vec3 vD; ${SKY} ${NOISE}
+      fragmentShader: `uniform float uTime, uRain, uSnow, uFire, uDark; varying vec3 vD; ${SKY} ${NOISE}
  vec2 hit(vec3 d,vec3 c,float r){ float b=dot(d,c); float k=b*b-dot(c,c)+r*r; return vec2(k,b-sqrt(max(k,0.))); }
  vec3 world(vec3 d,vec3 c,float r,vec3 a,vec3 b,vec3 bg,float sc){ vec2 h=hit(d,c,r); if(h.x<0.||h.y<0.) return bg; vec3 n=(d*h.y-c)/r; float l=max(dot(n,normalize(uSun+vec3(.5,.1,.9))),0.); float band=fb(vec2(n.y*sc+fb(n.xz*3.)*1.2,n.x*.8)*2.); vec3 s=mix(a,b,smoothstep(.25,.65,band)); float rim=pow(1.-max(dot(n,-d),0.),3.); s=s*l*1.0+rim*vec3(.35,.6,.75)*.35; return mix(bg,bg*.8+s*.85,smoothstep(0.,.02*r,sqrt(h.x))*.92); }
  void main(){ vec3 d=normalize(vD); vec3 c=skyCol(d);
@@ -107,7 +107,7 @@ export class World {
   if(uDark>0.){ vec3 g=c*vec3(.10,.15,.27); float up=smoothstep(.02,.3,d.y), cd=smoothstep(.5,.8,fb(d.xz/(max(d.y,0.)+.12)*1.1+vec2(uTime*.004,0.)));
    if(d.y>0.){ vec2 st=d.xz/(d.y+.25)*70.; float s=hs(floor(st)+9.); g+=step(.972,s)*smoothstep(.34,.0,length(fract(st)-.5))*up*(1.-cd)*(.6+.4*sin(uTime*1.3+s*900.))*vec3(.85,.93,1.)*1.1; }
    float m=acos(clamp(dot(d,uSun),-1.,1.)); vec3 sx=normalize(cross(uSun,vec3(0.,1.,0.))), sy=cross(sx,uSun); vec2 mp=vec2(dot(d,sx),dot(d,sy))/.085; float mare=fb(mp*1.7+4.); vec3 moon=mix(vec3(.62,.68,.78),vec3(1.05,1.08,1.1),smoothstep(.3,.6,mare)); g+=vec3(.25,.38,.62)*(exp(-m*9.)*.55+exp(-m*3.)*.14); g=mix(g,moon,smoothstep(.088,.083,m)); c=mix(c,g,uDark); }   // stars, and a full moon where the sun was
-  if(uRain>0.){ vec2 u=d.xz/(max(d.y,0.)+.16); float n=fb(u*1.3+vec2(uTime*.02,0.)); vec3 g=mix(vec3(.13,.24,.28),mix(vec3(.11,.155,.20),vec3(.42,.49,.54),n),smoothstep(.0,.22,d.y)); c=mix(c,g*mix(vec3(1.),vec3(.2,.28,.45),uDark),uRain*.93); }   // rain clouds
+  if(uRain+uSnow+uFire>0.){ vec2 u=d.xz/(max(d.y,0.)+.16); float n=fb(u*1.3+vec2(uTime*.02,0.)); vec3 g=mix(vec3(.13,.24,.28),mix(vec3(.11,.155,.20),vec3(.42,.49,.54),n),smoothstep(.0,.22,d.y)); vec3 dk=mix(vec3(1.),vec3(.2,.28,.45),uDark); c=mix(c,g*dk,uRain*.93); g=mix(vec3(.29,.40,.46),mix(vec3(.22,.29,.35),vec3(.46,.53,.58),n),smoothstep(.0,.22,d.y)); c=mix(c,g*dk,uSnow*.95); g=mix(vec3(.62,.20,.05),mix(vec3(.10,.03,.03),vec3(.55,.14,.03),smoothstep(.35,.75,n)),smoothstep(.0,.3,d.y)); c=mix(c,g*(1.-uDark*.5),uFire*.93); }   // rain, snow and fire clouds
   gl_FragColor=vec4(c,1.); }` });
     const m = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), mat); m.frustumCulled = false; m.renderOrder = -5; this.scene.add(m);
     // reflections for scales and eyes come from the same sky, with a forest-coloured floor
@@ -123,9 +123,9 @@ export class World {
     for (let i = 0; i < N * N; i++) { const x = p.getX(i), z = p.getZ(i), h = H[i]; const k = ss(.8, .92, nn.getY(i)) * ss(.5, 1.5, h) * (1 - ss(34, 52, h)) * ss(.24, .42, fbm(x * .03 + 9, z * .03, 2) + .12) * ss(BASE.r - 3, BASE.r, Math.hypot(x - BASE.x, z - BASE.z)); d.set([toH(h), toH(k), toH(nn.getY(i)), toH(1)], i * 4); }
     const t = this.hTex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 });
-    m.onBeforeCompile = s => { s.uniforms.uTime = time; s.uniforms.uH = { value: t };
+    m.onBeforeCompile = s => { s.uniforms.uTime = time; s.uniforms.uSnowy = snowy; s.uniforms.uH = { value: t };
       s.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=position; vWN=normal;');
-      s.fragmentShader = `varying vec3 vW; varying vec3 vWN; uniform float uTime; uniform sampler2D uH; ${NOISE}\n float gn; float caus;\n` + s.fragmentShader.replace('#include <color_fragment>', `
+      s.fragmentShader = `varying vec3 vW; varying vec3 vWN; uniform float uTime, uSnowy; uniform sampler2D uH; ${NOISE}\n float gn; float caus;\n` + s.fragmentShader.replace('#include <color_fragment>', `
  vec2 w=vW.xz; float n=fb(w*.045), f=fb(w*.7), ff=ns(w*3.1)*.6+ns(w*7.3)*.4; float sl=normalize(vWN).y; float grassy=texture2D(uH,w/${SIZE.toFixed(1)}+.5).g;
  vec3 moss=mix(vec3(.045,.125,.045),vec3(.12,.21,.055),smoothstep(.25,.65,n)); moss=mix(moss,vec3(.04,.17,.12),smoothstep(.5,.75,fb(w*.021+20.))); moss*=.62+f*.8;
  vec3 soil=vec3(.16,.115,.07)*(.6+f*.9); vec3 sand=vec3(.36,.30,.2)*(.75+ff*.4);
@@ -133,7 +133,7 @@ export class World {
  rock=mix(rock,vec3(.08,.17,.07),smoothstep(.45,.7,fb(vec2(w.x-w.y,vW.y)*.22))*.65);
  vec3 c=mix(soil,moss,smoothstep(.0,.5,grassy+f*.3)); c=mix(rock,c,smoothstep(.70,.86,sl+(f-.45)*.16)); c=mix(sand,c,smoothstep(.35,1.7,vW.y+(f-.45)*1.2)); 
  float wet=1.-smoothstep(.0,.7,vW.y); c*=1.-wet*.45; caus=0.; if(vW.y<0.){ vec2 q=w*.55; float a=ns(q+uTime*.5),b=ns(q*1.3-uTime*.4); caus=pow(1.-abs(a-b),9.)*smoothstep(-7.,-.3,vW.y); c=mix(c,vec3(.02,.09,.1),smoothstep(0.,-6.,vW.y)*.85); }
- c*=.8+ff*.4; c*=1.-.2*smoothstep(.15,.8,grassy)*step(0.,vW.y); gn=f*.6+ff*.25+rg; diffuseColor.rgb=c;`)
+ c*=.8+ff*.4; c*=1.-.2*smoothstep(.15,.8,grassy)*step(0.,vW.y); gn=f*.6+ff*.25+rg; if(uSnowy>0.) c=mix(c,vec3(.50,.57,.65)*(.86+f*.28),smoothstep(1.15-uSnowy*1.05,1.45-uSnowy*1.05,f*.55+.45)*smoothstep(.62,.84,sl+(f-.45)*.2)*smoothstep(.5,1.3,vW.y)*.94); diffuseColor.rgb=c;`)
         .replace('#include <normal_fragment_maps>', `{ vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); float k=.55/(1.+length(vViewPosition)*.05); float hx=dFdx(gn)*k,hy=dFdy(gn)*k; vec3 a=cross(dy,normal),b=cross(normal,dx); float det=dot(dx,a); normal=normalize(abs(det)*normal-sign(det)*(hx*a+hy*b)); }`)
         .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=vec3(.12,.5,.45)*caus*.35; { float v=1.-abs(ns(vW.xz*.16+3.)-.5)*46.; float e=smoothstep(.0,1.,v)*smoothstep(.5,.8,ns(vW.xz*.03+7.))*smoothstep(.35,.8,ns(vW.xz*2.2))*step(.6,vW.y)*smoothstep(.8,.95,normalize(vWN).y); totalEmissiveRadiance+=vec3(.05,.55,.42)*e*(.35+.2*sin(uTime*1.3+vW.x*.3)); }`); };
     // beyond the mountains, a sea of mist hides where the land stops
@@ -165,7 +165,7 @@ export class World {
     for (let b = 0; b < 8; b++) { const a = b * 2.4 + rnd(), r = .06 + rnd() * .52, x = Math.cos(a) * r, z = Math.sin(a) * r, w = .036 + rnd() * .022, f = a + rnd(), h = .42 + rnd() * .62, o = v.length / 3; for (let k = 0; k < 3; k++) { const t = k / 2, l = t * t * .3; v.push(x + Math.cos(f) * w * (1 - t) - Math.sin(f) * l, t * h, z + Math.sin(f) * w * (1 - t) + Math.cos(f) * l, x - Math.cos(f) * w * (1 - t) - Math.sin(f) * l, t * h, z - Math.sin(f) * w * (1 - t) + Math.cos(f) * l); } ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); const n = this.q.grass, off = new Float32Array(n * 4); for (let i = 0; i < n; i++) off.set([rnd() * R * 2, rnd() * R * 2, rnd() * 6.28, rnd()], i * 4);
     g.setAttribute('aO', new THREE.InstancedBufferAttribute(off, 4)); g.instanceCount = n;
-    const m = this.grassMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, lights: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), uTime: time, uC: { value: new THREE.Vector3() }, uP: { value: new THREE.Vector4(0, 0, 0, 1) }, uH: { value: this.hTex }, uSun: this.uSun, uHole: hole, uGrow: grow },
+    const m = this.grassMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, lights: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), uTime: time, uC: { value: new THREE.Vector3() }, uP: { value: new THREE.Vector4(0, 0, 0, 1) }, uH: { value: this.hTex }, uSun: this.uSun, uHole: hole, uGrow: grow, uSnowy: snowy },
       vertexShader: `#include <common>
 #include <shadowmap_pars_vertex>
 ${VAC} attribute vec4 aO; uniform float uTime; uniform vec3 uC; uniform vec4 uP; uniform sampler2D uH; varying float vT,vR,vD,vS; varying vec3 vP; ${NOISE}
@@ -179,7 +179,7 @@ ${VAC} attribute vec4 aO; uniform float uTime; uniform vec3 uC; uniform vec4 uP;
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
- varying float vT,vR,vD,vS; varying vec3 vP; uniform float uTime; uniform vec3 uSun; ${FOGF} void main(){ float k=clamp(vT,0.,1.); vec3 a=mix(vec3(.05,.125,.045),vec3(.075,.155,.05),vR), b=mix(vec3(.29,.41,.11),vec3(.13,.37,.16),smoothstep(.3,.7,vS)); b=mix(b,vec3(.44,.40,.17),smoothstep(.62,.95,fract(vR*7.3))*smoothstep(.45,.75,1.-vS)*.75); vec3 c=mix(a,b,k*k*.55+k*.45)*(.72+vR*.55);
+ varying float vT,vR,vD,vS; varying vec3 vP; uniform float uTime, uSnowy; uniform vec3 uSun; ${FOGF} void main(){ float k=clamp(vT,0.,1.); vec3 a=mix(vec3(.05,.125,.045),vec3(.075,.155,.05),vR), b=mix(vec3(.29,.41,.11),vec3(.13,.37,.16),smoothstep(.3,.7,vS)); b=mix(b,vec3(.44,.40,.17),smoothstep(.62,.95,fract(vR*7.3))*smoothstep(.45,.75,1.-vS)*.75); vec3 c=mix(a,b,k*k*.55+k*.45)*(.72+vR*.55); c=mix(c,vec3(.50,.57,.65)*(.75+vR*.3),uSnowy*smoothstep(.05,.75,k+vR*.35)*.88);
   float lit=getShadowMask(); vec3 e=normalize(vP-cameraPosition); c*=mix(vec3(.64,.75,.84),vec3(1.2,1.12,.95),lit); c+=vec3(.42,.46,.10)*pow(max(dot(e,uSun),0.),3.)*k*k*lit*.55; if(vR>.93) c+=vec3(.1,.9,.7)*smoothstep(.6,1.,vT)*(.6+.4*sin(uTime*2.+vR*400.)); gl_FragColor=vec4(fogIt(c*1.55,vD),1.); }` });
     const mesh = this.grassMesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; this.scene.add(mesh);
   }
@@ -195,9 +195,9 @@ ${VAC} attribute vec4 aO; uniform float uTime; uniform vec3 uC; uniform vec4 uP;
   /** Plant material: vertex colour, soft sway, and glow stored in vertex-colour alpha (as attribute aG). */
   plantMat({ sway = .02, map = null, back = .5, rough = .8, grain = '' } = {}) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, side: THREE.DoubleSide, map, alphaTest: map ? .42 : 0, alphaToCoverage: !!map });
-    m.onBeforeCompile = s => { pulled(s); s.uniforms.uTime = time; s.uniforms.uSun = this.uSun;
+    m.onBeforeCompile = s => { pulled(s); s.uniforms.uTime = time; s.uniforms.uSnowy = snowy; s.uniforms.uSun = this.uSun;
       s.vertexShader = 'attribute float aG; varying float vG; varying vec3 vRest; uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vG=aG; vRest=position; float ph=0.;\n#ifdef USE_INSTANCING\n ph=instanceMatrix[3].x*.31+instanceMatrix[3].z*.23;\n#endif\n transformed.x+=sin(uTime*1.1+ph+position.y*.35)*position.y*${sway.toFixed(4)}; transformed.z+=cos(uTime*.9+ph*1.3+position.x*.4)*position.y*${(sway * .7).toFixed(4)};`);
-      s.fragmentShader = 'varying float vG; varying vec3 vRest; uniform float uTime; uniform vec3 uSun;' + NOISE + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${grain ? 'float gr=' + grain + '; diffuseColor.rgb*=.45+1.1*gr;' : ''}`).replace('#include <emissivemap_fragment>', `vec3 sv=normalize((viewMatrix*vec4(uSun,0.)).xyz); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.95,.55)*max(-dot(normal,sv),0.)*${back.toFixed(2)}*(1.-min(vG,1.)); totalEmissiveRadiance+=diffuseColor.rgb*vG*(.75+.25*sin(uTime*1.5+vRest.y*2.+vRest.x*3.));`); };
+      s.fragmentShader = 'varying float vG; varying vec3 vRest; uniform float uTime, uSnowy; uniform vec3 uSun;' + NOISE + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${grain ? 'float gr=' + grain + '; diffuseColor.rgb*=.45+1.1*gr;' : ''}`).replace('#include <emissivemap_fragment>', `if(uSnowy>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.57,.65),uSnowy*smoothstep(.25,.75,dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)+(ns(vRest.xz*2.3+vRest.y)-.5)*.5)*(1.-min(vG,1.))*.85); vec3 sv=normalize((viewMatrix*vec4(uSun,0.)).xyz); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.95,.55)*max(-dot(normal,sv),0.)*${back.toFixed(2)}*(1.-min(vG,1.)); totalEmissiveRadiance+=diffuseColor.rgb*vG*(.75+.25*sin(uTime*1.5+vRest.y*2.+vRest.x*3.));`); };
     m.customProgramCacheKey = () => 'plant' + sway + back + !!map + grain; return m;
   }
 

@@ -1,0 +1,35 @@
+// The weather: every few minutes it rains, snows or a firestorm blows for a while, taking turns. Water and sea dragons hit twice as hard in the rain, ice dragons in the snow, fire dragons in the firestorm.
+import * as THREE from '../vendor/three.js';
+import { time } from './dragon.js';
+import { height, snowy, dark } from './world.js';
+import { weather } from './data.js';
+
+export const SPELL = { first: 60, last: 75, gap: [60, 120] }, ORDER = ['rain', 'snow', 'fire'], NIGHT = { first: 100, last: 90, day: 180 };   // seconds of play
+const UP = new THREE.Vector3(0, 1, 0), toward = (a, b, d) => a + Math.sign(b - a) * Math.min(Math.abs(b - a), d);
+/** Drops or flakes fall inside a box that travels with the camera, so a few thousand are enough for the whole valley. */
+function fallers(n, vertex, fragment) {
+  const g = new THREE.InstancedBufferGeometry(), at = new Float32Array(n * 4).map(Math.random); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); g.instanceCount = n;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: time, k: { value: 0 }, cam: { value: new THREE.Vector3() } }, vertexShader: `attribute vec4 at; uniform float t, k; uniform vec3 cam; varying float a; varying vec2 q; vec3 wrap(vec3 p, vec3 box) { return mod(p - cam + box * .5, box) - box * .5; } void main() { ${vertex} gl_Position = projectionMatrix * viewMatrix * vec4(p + cam, 1.); }`, fragmentShader: `varying float a; varying vec2 q; void main() { ${fragment} }` }));
+  m.frustumCulled = false; m.renderOrder = 6; m.visible = false; return m;
+}
+export class Weather {
+  constructor(scene, world, low, calm) {
+    this.rain = this.snow = this.fire = this.ball = 0; this.t = SPELL.first; this.next = 0; this.calm = calm; this.sunset = NIGHT.first; this.moonC = new THREE.Color(0x9cc0ff); this.black = new THREE.Color(0x0b1b2c); this.sunC = world.light.color.clone(); this.hot = new THREE.Color(0xff7a38); this.smoke = new THREE.Color(0x8c4528); this.scene = scene; this.world = world; this.low = low; this.sunlight = world.light.intensity; this.fill = world.fill.intensity; this.env = scene.environmentIntensity; this.fog = scene.fog.color.clone(); this.grey = new THREE.Color(0x5f8590); this.white = new THREE.Color(0x8fa9b6);
+    this.drops = fallers(low ? 1500 : 3000, `vec3 v = vec3(3., -46. - at.w * 14., 1.5), p = wrap(at.xyz * vec3(64., 44., 64.) + v * t, vec3(64., 44., 64.)), up = -normalize(v), side = normalize(cross(p + vec3(.001), up)); float d = length(p); a = (1. - position.y * .8) * smoothstep(1.5, 6., d) * (1. - smoothstep(22., 32., d)) * step(at.w, k); p += up * position.y * (1.1 + at.w * 1.1) + side * position.x * (${low ? '.02 + d * .0016' : '.011 + d * .0009'});`, `gl_FragColor = vec4(.78, .9, .98, a * ${low ? '.85' : '.55'});`);
+    this.flakes = fallers(low ? 1500 : 3400, `vec3 box = vec3(52., 34., 52.), p = wrap(at.xyz * box + vec3(1.6, -2.6 - at.w * 2.2, .8) * t + vec3(sin(t * .9 + at.x * 40.), 0., cos(t * .7 + at.z * 40.)) * .8, box); float d = length(p); a = smoothstep(1.5, 5., d) * (1. - smoothstep(18., 26., d)) * step(at.w, k); q = vec2(position.x, position.y * 2. - 1.); vec3 z = normalize(p + vec3(.001)), x = normalize(cross(z, vec3(0., 1., 0.))); p += (x * q.x + cross(x, z) * q.y) * (.045 + at.y * .055 + d * .0016);`, 'gl_FragColor = vec4(.86, .92, .97, a * .9 * smoothstep(1., .35, length(q)));');
+    this.embers = fallers(low ? 900 : 2200, `vec3 box = vec3(56., 34., 56.), p = wrap(at.xyz * box + vec3(9. + at.w * 7., 1.2 + at.y * 2.4, 5.) * t + vec3(sin(t * 1.7 + at.x * 40.), sin(t * 2.3 + at.y * 40.), cos(t * 1.4 + at.z * 40.)) * 1.3, box); float d = length(p); a = smoothstep(1.5, 5., d) * (1. - smoothstep(19., 28., d)) * step(at.w, k) * (.65 + .35 * sin(t * 3. + at.x * 90.)); q = vec2(position.x, position.y * 2. - 1.); vec3 z = normalize(p + vec3(.001)), x = normalize(cross(z, vec3(0., 1., 0.))); p += (x * q.x * 1.7 + cross(x, z) * q.y) * (.03 + at.y * .05 + d * .0014);`, 'float l = length(q); gl_FragColor = vec4(mix(vec3(1.6, .32, .04), vec3(2., 1.2, .4), smoothstep(.5, 0., l)), a * smoothstep(1., .2, l));');
+    scene.add(this.drops, this.flakes, this.embers);
+  }
+  /** Runs the clock. Returns true when the weather changes. */
+  clock(dt) { if ((this.t -= dt) > 0) return false; if (weather.now) { weather.now = ''; this.t = SPELL.gap[0] + Math.random() * (SPELL.gap[1] - SPELL.gap[0]); } else { weather.now = ORDER[this.next]; this.next = (this.next + 1) % 3; this.t = SPELL.last; } return true; }
+  /** Day and night (owner only). Returns true at nightfall and at sunrise. */
+  day(dt) { if ((this.sunset -= dt) > 0) return false; weather.night = !weather.night; this.sunset = weather.night ? NIGHT.last : NIGHT.day; return true; }
+  update(dt, cam, fx, focus) {
+    const r = weather.now === 'rain' ? 1 : 0, s = weather.now === 'snow' ? 1 : 0, f = weather.now === 'fire' ? 1 : 0; if (!r && !s && !f && !this.rain && !this.snow && !this.fire && !snowy.value && !weather.night && !dark.value) return; const N = dark.value = toward(dark.value, weather.night ? 1 : 0, dt / 6);
+    const R = this.rain = toward(this.rain, r, dt / 4), S = this.snow = toward(this.snow, s, dt / 4), F = this.fire = toward(this.fire, f, dt / 4), w = this.world; snowy.value = toward(snowy.value, s, dt / (s ? 9 : 14));   // snow settles, and melts more slowly
+    for (const [m, k] of [[this.drops, R], [this.flakes, S], [this.embers, F]]) { m.visible = k > 0; m.material.uniforms.k.value = k; m.material.uniforms.cam.value.copy(cam); }
+    w.uRain.value = R; w.uSnow.value = S; w.uFire.value = F; w.light.color.copy(this.sunC).lerp(this.hot, F).lerp(this.moonC, N * (1 - F * .5)); w.hemi.intensity = 1.15 * (1 - N * .45); w.light.intensity = this.sunlight * (1 - R * .5) * (1 - S * .42) * (1 - F * .2) * (1 - N * .62); w.fill.intensity = this.fill * (1 - R * .25) * (1 - F * .5) * (1 - N * .55); this.scene.environmentIntensity = this.env * (1 - R * .25) * (1 - F * .3) * (1 - N * .65); this.scene.fog.color.copy(this.fog).lerp(this.grey, R).lerp(this.white, S).lerp(this.smoke, F).lerp(this.black, N * (1 - F * .4));
+    for (let n = dt * R * (this.low ? 40 : 130); n > Math.random(); n--) { const a = Math.random() * 6.283, l = 3 + Math.sqrt(Math.random()) * 30, x = focus.x + Math.sin(a) * l, z = focus.z + Math.cos(a) * l; fx.emit({ x, y: Math.max(1.6, height(x, z)) + .12, z }, 2, { c: 0xe8f8ff, c2: 0x90c8e0, speed: 2.4, dir: UP, spread: .7, size: .16, life: .28, grav: 14 }); }   // splashes
+    if (f && F > .9 && !this.calm && (this.ball -= dt) < 0) { this.ball = 1.8 + Math.random() * 1.6; const a = Math.random() * 6.283, l = 45 + Math.random() * 45, x = focus.x + Math.sin(a) * l, z = focus.z + Math.cos(a) * l; fx.meteor(new THREE.Vector3(x, Math.max(0, height(x, z)) + .5, z), 0xff8020, 0x902008, 1.5, 0, () => { fx.shake = Math.min(fx.shake, .1); }); }   // fireballs land at a distance and hurt nobody
+  }
+}

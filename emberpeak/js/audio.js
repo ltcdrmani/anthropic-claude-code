@@ -14,10 +14,10 @@ export function start() {
   document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());
 }
 export function setVolume(v) { Object.assign(vol, v); if (!ac) return; music.gain.setTargetAtTime(vol.mute ? 0 : vol.music * .5, ac.currentTime, .05); fx.gain.setTargetAtTime(vol.mute ? 0 : vol.fx * .9, ac.currentTime, .03); }
-/** The sound of rain, from silent (0) to a downpour (1). */
-let drops; export function rain(k) {
-  if (!ac || (!drops && !k)) return; if (!drops) { const s = ac.createBufferSource(), h = ac.createBiquadFilter(), l = ac.createBiquadFilter(); drops = ac.createGain(); s.buffer = noiseBuf; s.loop = true; h.type = 'highpass'; h.frequency.value = 500; l.type = 'lowpass'; l.frequency.value = 5200; drops.gain.value = 0; s.connect(h); h.connect(l); l.connect(drops); drops.connect(fx); s.start(); }
-  drops.gain.setTargetAtTime(k * .07, ac.currentTime, .4);
+/** The sound that goes on behind the weather: rain, or the low roar of a firestorm. Snow is silent. */
+let drops, muffle; export function weather(kind) {
+  if (!ac || (!drops && !kind)) return; if (!drops) { const s = ac.createBufferSource(), h = ac.createBiquadFilter(), l = muffle = ac.createBiquadFilter(); drops = ac.createGain(); s.buffer = noiseBuf; s.loop = true; h.type = 'highpass'; h.frequency.value = 90; l.type = 'lowpass'; l.frequency.value = 5200; drops.gain.value = 0; s.connect(h); h.connect(l); l.connect(drops); drops.connect(fx); s.start(); }
+  if (kind === 'rain' || kind === 'fire') muffle.frequency.setValueAtTime(kind === 'fire' ? 420 : 5200, ac.currentTime); drops.gain.setTargetAtTime({ rain: .07, fire: .26 }[kind] || 0, ac.currentTime, .4);
 }
 export function play(m) { if (mode === m) return; mode = m; step = 0; if (ac) next = ac.currentTime + .08; }
 

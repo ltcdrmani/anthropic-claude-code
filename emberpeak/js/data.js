@@ -204,12 +204,13 @@ export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, d
 export const isBoss = d => d.type in BOSSES;
 export const stageOf = d => isGod(d) || (isBoss(d) && !(STORE && d.kin)) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
 
-/** The weather. In the rain, water and sea dragons have double power: Tide, Abyss, the Sea family and the Sea God. */
-export const weather = { rain: false, night: false };
-export const isWet = d => TYPE[d.type]?.element === 'Tide' || TYPE[d.type]?.element === 'Abyss';
+/** The weather: '', 'rain', 'snow' or 'fire' (a firestorm). Rain doubles the power of Tide, Abyss, the Sea family and the Sea God; snow that of Frost, the Ice family and the Frost God;
+    a firestorm that of Fire, Magma, Solar, Meteor, Phoenix, the Fire family, the Sun God and the Flame God. */
+export const weather = { now: '', night: false }, LOVES = { rain: ['Tide', 'Abyss'], snow: ['Frost'], fire: ['Fire', 'Magma', 'Solar', 'Meteor', 'Phoenix'] };
+export const loves = (d, kind) => !!LOVES[kind]?.includes(TYPE[STORE && d.kin || d.type]?.element);   // in the store edition a morph does not change strength, so not this either
 /** At night, night dragons have double power: Shadow, Eclipse, Lunar, the Night family, and the Dark, Void and Moon Gods. */
 export const isNight = d => ['Shadow', 'Eclipse', 'Lunar', 'Void'].includes(TYPE[d.type]?.element);
-export const doubled = d => !STORE && ((weather.rain && isWet(d)) || (weather.night && isNight(d)));
+export const doubled = d => loves(d, weather.now) || (!STORE && weather.night && isNight(d));
 
 export function statsOf(d) {
   if (isGod(d)) return { hp: Infinity, power: Infinity };

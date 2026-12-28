@@ -169,9 +169,11 @@ test('the owner\'s guns shoot through a god\'s shield; other infinite hits do no
   assert.ok(shoot(me, b, 1, () => .5, Infinity, true).immune && b.hp === b.max);
 });
 
-test('rain doubles the power of water and sea dragons, and nothing else', () => {
-  const T = ['tide', 'abyss', 'f-kraken', 'seagod', 'fire', 'frost', 'f-lava', 'divine'].map(type => ({ type, level: 12 })), dry = T.map(statsOf); weather.rain = true; const wet = T.map(statsOf); weather.rain = false;
-  T.forEach((d, i) => { assert.equal(wet[i].hp, dry[i].hp); const k = wet[i].power === Infinity ? 1 : wet[i].power / dry[i].power; assert.ok(Math.abs(k - (i < 4 ? 2 : 1)) < .01, d.type + ' ' + k); });
+test('rain doubles the power of water and sea dragons, snow that of ice dragons, a firestorm that of fire dragons, and nothing else', () => {
+  const T = ['tide', 'abyss', 'f-kraken', 'seagod', 'frost', 'f-glacier', 'frostgod', 'fire', 'f-lava', 'phoenix', 'sungod', 'flamegod', 'crystal', 'divine'].map(type => ({ type, level: 12 })), dry = T.map(statsOf);
+  for (const [now, from, to] of [['rain', 0, 4], ['snow', 4, 7], ['fire', 7, 12]]) { weather.now = now; const wet = T.map(statsOf); weather.now = '';
+    T.forEach((d, i) => { assert.equal(wet[i].hp, dry[i].hp); const k = wet[i].power === Infinity ? 1 : wet[i].power / dry[i].power; assert.ok(Math.abs(k - (i >= from && i < to ? 2 : 1)) < .01, now + ' ' + d.type + ' ' + k); }); }
+  assert.deepEqual(T.map(statsOf), dry);
 });
 
 test('night doubles the power of night dragons, and nothing else', () => {
