@@ -40,7 +40,7 @@ export function height(x, z) {
 export const steep = (x, z) => Math.hypot(height(x + 1.5, z) - height(x - 1.5, z), height(x, z + 1.5) - height(x, z - 1.5)) / 3;
 
 // The railgun's pull. hole = target point and seconds since it opened (0 = calm); grow = 0..1 while the valley grows back.
-export const hole = { value: new THREE.Vector4(0, 0, 0, 0) }, grow = { value: 1 };
+export const hole = { value: new THREE.Vector4(0, 0, 0, 0) }, grow = { value: 1 }, dark = { value: 0 };   // dark = 0..1, how far night has fallen
 const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 /** How far along its fall into the hole something at (x, y, z) is, 0 to 1. */
 export function pull(x, y, z) { const h = hole.value, q = clamp((h.w - Math.min(3.3, Math.hypot(x - h.x, y - h.y, z - h.z) / 95) - .4) / 1.7); return q * q * q; }
@@ -82,17 +82,19 @@ export class World {
     this.scene = scene; this.q = q; this.far = []; this.trample = 2.4; this.reach = q.reach ?? 1; this.sun = new THREE.Vector3(.62, .5, -.42).normalize(); sunDir.value.copy(this.sun); this.uSun = sunDir;
     scene.fog = new THREE.FogExp2(FOG, FOGD);
     this.light = new THREE.DirectionalLight(0xffd9a8, 3.5); this.light.castShadow = true; const sh = this.light.shadow; sh.mapSize.set(q.shadow, q.shadow); Object.assign(sh.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 260 }); sh.bias = -.0006; sh.normalBias = .06;
-    scene.add(this.light, this.light.target, new THREE.HemisphereLight(0x9fd4ee, 0x35502e, 1.15));
+    scene.add(this.light, this.light.target, this.hemi = new THREE.HemisphereLight(0x9fd4ee, 0x35502e, 1.15));
     this.fill = new THREE.DirectionalLight(0x8fc8ff, .75); this.fill.position.set(-.5, .5, .8); scene.add(this.fill);     // bounce, so shaded sides keep their detail
     this.sky(renderer); this.ground(); this.water(); this.grass(); this.forest(); this.flora(); this.islands(); this.falls(); this.motes(); this.flyers(); this.herd();
     // These shaders are painted in display colours. With post-processing the frame is converted later, so undo that here.
+    const unlit = []; scene.traverse(o => { const m = o.material; if (m?.isShaderMaterial && m.blending !== THREE.AdditiveBlending && m !== this.skyMat && !unlit.includes(m)) unlit.push(m); });
     if (q.bloom) scene.traverse(o => { const m = o.material; if (!m?.isShaderMaterial || m.blending === THREE.AdditiveBlending || m.userData.lin) return; m.userData.lin = true; m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb=pow(max(gl_FragColor.rgb,0.),vec3(2.1))*.92; }'); m.needsUpdate = true; });
+    for (const m of unlit) { m.uniforms.uDark = dark; m.fragmentShader = 'uniform float uDark;\n' + m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb*=mix(vec3(1.),vec3(.21,.32,.52),uDark); }'); m.needsUpdate = true; }   // these draw their own light, so night has to reach them by hand
   }
 
   sky(renderer) {
-    const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: this.uSun, uTime: time, uRain: this.uRain = { value: 0 } },
+    const mat = this.skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: this.uSun, uTime: time, uDark: dark, uRain: this.uRain = { value: 0 } },
       vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
-      fragmentShader: `uniform float uTime, uRain; varying vec3 vD; ${SKY} ${NOISE}
+      fragmentShader: `uniform float uTime, uRain, uDark; varying vec3 vD; ${SKY} ${NOISE}
  vec2 hit(vec3 d,vec3 c,float r){ float b=dot(d,c); float k=b*b-dot(c,c)+r*r; return vec2(k,b-sqrt(max(k,0.))); }
  vec3 world(vec3 d,vec3 c,float r,vec3 a,vec3 b,vec3 bg,float sc){ vec2 h=hit(d,c,r); if(h.x<0.||h.y<0.) return bg; vec3 n=(d*h.y-c)/r; float l=max(dot(n,normalize(uSun+vec3(.5,.1,.9))),0.); float band=fb(vec2(n.y*sc+fb(n.xz*3.)*1.2,n.x*.8)*2.); vec3 s=mix(a,b,smoothstep(.25,.65,band)); float rim=pow(1.-max(dot(n,-d),0.),3.); s=s*l*1.0+rim*vec3(.35,.6,.75)*.35; return mix(bg,bg*.8+s*.85,smoothstep(0.,.02*r,sqrt(h.x))*.92); }
  void main(){ vec3 d=normalize(vD); vec3 c=skyCol(d);
@@ -101,8 +103,11 @@ export class World {
   bool front=tr<ph.y; if(!front||ph.x<0.) c+=rc; c=world(d,P,1.05,vec3(.75,.50,.38),vec3(.36,.52,.62),c,2.6); if(front&&ph.x>=0.) c+=rc;
   c=world(d,vec3(3.4,3.1,-5.),.26,vec3(.7,.75,.8),vec3(.45,.5,.6),c,5.); c=world(d,vec3(.8,4.4,-5.),.13,vec3(.8,.6,.5),vec3(.6,.4,.4),c,5.);
   if(d.y>.01){ vec2 u=d.xz/(d.y+.12); float n=fb(u*1.1+vec2(uTime*.004,0.)); float n2=fb(u*2.6-vec2(uTime*.006,3.)); float cl=smoothstep(.47,.8,n+n2*.32)*smoothstep(.02,.18,d.y); float li=pow(max(dot(d,uSun),0.),3.); vec2 su=normalize(uSun.xz)*.16; float thick=fb((u+su)*1.1+vec2(uTime*.004,0.))+fb((u+su)*2.6-vec2(uTime*.006,3.))*.32, edge=clamp((n+n2*.32-thick)*3.2+.45,0.,1.); vec3 cc=mix(vec3(.26,.33,.46),mix(vec3(.80,.84,.90),vec3(1.45,1.02,.70),li*.85+.12),edge); c=mix(c,cc,cl*.82);   // clouds: bright toward the sun, blue in their own shade
-   vec2 az=normalize(d.xz+1e-5); vec2 sw=az*2.6+ns(az*3.+uTime*.05)*.9+d.y*.7; float band=smoothstep(.42,.85,ns(sw*1.7+vec2(uTime*.05,-uTime*.03)))*smoothstep(.22,.36,d.y)*smoothstep(.85,.4,d.y); float ray=.55+.45*ns(az*24.+uTime*.3); c+=mix(vec3(.10,.95,.62),vec3(.55,.25,1.),smoothstep(.3,.7,d.y))*band*ray*(1.-cl)*smoothstep(.55,-.2,dot(d,uSun))*.42; }   // northern lights, away from the sun
-  if(uRain>0.){ vec2 u=d.xz/(max(d.y,0.)+.16); float n=fb(u*1.3+vec2(uTime*.02,0.)); vec3 g=mix(vec3(.13,.24,.28),mix(vec3(.11,.155,.20),vec3(.42,.49,.54),n),smoothstep(.0,.22,d.y)); c=mix(c,g,uRain*.93); }   // rain clouds
+   vec2 az=normalize(d.xz+1e-5); vec2 sw=az*2.6+ns(az*3.+uTime*.05)*.9+d.y*.7; float band=smoothstep(.42,.85,ns(sw*1.7+vec2(uTime*.05,-uTime*.03)))*smoothstep(.22,.36,d.y)*smoothstep(.85,.4,d.y); float ray=.55+.45*ns(az*24.+uTime*.3); c+=mix(vec3(.10,.95,.62),vec3(.55,.25,1.),smoothstep(.3,.7,d.y))*band*ray*(1.-cl)*smoothstep(.55,-.2,dot(d,uSun))*(.42+uDark*3.); }   // northern lights, away from the sun
+  if(uDark>0.){ vec3 g=c*vec3(.10,.15,.27); float up=smoothstep(.02,.3,d.y), cd=smoothstep(.5,.8,fb(d.xz/(max(d.y,0.)+.12)*1.1+vec2(uTime*.004,0.)));
+   if(d.y>0.){ vec2 st=d.xz/(d.y+.25)*70.; float s=hs(floor(st)+9.); g+=step(.972,s)*smoothstep(.34,.0,length(fract(st)-.5))*up*(1.-cd)*(.6+.4*sin(uTime*1.3+s*900.))*vec3(.85,.93,1.)*1.1; }
+   float m=acos(clamp(dot(d,uSun),-1.,1.)); vec3 sx=normalize(cross(uSun,vec3(0.,1.,0.))), sy=cross(sx,uSun); vec2 mp=vec2(dot(d,sx),dot(d,sy))/.085; float mare=fb(mp*1.7+4.); vec3 moon=mix(vec3(.62,.68,.78),vec3(1.05,1.08,1.1),smoothstep(.3,.6,mare)); g+=vec3(.25,.38,.62)*(exp(-m*9.)*.55+exp(-m*3.)*.14); g=mix(g,moon,smoothstep(.088,.083,m)); c=mix(c,g,uDark); }   // stars, and a full moon where the sun was
+  if(uRain>0.){ vec2 u=d.xz/(max(d.y,0.)+.16); float n=fb(u*1.3+vec2(uTime*.02,0.)); vec3 g=mix(vec3(.13,.24,.28),mix(vec3(.11,.155,.20),vec3(.42,.49,.54),n),smoothstep(.0,.22,d.y)); c=mix(c,g*mix(vec3(1.),vec3(.2,.28,.45),uDark),uRain*.93); }   // rain clouds
   gl_FragColor=vec4(c,1.); }` });
     const m = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), mat); m.frustumCulled = false; m.renderOrder = -5; this.scene.add(m);
     // reflections for scales and eyes come from the same sky, with a forest-coloured floor

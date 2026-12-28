@@ -173,3 +173,8 @@ test('rain doubles the power of water and sea dragons, and nothing else', () => 
   const T = ['tide', 'abyss', 'f-kraken', 'seagod', 'fire', 'frost', 'f-lava', 'divine'].map(type => ({ type, level: 12 })), dry = T.map(statsOf); weather.rain = true; const wet = T.map(statsOf); weather.rain = false;
   T.forEach((d, i) => { assert.equal(wet[i].hp, dry[i].hp); const k = wet[i].power === Infinity ? 1 : wet[i].power / dry[i].power; assert.ok(Math.abs(k - (i < 4 ? 2 : 1)) < .01, d.type + ' ' + k); });
 });
+
+test('night doubles the power of night dragons, and nothing else', () => {
+  const T = ['shadow', 'eclipse', 'lunar', 'f-phantom', 'darkgod', 'voidgod', 'moongod', 'fire', 'solar', 'tide', 'cosmic', 'divine'].map(type => ({ type, level: 12 })), dry = T.map(statsOf); weather.night = true; const late = T.map(statsOf); weather.night = false;
+  T.forEach((d, i) => { assert.equal(late[i].hp, dry[i].hp); const k = late[i].power === Infinity ? 1 : late[i].power / dry[i].power; assert.ok(Math.abs(k - (i < 7 ? 2 : 1)) < .01, d.type + ' ' + k); });
+});

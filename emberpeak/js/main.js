@@ -1,6 +1,6 @@
 // The game loop: exploring, rivals, battles, the nest and hatching.
 import * as THREE from '../vendor/three.js';
-import { TYPE, TYPES, STAGES, stageOf, statsOf, movesOf, playerMoves, SKY, isGod, isBoss, BOSSES, DRILLS, GOD_DRILLS, dodgeWait, TRAIN_MAX, EVO, evoOf, formOf, fmt, isWet, soaked, weather, STORE } from './data.js';
+import { TYPE, TYPES, STAGES, stageOf, statsOf, movesOf, playerMoves, SKY, isGod, isBoss, BOSSES, DRILLS, GOD_DRILLS, dodgeWait, TRAIN_MAX, EVO, evoOf, formOf, fmt, isWet, isNight, doubled, weather, STORE } from './data.js';
 import * as K from './combat.js';
 import * as St from './state.js';
 import { PROPS, PROP, makeProp, dropProp } from './props.js';
@@ -11,7 +11,7 @@ import { ELEMENTS, ATTACKS, elementId } from './elements.js';
 import { makeDrone } from './drone.js';
 import { makeOmega } from './omega.js';
 import { Dragon, presculpt, shapes, scales, sunDir } from './dragon.js';
-import { BASE, World, height, steep, pushOut, hole, grow, pull, fall, EDGE, SKY_EDGE, LAKE } from './world.js';
+import { BASE, World, height, steep, pushOut, hole, grow, pull, fall, EDGE, SKY_EDGE, LAKE, dark } from './world.js';
 import { FX } from './fx.js';
 import { Chest } from './chests.js';
 import * as snd from './audio.js';
@@ -1277,10 +1277,16 @@ function rainTurn() {
   const on = weather.rain; for (const f of new Set([P?.f, M?.f, battle?.r.f])) if (f && isWet(f)) f.power *= on ? 2 : .5; snd.rain(on ? 1 : 0); if (!on) return hint('The rain has stopped.', 3);
   snd.sfx('wind'); hint(isWet(P.data) ? `It is raining! ${P.data.name} has double power.` : 'It is raining! Water and sea dragons have double power.', 6);
 }
+/** Nightfall and sunrise work the same way for night dragons. */
+function nightTurn() {
+  const on = weather.night; for (const f of new Set([P?.f, M?.f, battle?.r.f])) if (f && isNight(f)) f.power *= on ? 2 : .5; if (!on) return hint('The sun is coming up.', 3);
+  snd.sfx('wind'); hint(isNight(P.data) ? `Night has fallen! ${P.data.name} has double power.` : 'Night has fallen! Night dragons have double power.', 6);
+}
 function rainStep(dt) {
+  if (mode === 'play' && !paused && rain.day(dt)) nightTurn();
   if (mode === 'play' && !paused && rain.clock(dt)) rainTurn(); rain.update(dt, cam.position, fx, P ? P.pos : cam.position); if ((drip -= dt) > 0) return; drip = .25;
-  for (const r of [...rivals, ...folk, ...army]) if (r.tagEl) r.tagEl.classList.toggle('wet', soaked(r.data));
-  if (weather.rain) for (const r of [P, M, ...rivals.filter(r => dist(r, P) < 90)]) if (r && !r.dying && soaked(r.data)) fx.emit(r.center(), low ? 3 : 7, { c: 0xc0f4ff, c2: 0x1c80f0, speed: 2.5, dir: V(0, 1, 0), spread: .6, size: .5 * Math.sqrt(r.dragon.scale), life: 1, r: r.r * 1.1, grav: -1 });   // a blue glow on every dragon that is stronger now
+  for (const r of [...rivals, ...folk, ...army]) if (r.tagEl) r.tagEl.classList.toggle('wet', doubled(r.data));
+  if (weather.rain || weather.night) for (const r of [P, M, ...rivals.filter(r => dist(r, P) < 90)]) if (r && !r.dying && doubled(r.data)) fx.emit(r.center(), low ? 3 : 7, { c: isNight(r.data) ? 0xe8d8ff : 0xc0f4ff, c2: isNight(r.data) ? 0x8a3cff : 0x1c80f0, speed: 2.5, dir: V(0, 1, 0), spread: .6, size: .5 * Math.sqrt(r.dragon.scale), life: 1, r: r.r * 1.1, grav: -1 });   // a glow on every dragon that is stronger now
 }
 function step(dt) {
   now += dt; if (battle?.over && mode === 'play' && now - battle.overAt > 9 && $('result').hidden) { const lost = !!P?.dying; endBattle(); if (lost) { P.dying = 0; P.dragon.dead = 0; place(-8, -22, Math.PI); wingsUi(); } }   // never stay stuck in a finished fight
@@ -1389,7 +1395,7 @@ $('bSound').onclick = () => { if (battle?.over || mode !== 'play') return; const
 
 // ---------- frame ----------
 let last = 0, slow = 0, frames = 0, checkAt = 0;
-function draw() { if (tick++ % shadowEvery === 0) renderer.shadowMap.needsUpdate = true; const d = mode === 'shop' || mode === 'hatch' || mode === 'nest'; if (composer) { look.cam = d ? denCam : cam; look.beams = d ? 0 : 1; composer.render(); } else renderer.render(d ? den : scene, d ? denCam : cam); return d; }
+function draw() { if (tick++ % shadowEvery === 0) renderer.shadowMap.needsUpdate = true; const d = mode === 'shop' || mode === 'hatch' || mode === 'nest'; if (composer) { look.cam = d ? denCam : cam; look.beams = d ? 0 : STORE ? 1 : 1 - dark.value; composer.render(); } else renderer.render(d ? den : scene, d ? denCam : cam); return d; }
 function frame(t) {
   requestAnimationFrame(frame); if (!STORE && globalThis.__ember.hold) { last = t; return; } const raw = (t - last) / 1000; last = t; if (raw > 1) return; const dt = Math.min(.05, raw);
   if (mode === 'settings') { overlay(0); draw(); return; } (mode === 'shop' || mode === 'hatch' || mode === 'nest') ? denStep(dt) : step(dt); draw();
