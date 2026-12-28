@@ -1,6 +1,6 @@
 // Procedural vehicles. All point along -Z.
 import * as THREE from 'three';
-import { Batch } from './assets.js';
+import { A, Batch } from './assets.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 // Extrudes a side profile (list of [z,y]) across the vehicle's width.
@@ -87,4 +87,38 @@ export function buildHeli() {
   const disc = new THREE.Mesh(new THREE.CircleGeometry(7.6, 40), new THREE.MeshBasicMaterial({ color: 0x15171a, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false })); disc.rotation.x = -Math.PI / 2; rotor.add(disc);
   const tail = new THREE.Group(); tail.position.set(.35, 4.8, 10); const q = new Batch(); for (let i = 0; i < 4; i++) q.box('poly', 0, 0, 0, .04, 2.6, .18, 0x26282a, 0, [i * Math.PI / 4, 0, 0]); tail.add(q.build()); root.add(tail);
   return { root, rotor, tail };
+}
+
+// The helicopter you fly: a smooth lofted body, stub wings with rocket pods, a chin gun and skids.
+export function buildGunship() {
+  const C = 0x59646a, C2 = 0x444e54, K = 0x1c1e20, rx = [Math.PI / 2, 0, 0], root = new THREE.Group(), b = new Batch();
+  // stations along the body: z, half width, half height, centre height, squareness
+  const ST = [[-4.7, .05, .05, 1.3, 2], [-4.55, .27, .2, 1.3, 2.1], [-3.9, .56, .41, 1.36, 2.4], [-3.1, .8, .66, 1.5, 2.6], [-2.1, 1.0, 1.04, 1.8, 2.8], [-.8, 1.08, 1.16, 1.88, 3], [.8, 1.06, 1.14, 1.9, 3], [1.9, .86, .95, 2.0, 2.6], [2.8, .5, .62, 2.2, 2.3], [3.8, .31, .38, 2.36, 2], [5.6, .23, .27, 2.46, 2], [7.4, .17, .2, 2.56, 2], [7.7, .04, .06, 2.58, 2]];
+  const at = z => { let i = 0; while (i < ST.length - 2 && z > ST[i + 1][0]) i++; const a = ST[Math.max(0, i - 1)], p = ST[i], q = ST[i + 1], n = ST[Math.min(ST.length - 1, i + 2)], t = Math.max(0, Math.min(1, (z - p[0]) / (q[0] - p[0]))), d = q[0] - p[0]; return [1, 2, 3, 4].map(k => { const m0 = (q[k] - a[k]) / (q[0] - a[0] || 1) * d, m1 = (n[k] - p[k]) / (n[0] - p[0] || 1) * d, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * p[k] + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * q[k] + (t3 - t2) * m1; }); };
+  const skin = (z0, z1, a0, a1, off, nz, na) => { // angle 0 is the right side, a quarter turn is the top
+    const P = [], U = [], I = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= na; i++) { const z = z0 + (z1 - z0) * j / nz, a = a0 + (a1 - a0) * i / na, [w, h, y, e] = at(z), c = Math.cos(a), s = Math.sin(a), r = Math.pow(Math.pow(Math.abs(c), e) + Math.pow(Math.abs(s), e), -1 / e); P.push(c * r * (Math.max(.01, w) + off), y + s * r * (Math.max(.01, h) + off), z); U.push(z / 2, a); if (j < nz && i < na) { const k = j * (na + 1) + i, m = k + na + 1; I.push(k, k + 1, m, k + 1, m + 1, m); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
+  };
+  const PI = Math.PI; b.add('hull', skin(-4.7, 7.7, -PI / 2, PI * 1.5, 0, 74, 34), [0, 0, 0], C);
+  for (const s of [-1, 1]) { // glazing: windscreen halves, side windows, cabin windows
+    const f = (z0, z1, a0, a1) => b.add('glass', skin(z0, z1, s > 0 ? a0 : PI - a1, s > 0 ? a1 : PI - a0, .03, 22, 16), [0, 0, 0], 0x12202b);
+    f(-3.35, -1.75, .52, PI / 2 - .04); f(-3.0, -1.75, -.02, .46); f(-1.6, -.95, .05, .62); f(.75, 1.35, .1, .6); b.add('hull', skin(-.82, .62, s > 0 ? -.72 : PI - .66, s > 0 ? .66 : PI + .72, .02, 22, 18), [0, 0, 0], C2); b.add('glass', skin(-.55, .35, s > 0 ? .1 : PI - .56, s > 0 ? .56 : PI - .1, .035, 16, 10), [0, 0, 0], 0x12202b); b.box('steel', s * 1.1, 1.72, .45, .04, .05, .2, 0x9a9c98);
+    // skids
+    b.cyl('steel', s * 1.18, .1, -.35, .055, .055, 4.2, 0x3a3d3d, rx, 12); b.add('steel', new THREE.TorusGeometry(.38, .055, 8, 10, PI / 2.6), [s * 1.18, .48, -2.44], 0x3a3d3d, [0, -PI / 2, -PI / 2]); for (const z of [-1.5, .9]) b.cyl('steel', s * .96, .52, z, .04, .05, 1.0, 0x3a3d3d, [0, 0, s * .5], 10);
+    // stub wing, rocket pod and missile rail
+    b.box('hull', s * 1.6, 1.42, .1, 1.3, .09, .72, C2, 1, [0, 0, s * -.05]); b.cyl('hull', s * 1.98, 1.16, -.05, .21, .21, 1.35, 0x4a5236, rx, 22); b.cyl('steel', s * 1.98, 1.16, -.74, .16, .21, .06, K, rx, 22); for (let i = 0; i < 7; i++) { const a = i * PI / 3, r = i ? .11 : 0; b.cyl('poly', s * 1.98 + Math.cos(a) * r, 1.16 + Math.sin(a) * r, -.775, .036, .036, .02, 0x050505, rx, 10); } b.box('steel', s * 1.98, 1.37, .0, .06, .14, .5, K);
+    // engine intakes and exhausts
+    b.cyl('hull', s * .5, 3.12, .55, .3, .34, 2.1, C2, rx, 18); b.cyl('poly', s * .5, 3.12, -.52, .24, .24, .05, 0x0a0a0a, rx, 18); b.cyl('steel', s * .56, 3.12, 1.75, .2, .24, .4, 0x5b5148, [PI / 2, 0, s * .22], 16);
+    b.box('glow', s * 1.12, 1.62, -2.2, .05, .06, .1, s > 0 ? 0x30ff60 : 0xff3020); b.box('hull', s * .72, 2.62, 6.3, 1.25, .06, .5, C2); b.box('hull', s * 1.34, 2.72, 6.35, .05, .7, .62, C2);
+  }
+  b.add('hull', new THREE.SphereGeometry(1, 24, 14), [0, 3.05, .5], C, [0, 0, 0], [.72, .42, 2.0]); b.cyl('steel', 0, 3.55, .1, .1, .17, .7, 0x4a4b49, 0, 14); b.cyl('steel', 0, 3.86, .1, .26, .22, .16, 0x35373a, 0, 16);
+  b.add('hull', profile([[6.9, 2.5], [7.75, 4.15], [8.3, 4.15], [7.95, 2.5]], .16, .05), [0, 0, 0], C2); b.box('steel', 0, 1.9, 7.5, .05, .7, .05, 0x3a3d3d, 1, [-.4, 0, 0]); b.box('glow', 0, 4.24, 8.0, .08, .08, .08, 0xff2a1a);
+  b.add('poly', new THREE.SphereGeometry(.24, 18, 12), [0, .92, -3.75], K); b.cyl('glass', 0, .93, -3.98, .11, .11, .03, 0x223a52, rx, 16); b.cyl('steel', .75, 2.75, -3.2, .012, .012, .7, 0x888888, rx, 6);
+  root.add(b.build());
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(.62, .42), new THREE.MeshStandardMaterial({ map: A.tex.flag, roughness: .7 })); for (const s of [-1, 1]) { const m = s > 0 ? fl : fl.clone(); m.position.set(s * .31, 2.45, 4.6); m.rotation.y = s * PI / 2; root.add(m); }
+  const gun = new THREE.Group(); gun.position.set(0, .86, -2.75); const q = new Batch(); q.cyl('gun', 0, 0, 0, .17, .2, .22, 0x2a2c2e, 0, 16); q.box('gun', 0, -.13, -.1, .16, .16, .5, 0x26282a); for (let i = 0; i < 3; i++) { const a = i * PI * 2 / 3; q.cyl('gun', Math.cos(a) * .035, -.13 + Math.sin(a) * .035, -.75, .016, .016, .95, 0x1c1d1f, rx, 8); } q.cyl('gun', 0, -.13, -1.1, .06, .06, .05, 0x1c1d1f, rx, 12); gun.add(q.build()); root.add(gun);
+  const rotor = new THREE.Group(); rotor.position.set(0, 3.95, .1); const r = new Batch(); for (let i = 0; i < 4; i++) { const a = i * PI / 2; r.box('poly', Math.cos(a) * 2.75, 0, -Math.sin(a) * 2.75, 4.7, .045, .3, 0x202326, 0, [.05, a, 0]); r.box('steel', Math.cos(a) * .4, 0, -Math.sin(a) * .4, .5, .08, .13, 0x4a4b49, 0, [0, a, 0]); r.box('poly', Math.cos(a) * 4.95, .001, -Math.sin(a) * 4.95, .3, .047, .3, 0xc9b24a, 0, [.05, a, 0]); } rotor.add(r.build()); root.add(rotor);
+  const disc = (n, x, y, z, vert) => { const m = new THREE.Mesh(new THREE.RingGeometry(n * .12, n, 48, 1), new THREE.MeshBasicMaterial({ color: 0x1a1d20, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); m.position.set(x, y, z); if (vert) m.rotation.y = PI / 2; else m.rotation.x = -PI / 2; root.add(m); return m; }, blur = disc(5.1, 0, 3.96, .1), blur2 = disc(.85, .24, 3.75, 8.0, true);
+  const tail = new THREE.Group(); tail.position.set(.2, 3.75, 8.0); const u = new Batch(); for (let i = 0; i < 2; i++) u.box('poly', 0, 0, 0, .03, 1.7, .14, 0x202326, 0, [i * PI / 2, 0, 0]); tail.add(u.build()); root.add(tail);
+  return { root, rotor, tail, gun, blur, blur2 };
 }

@@ -63,7 +63,7 @@ export class Soldier {
       this.slash = Math.max(0, this.slash - dt * 3.1); const u = 1 - this.slash, sw = this.slash > 0 ? Math.sin(Math.min(1, u * 1.35) * Math.PI) : 0, ac = this.slash > 0 ? -1 + 2 * Math.min(1, u * 1.35) : 0;
       const hand = sh.clone().addScaledVector(fwd, .3 + .36 * sw).addScaledVector(right, .06 - .32 * (ac + (this.slash > 0 ? 1 : 0)) * .8).setY(sh.y - .26 + .2 * sw); const d = fwd.clone().addScaledVector(right, -.45 - ac * .8 * sw).setY(.25 - .3 * sw).normalize();
       g.position.copy(hand); g.quaternion.setFromRotationMatrix(m0.lookAt(v(), d, UP)); g.updateMatrixWorld(); q0.copy(g.quaternion).multiply(GRIP_R).multiply(this.hand.Right); this.ik('Right', hand.clone().addScaledVector(d, -.08), v().copy(right).setY(-1), q0.clone());
-      const lh = b0.setFromMatrixPosition(B.LeftArm.matrixWorld).clone().addScaledVector(fwd, .33).addScaledVector(right, .08); lh.y -= .2; this.ik('Left', lh, v().copy(right).multiplyScalar(-.7).setY(-1)); return;
+      if (this.toss > 0) this.toss = Math.max(0, this.toss - 1 / 55); const tk = this.toss > 0 ? Math.sin(Math.min(1, (1 - this.toss) * 1.6) * Math.PI) : 0, lh = b0.setFromMatrixPosition(B.LeftArm.matrixWorld).clone().addScaledVector(fwd, .33).addScaledVector(right, .08); lh.y += .6 * tk - .2; this.ik('Left', lh, v().copy(right).multiplyScalar(-.7).setY(-1)); return;
     }
     const pist = this.gunId === 'pistol', low = v().copy(fwd).multiplyScalar(.75).addScaledVector(right, pist ? -.2 : -.62).setY(-.62).normalize(), d = low.lerp(this.dir, this.aim).normalize(), rt = v().crossVectors(d, UP).normalize(), up = v().crossVectors(rt, d);
     const reach = pist ? .47 : this.gunId === 'uzi' ? .36 : .27, k2 = this.recoil * .05, bob = Math.sin(performance.now() * .0017 + r.id) * .004;
@@ -71,7 +71,8 @@ export class Soldier {
     if (s.reloading) { const t = Math.sin(s.reloading * Math.PI); d.y -= .35 * t; d.normalize(); grip.y -= .06 * t; }
     g.position.copy(grip); g.quaternion.setFromRotationMatrix(m0.lookAt(v(), d, UP)); g.quaternion.multiply(q1.setFromAxisAngle(X, this.recoil * .06)); g.updateMatrixWorld();
     q0.copy(g.quaternion).multiply(GRIP_R).multiply(this.hand.Right); this.ik('Right', grip.clone().addScaledVector(d, -.075).addScaledVector(rt, .025).addScaledVector(up, .0), v().copy(right).multiplyScalar(.75).setY(-1), q0.clone());
-    const f = g.localToWorld(v().copy(g.userData.fore)); if (s.reloading) f.lerp(grip.clone().setY(grip.y - .22), Math.abs(Math.sin(s.reloading * Math.PI * 2)));
+    const f = g.localToWorld(v().copy(g.userData.fore)); if (this.toss > 0) { this.toss = Math.max(0, this.toss - 1 / 55); const u = 1 - this.toss, k = u < .28 ? u / .28 : Math.max(0, 1 - (u - .28) / .5), sh2 = b0.setFromMatrixPosition(B.LeftArm.matrixWorld).clone(), w = u < .28 ? -.32 * k : .55 * k; f.lerp(sh2.addScaledVector(fwd, w).addScaledVector(right, -.14).setY(sh2.y + .42 * k), Math.min(1, k * 1.6)); } // throwing a grenade overhand
+    if (s.reloading) f.lerp(grip.clone().setY(grip.y - .22), Math.abs(Math.sin(s.reloading * Math.PI * 2)));
     q0.copy(g.quaternion).multiply(pist ? GRIP_L2 : GRIP_L).multiply(this.hand.Left); this.ik('Left', f.addScaledVector(d, pist ? -.06 : -.05).addScaledVector(up, pist ? -.02 : -.055).addScaledVector(rt, pist ? 0 : -.045), v().copy(right).multiplyScalar(-.45).setY(-1), q0.clone());
   }
   kill() { this.dead = .001; const up = this.fall > 0, k1 = Math.random() * .3; // on the back a knee may point up; face down the shins lift instead

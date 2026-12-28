@@ -1,6 +1,6 @@
-# Operation Nausena
+# Operation Panther
 
-A third-person 3D action game for the browser. Ten missions, five weapons, tanks, towers and hostage rescue.
+A third-person 3D action game for the browser. Ten missions, seven weapons and grenades, tanks, a helicopter, towers, changing weather and hostage rescue.
 
 ## Run it
 
@@ -23,12 +23,20 @@ Then open `/game/`.
 | A, D | Step sideways |
 | Left, Right | Turn; without a mouse, aim locks on to whoever you face |
 | Space | Jump |
-| Q, or 1 to 5 | Change weapon |
-| E | Board or leave the tank, climb down |
+| Q, or 1 to 7 | Change weapon |
+| G | Throw a grenade (in the helicopter: fire a rocket) |
+| E | Board or leave the tank or helicopter, climb down |
+| Helicopter | Fly with the move keys, Space goes up, Shift or C goes down, E lands |
 | V | Voice commands (Chrome or Edge, needs the microphone) |
 | P, M | Pause, sound |
 
 Reloading is automatic: at once when the magazine is empty, and a top-up in quiet moments.
+
+## Weapon rooms, weather and the helicopter
+
+- Every mission has a weapon room (green on the compass). Walk in to take the assault rifle, grenades and, from mission 4, the rocket launcher. These run out; the racks refill after 40 seconds. The original five weapons never run out.
+- Each mission starts clear, rainy or stormy at random and can change while you play. Mission 7 is always a sandstorm. Rain makes it harder for enemies to see and hear you. Add `?weather=clear`, `rain` or `storm` to the address to choose the starting weather.
+- Missions 3, 4, 5, 6, 8, 9 and 10 have a helicopter (blue on the compass). Its rockets reload by themselves, and its landing pad repairs it.
 
 ## Where to change things
 
@@ -36,6 +44,8 @@ Reloading is automatic: at once when the magazine is empty, and a top-up in quie
 - `js/weapons.js`: damage, magazine size, reload time
 - `js/actors.js`: enemy types and behaviour
 - `js/world.js`: buildings, scenery and lighting presets
+- `js/weather.js`: rain, storms and lightning
+- `js/flight.js`: the helicopter
 - `js/look.js`: weathering, fog, clouds and mountains
 
 ## Credits

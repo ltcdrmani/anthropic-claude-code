@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { A, Batch, boxGeo, loadSky } from './assets.js';
 import { Physics } from './physics.js';
-import { buildTruck, buildTank } from './vehicles.js';
-import { NOISE, DETAIL, skyDome, mountains } from './look.js';
+import { buildTruck } from './vehicles.js';
+import { buildGun, buildGrenade } from './weapons.js';
+import { NOISE, DETAIL, ENV, skyDome, mountains } from './look.js';
 
 const rngOf = s => () => ((s = Math.imul(s ^ s >>> 15, s | 1), s ^= s + Math.imul(s ^ s >>> 7, s | 61), (s ^ s >>> 14) >>> 0) / 4294967296);
 const pick = (r, a) => a[Math.floor(r() * a.length)];
@@ -27,10 +28,10 @@ export class World {
     this.phys = new Physics(this.hx, this.hz);
     this.root = new THREE.Group(); scene.add(this.root);
     this.batch = new Batch(); this.ladders = []; this.props = []; this.lights = []; this.fires = []; this.towers = {}; this.tankSpots = [];
-    this.roads = []; this.keep = []; this.spin = []; this.time = TIMES[def.time];
+    this.roads = []; this.keep = []; this.spin = []; this.zones = []; this.armouries = []; this.pads = []; this.time = TIMES[def.time];
   }
   solid(x, y, z, w, h, d, o) { return this.phys.add(x, y, z, w, h, d, o); }
-  clearOf(x, z, r) { return !this.phys.boxes.some(b => b.y0 < 2 && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r); }
+  clearOf(x, z, r) { return !this.zones.some(q => x > q[0] - r && x < q[1] + r && z > q[2] - r && z < q[3] + r) && !this.phys.boxes.some(b => b.y0 < 2 && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r); }
 
   // ---------- builder vocabulary used by levels.js ----------
   road(pts, w = 6) { this.roads.push({ pts, w }); }
@@ -71,6 +72,11 @@ export class World {
       }
     };
     face('s', x, z + d / 2, w, 0); face('n', x, z - d / 2, w, 0); face('e', x + w / 2, z, d, Math.PI / 2); face('w', x - w / 2, z, d, Math.PI / 2);
+    // small things that make a building look lived in: pipes, cooling units, wires, rubble along the walls
+    const q = rngOf(Math.round(x * 73 + z * 31) + 5), sd = q() < .5 ? -1 : 1, px0 = x + sd * (w / 2 + .06), pz0 = z + (q() - .5) * d * .7;
+    B.cyl('steel', px0, h / 2, z + d / 2 - .3, .045, .045, h, 0x7d7668, 0, 8); B.box('steel', px0, h - .1, z + d / 2 - .3, .16, .16, .16, 0x6a6458);
+    if (q() < .7) { const y = h > 5 ? 4.6 : 2.45; B.box('paint', px0 + sd * .2, y, pz0, .42, .55, .8, 0xc9c5b8); B.cyl('poly', px0 + sd * .42, y, pz0, .22, .22, .02, 0x33353a, [0, 0, Math.PI / 2], 18); for (const s of [-1, 1]) B.box('steel', px0 + sd * .18, y - .3, pz0 + s * .3, .4, .03, .03, 0x55504a); B.box('poly', px0 + sd * .02, y - .9, pz0 + .3, .03, 1.2, .03, 0x2c2c2a); }
+    for (let i = 0; i < 9; i++) { const a = q() < .5, s = q() < .5 ? -1 : 1, o = .18 + q() * .5, k = .1 + q() * .2; B.add(q() < .6 ? 'brick' : 'concrete', boxGeo(k * 1.7, k * .8, k, 1), [a ? x + (q() - .5) * w : x + s * (w / 2 + o), k * .3, a ? z + s * (d / 2 + o) : z + (q() - .5) * d], 0xb59a86, [q() * .5, q() * 6, q() * .4]); }
     // rooftop clutter
     if (r() < .6) { const rx = x + (r() - .5) * w * .5, rz = z + (r() - .5) * d * .5; B.cyl('paint', rx, h + .95, rz, .6, .6, 1.3, pick(r, [0x2a2c30, 0x3b5a78, 0xb9b6ac])); B.box('steel', rx, h + .18, rz, 1.1, .3, 1.1, 0x55504a); }
     if (r() < .5) { const rx = x - w * .3, rz = z + d * .25; B.cyl('steel', rx, h + 1.2, rz, .03, .03, 2.4, 0x777777, 0, 6); for (let i = 0; i < 4; i++) B.box('steel', rx, h + 1.7 + i * .2, rz, .9 - i * .15, .025, .025, 0x888888); }
@@ -228,6 +234,38 @@ export class World {
     for (const q of [-1, 1]) this.solid(x + q * 1.95, 0, z + s * d / 2, .9, 2.7, .15, { soft: true });
     this.lights.push({ x, y: 2.5, z, c: 0xffd08a, i: 10, d: 8, small: true });
   }
+  // A weapon room you can walk into: racks on the walls, ammunition crates, a lit sign over the door.
+  armoury(x, z, face = 's', items = ['rifle', 'launcher', 'nade']) {
+    const ry = { s: 0, e: Math.PI / 2, n: Math.PI, w: -Math.PI / 2 }[face], C = Math.round(Math.cos(ry)), S = Math.round(Math.sin(ry)), W = 8, D = 6.6, H = 3.2, t = .3, b = this.batch, side = !!S, at = (lx, lz) => [x + lx * C + lz * S, z - lx * S + lz * C];
+    const put = (m, lx, y, lz, w, h, d, col, uv = 2.5, solid) => { const [px, pz] = at(lx, lz), ww = side ? d : w, dd = side ? w : d; b.add(m, boxGeo(ww, h, dd, uv), [px, y, pz], col); if (solid) this.solid(px, y - h / 2, pz, ww, h, dd); };
+    const wall = (lx, lz, w, d, y = H / 2, h = H) => { put('concrete', lx, y, lz, w, h, d, 0xa9a698, 3, true); };
+    wall(0, -D / 2, W, t); for (const s of [-1, 1]) { wall(s * W / 2, 0, t, D + t); wall(s * (W / 4 + .6), D / 2, W / 2 - 1.2, t); } wall(0, D / 2, 2.4, t, 2.85, .7);
+    for (const [lx, lz, w, d] of [[0, -D / 2 + .17, W - .4, .04], [-W / 2 + .17, 0, .04, D - .3], [W / 2 - .17, 0, .04, D - .3]]) put('inner', lx, H / 2, lz, w, H, d, 0xcfcabb); put('inner', 0, .03, 0, W - .1, .06, D + .2, 0x8f8b82); // lining and floor stay dry
+    put('steel', 0, H + .12, 0, W + .9, .22, D + .9, 0x6d6a5e, 1.5, true); for (let i = 0; i < 16; i++) put('steel', -W / 2 - .3 + i * .573, H + .27, 0, .16, .08, D + 1, 0x7b7768, 1.5); put('inner', 0, H - .02, 0, W - .3, .04, D - .3, 0xb5b1a4);
+    for (const s of [-1, 1]) { put('steel', s * 1.24, 1.25, D / 2, .12, 2.5, .42, 0x4f5a3c); put('steel', s * 1.86, 1.2, D / 2 + .22, 1.15, 2.35, .06, 0x55613f); for (let i = 0; i < 3; i++) put('steel', s * 1.86, .5 + i * .75, D / 2 + .26, 1.1, .07, .05, 0x3f492e); } put('steel', 0, 2.5, D / 2, 2.6, .12, .42, 0x4f5a3c);
+    // sign and lamps
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.7, .56), new THREE.MeshBasicMaterial({ map: A.tex.armoury })); { const [px, pz] = at(0, D / 2 + .2); sg.position.set(px, 2.88, pz); sg.rotation.y = ry; this.root.add(sg); }
+    for (const s of [-1, 1]) put('glow', s * 1.62, 2.88, D / 2 + .2, .12, .3, .08, 0x6cff9a); put('glow', 0, H - .07, -.6, 2.6, .05, .14, 0xfff2d6); put('steel', 0, H - .035, -.6, 2.8, .03, .26, 0x8a8a84);
+    { const [px, pz] = at(0, -.3); this.lights.unshift({ x: px, y: 2.75, z: pz, c: 0xffe2b0, i: 40, d: 11, small: true }); }
+    // furniture: gun boards on the back and side walls, a bench, shelves and crates
+    put('wood', 0, 1.75, -D / 2 + .24, 6.6, 1.7, .06, 0x8a7350, 1.4); put('wood', 0, .86, -D / 2 + .55, 5.4, .08, .8, 0x9a8058, 1.4, true); for (const s of [-1, 0, 1]) put('wood', s * 2.55, .42, -D / 2 + .55, .1, .84, .7, 0x6e5a3c, 1.4);
+    for (const y of [.5, 1.15, 1.8]) put('steel', W / 2 - .45, y, -.5, .55, .05, 3.2, 0x59614a); for (const k of [-2.1, 1.1]) put('steel', W / 2 - .45, 1, k, .55, 2, .05, 0x454c39); { const [px, pz] = at(W / 2 - .45, -.5); this.solid(px, 0, pz, side ? 3.2 : .6, 2, side ? .6 : 3.2); }
+    const box = (lx, y, lz, w, h, d, c = 0x4f5938) => { put('paint', lx, y + h / 2, lz, w, h, d, c); put('steel', lx, y + h * .78, lz, w + .015, .02, d + .015, 0x2f3522); put('steel', lx - w / 2 - .008, y + h * .6, lz, .02, .05, .1, 0x9b9b90); };
+    for (const y of [.53, 1.18, 1.83]) for (let i = 0; i < 4; i++) if ((i * 7 + y * 100 | 0) % 5) box(W / 2 - .45, y, -1.75 + i * .8, .34, .24 + (i % 2) * .08, .55, [0x4f5938, 0x5d5a3c, 0x46503a][i % 3]);
+    const pile = (lx, lz, l) => { for (const [dx, y, dz] of l) box(lx + dx, y, lz + dz, .9, .42, .5); const [px, pz] = at(lx, lz); this.solid(px, 0, pz, 1.1, .9, 1.1); }; pile(-W / 2 + .85, 2.0, [[0, 0, -.28], [0, 0, .28], [.03, .43, 0]]); for (let i = 0; i < 9; i++) b.cyl('gun', ...(([px, pz]) => [px, .95, pz])(at(-2.1 + i * .075, -D / 2 + .5)), .017, .019, .12, 0xc09a48, 0, 10);
+    box(1.9, .9, -D / 2 + .5, .6, .26, .36, 0x5d5a3c);
+    // what you can take
+    const stock = [], hang = (id, lx, y, s, tilt = 0) => { const g = buildGun(id), [px, pz] = at(lx, -D / 2 + .34); g.scale.setScalar(s); g.position.set(px, y, pz); g.rotation.set(0, ry - Math.PI / 2, tilt, 'YXZ'); this.root.add(g); stock.push(g); return g; };
+    if (items.includes('rifle')) { hang('rifle', -2.0, 1.36, 1.35); hang('rifle', -2.0, 1.86, 1.35); hang('rifle', -2.0, 2.32, 1.35); } if (items.includes('launcher')) { hang('launcher', 1.0, 1.42, 1.3); hang('launcher', 1.0, 2.0, 1.3); } else hang('mg', .9, 1.7, 1.3);
+    if (items.includes('nade')) for (let i = 0; i < 6; i++) { const g = buildGrenade(), [px, pz] = at(-.5 + (i % 3) * .16, -D / 2 + .5 + (i / 3 | 0) * .16); g.scale.setScalar(1.5); g.position.set(px, .97, pz); this.root.add(g); stock.push(g); }
+    const rect = side ? [x - D / 2 - .4, x + D / 2 + .4, z - W / 2 - .4, z + W / 2 + .4] : [x - W / 2 - .4, x + W / 2 + .4, z - D / 2 - .4, z + D / 2 + .4], [dx, dz] = at(0, D / 2 + 2); this.zones.push(rect); this.keep.push([x, z, 5]);
+    this.armouries.push({ x, z, rect, face, items, stock, door: { x: dx, z: dz }, t: 0 });
+  }
+  helipad(x, z, ry = 0) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(5.4, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: A.tex.pad, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); m.position.set(x, .03, z); m.receiveShadow = true; this.root.add(m);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2; this.batch.cyl('steel', x + Math.cos(a) * 5.2, .07, z + Math.sin(a) * 5.2, .1, .13, .12, 0x3a3a36, 0, 10); this.batch.box('glow', x + Math.cos(a) * 5.2, .15, z + Math.sin(a) * 5.2, .1, .05, .1, 0x7dffb0); }
+    this.zones.push([x - 5.5, x + 5.5, z - 5.5, z + 5.5]); this.keep.push([x, z, 6.5]); this.pads.push({ x, z, ry });
+  }
   tank(x, z, ry = 0) { this.tankSpots.push({ x, z, ry }); this.keep.push([x, z, 6]); }
   flagpole(x, z) { this.batch.cyl('steel', x, 4, z, .04, .06, 8, 0xb8b8b0, 0, 8); this.solid(x, 0, z, .2, 6, .2); }
 
@@ -250,12 +288,17 @@ export class World {
     for (let i = 0; i < pos.count; i++) { const x = w(pos.getX(i)), z = w(pos.getZ(i)); pos.setXYZ(i, x, h(x, z), z); } geo.computeVertexNormals();
     const gm = new THREE.MeshStandardMaterial({ map: A.tex.sand, normalMap: A.tex.sand_n, normalScale: new THREE.Vector2(1.3, 1.3), roughness: .97, envMapIntensity: .85 });
     gm.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { tMud: { value: A.tex.mud }, tRock: { value: A.tex.rock }, uOct: DETAIL, tMask: { value: mask }, uS: { value: 1 / Math.max(hx, hz) / 2 } });
+      Object.assign(s.uniforms, { tMud: { value: A.tex.mud }, tRock: { value: A.tex.rock }, uOct: DETAIL, tMask: { value: mask }, uWet: ENV.wet, uRain: ENV.rain, uTime: ENV.time, uS: { value: 1 / Math.max(hx, hz) / 2 } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=position.xz/3.4; vNormalMapUv=position.xz/3.4;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vW; uniform sampler2D tMud,tRock,tMask; uniform float uS;
-${NOISE}`)
+varying vec3 vW; uniform sampler2D tMud,tRock,tMask; uniform float uS,uWet,uRain,uTime;
+${NOISE}
+vec2 drops(vec2 p){vec2 s=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?2.3:3.7)+float(k)*17.,i=floor(q),f=fract(q)-.5;float r=h2(i),c=uTime*(.9+.5*r)+r*9.,a=fract(c);vec2 o=(vec2(h2(i+floor(c)),h2(i+floor(c)+7.))-.5)*.4,d=f-o;float l=length(d),w=(l-a*.42)*26.;s+=d/max(l,.02)*sin(w)*exp(-w*w*.12)*(1.-a);}return s;}`)
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.45,.25))),min(.88,uRain*1.3));')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*(1.-.42*uWet),.045,pud);')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if(pud>.01){vec2 w=vec2(vn(q*3.+uTime*.9),vn(q*3.+9.-uTime*.8))-.5;vec2 rp=w*(.03+.05*uRain)+(vFogDepth<22.?drops(q)*.22*uRain:vec2(0.));normal=normalize(mix(normal,normalize((viewMatrix*vec4(rp.x,1.,rp.y,0.)).xyz),pud));}`)
         .replace('#include <map_fragment>', `
 vec2 q=vW.xz; float n1=fbm(q*.07), n2=vn(q*.035+7.), n3=fbm(q*.6+3.);
 vec3 a=texture2D(map,vMapUv).rgb, a2=texture2D(map,q.yx/11.7).rgb, m=texture2D(tMud,q/6.3).rgb, rk=texture2D(tRock,q/5.).rgb, rf=texture2D(tRock,q/1.7).rgb;
@@ -266,11 +309,13 @@ float rut=smoothstep(.5,.62,k.r)*(1.-smoothstep(.72,.9,k.r)); g*=1.-rut*.2*(.5+v
 float gv=smoothstep(.54,.7,n3)*(.35+.65*rd); g=mix(g,rf*1.35*vec3(1.05,.97,.9),gv*.55);
 g*=1.-.3*smoothstep(.56,.74,fbm(q*.19+40.)); g*=1.-k.g*.45; g*=.8+.4*n2;
 g=mix(g,rk*1.2*vec3(1.1,.97,.84),smoothstep(2.5,7.,vW.y+n1*5.-2.)*.55);
+float flat0=1.-smoothstep(.1,.5,abs(vW.y)), lv=fbm(q*.16+60.)+.1*rut+.05*(n3-.5), pud=uWet<.02?0.:flat0*smoothstep(.755-.15*uWet,.79-.15*uWet,lv);
+g*=1.-.4*uWet; g=mix(g,g*.42,pud);
 diffuseColor.rgb*=g;`);
     };
     const ground = new THREE.Mesh(geo, gm); ground.receiveShadow = true; ground.renderOrder = 8; root.add(ground); this.groundMat = gm;
     this.sunVec(T); if (!this.def.storm) { this.sky = skyDome(sky.bg, T, this.sunDir); root.add(this.sky); }
-    root.add(mountains(T, this.sunDir, A.tex, this.hx * 3 + this.hz));
+    root.add(this.hills = mountains(T, this.sunDir, A.tex, this.hx * 3 + this.hz));
     this.wires(); this.scatter(h, hq);
     this.static = this.batch.build(); root.add(this.static);
     this.lightRig(T);
@@ -293,6 +338,7 @@ diffuseColor.rgb*=g;`);
     const clumps = Math.round((this.def.grass ?? 1) * 150 * hq);
     for (let i = 0; i < clumps; i++) { const cx = (rnd() * 2 - 1) * (hx + 22), cz = (rnd() * 2 - 1) * (hz + 22); for (let k = 0; k < 11; k++) { const x = cx + (rnd() + rnd() - 1) * 4.5, z = cz + (rnd() + rnd() - 1) * 4.5; if (!this.clearOf(x, z, .35) || onRoad(x, z)) continue; list.push({ x, y: h(x, z), z, r: rnd() * 6, s: .35 + rnd() * .6 }); } }
     const edge = []; for (const b of this.phys.boxes) if (b.y0 < .3 && b.y1 > .8 && !b.mobile && !b.crush && !b.soft) { const w = b.x1 - b.x0, d = b.z1 - b.z0; if (w + d < 4) continue; for (let i = 0; i < (w + d) * 1.5; i++) { const s = rnd() < .5 ? -1 : 1, o = .08 + rnd() * rnd() * 1.1, along = rnd(); edge.push(rnd() < w / (w + d) ? [b.x0 + w * along, s > 0 ? b.z1 + o : b.z0 - o] : [s > 0 ? b.x1 + o : b.x0 - o, b.z0 + d * along]); } }
+    const indoors = (x, z) => this.zones.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]); for (let i = edge.length; i--;) if (indoors(...edge[i])) edge.splice(i, 1);
     for (const [x, z] of edge) if (rnd() < .33 * hq && !onRoad(x, z)) list.push({ x, y: 0, z, r: rnd() * 6, s: .3 + rnd() * .5 });
     inst(grass, A.mat.grass, list, false, .3);
     const twig = mergePlain([0, 1, 2].map(i => { const p = new THREE.PlaneGeometry(1.5, 1.05); p.translate(0, .46, 0); p.rotateY(i * Math.PI / 3); return p; })), tn = twig.attributes.normal, shrubs = []; for (let i = 0; i < tn.count; i++) tn.setXYZ(i, 0, 1, 0);

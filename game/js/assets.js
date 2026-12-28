@@ -4,7 +4,7 @@ import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from '../vendor/jsm/loaders/HDRLoader.js';
 import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
 
-import { installFog, weather, WALL, PLASTER, METAL, METAL_R } from './look.js';
+import { ENV, installFog, weather, WALL, PLASTER, METAL, METAL_R, HULL } from './look.js';
 installFog();
 
 export const A = { tex: {}, mat: {}, uniforms: {}, sky: {}, soldier: null, stone: null };
@@ -50,6 +50,7 @@ export async function loadAssets(progress) {
     wood: std({ map: T.wood, normalMap: T.wood_n, normalScale: n(.9), roughness: .85 }),
     brick: std({ map: T.brick, bumpMap: T.brick, bumpScale: 1.4 }),
     paint: std({ normalMap: T.metal_n, normalScale: n(.5), roughnessMap: T.metal_r, roughness: 1.15, metalness: .3 }),
+    hull: std({ normalMap: T.metal_n, normalScale: n(.12), roughness: .52, metalness: .12 }),
     steel: std({ normalMap: T.metal_n, normalScale: n(.35), roughnessMap: T.metal_r, roughness: .95, metalness: .85 }),
     gun: std({ roughness: .42, metalness: .75 }),
     poly: std({ roughness: .7, metalness: .05 }),
@@ -57,10 +58,11 @@ export async function loadAssets(progress) {
     sack: std({ roughness: 1, map: T.sand, normalMap: T.sand_n, normalScale: n(1.5) }),
     glass: std({ roughness: .08, metalness: .6 }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true }),
+    inner: std({ map: T.concrete, normalMap: T.rock_n, normalScale: n(.3), roughness: .8 }),
     char: std({ map: T.rock, color: 0x2a2624, roughness: 1 }),
   });
 
-  A.mat.wood.color.setScalar(1.75);
+  A.mat.wood.color.setScalar(1.75); weather(A.mat.hull, HULL, 'roughnessFactor = clamp(roughnessFactor + dirt * .5, .05, 1.);');
   weather(A.mat.mud, PLASTER, '', { tBrick: { value: T.brick } }); weather(A.mat.concrete, WALL); weather(A.mat.brick, WALL); weather(A.mat.paint, METAL, METAL_R); weather(A.mat.steel, METAL, METAL_R);
   weather(A.mat.wood, 'diffuseColor.rgb *= .7 + .6 * fbm(q * 1.4 + p.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))), .3);'); weather(A.mat.cloth, 'diffuseColor.rgb *= .62 + .75 * fbm(q * 1.1); dirt = smoothstep(.5, .75, fbm(q * 2.6 + 8.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34, .26, .18), dirt * .4);');
 
@@ -90,6 +92,13 @@ export async function loadAssets(progress) {
     g.strokeStyle = '#000080'; g.lineWidth = 2.5; g.beginPath(); g.arc(w / 2, h / 2, 17, 0, 7); g.stroke();
     g.lineWidth = 1; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2 + Math.cos(a) * 17, h / 2 + Math.sin(a) * 17); g.stroke(); }
   });
+  A.tex.armoury = canvasTex(512, 106, (g, w, h) => { g.fillStyle = '#16291b'; g.fillRect(0, 0, w, h); g.strokeStyle = '#7dffb0'; g.lineWidth = 5; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = '#c9ffdc'; g.font = '700 62px "Saira Condensed","Arial Narrow",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('WEAPON ROOM', w / 2, h / 2 + 3); });
+  A.tex.pad = canvasTex(512, 512, (g, w) => {
+    g.fillStyle = '#6f6d67'; g.fillRect(0, 0, w, w); for (let i = 0; i < 5200; i++) { const v = 85 + Math.random() * 50; g.fillStyle = `rgba(${v},${v - 3},${v - 10},.35)`; g.fillRect(Math.random() * w, Math.random() * w, 1 + Math.random() * 5, 1 + Math.random() * 5); }
+    g.strokeStyle = 'rgba(40,38,34,.6)'; g.lineWidth = 2; for (const k of [.25, .5, .75]) { g.beginPath(); g.moveTo(w * k, 0); g.lineTo(w * k, w); g.moveTo(0, w * k); g.lineTo(w, w * k); g.stroke(); }
+    g.strokeStyle = '#d9d3bf'; g.lineWidth = 15; g.beginPath(); g.arc(w / 2, w / 2, w * .4, 0, 7); g.stroke(); g.fillStyle = '#d9d3bf'; for (const s of [-1, 1]) g.fillRect(w / 2 + s * 58 - 15, w / 2 - 95, 30, 190); g.fillRect(w / 2 - 58, w / 2 - 15, 116, 30);
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${90 + Math.random() * 40},${80 + Math.random() * 25},60,.16)`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * w, 10 + Math.random() * 50, 6 + Math.random() * 20, Math.random() * 3, 0, 7); g.fill(); }
+  });
   A.tex.clock = canvasTex(256, 256, (g) => {
     g.fillStyle = '#e9dfc4'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill();
     g.strokeStyle = '#2c241b'; g.lineWidth = 9; g.beginPath(); g.arc(128, 128, 120, 0, 7); g.stroke();
@@ -102,7 +111,12 @@ export async function loadAssets(progress) {
   const shrubMat = new THREE.MeshStandardMaterial({ map: A.tex.twigs, alphaTest: .3, side: THREE.DoubleSide, roughness: 1 });
   // light both sides of a blade the same way
   grassMat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
-  shrubMat.onBeforeCompile = grassMat.onBeforeCompile; A.mat.shrub = shrubMat; A.mat.grass = grassMat; A.mat.frond = frondMat;
+  const sway = (m, amp, tall) => { const old = m.onBeforeCompile; m.onBeforeCompile = s => { old?.call(m, s); Object.assign(s.uniforms, { uTime: ENV.time, uWind: ENV.wind }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime, uWind;').replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+{ float ph = instanceMatrix[3].x * .35 + instanceMatrix[3].z * .28, b = ${tall ? 'max(position.y - 5., 0.) + .25 * length(position.xz) * step(5., position.y)' : 'max(position.y, 0.)'};
+transformed.x += b * ${amp} * uWind * (.55 + sin(uTime * 2.1 + ph) + .45 * sin(uTime * 5.3 + ph * 2.7)); transformed.z += b * ${amp} * .6 * uWind * sin(uTime * 2.7 + ph * 1.4); }
+#endif`); }; m.customProgramCacheKey = () => 'sway' + amp; };
+  shrubMat.onBeforeCompile = grassMat.onBeforeCompile; sway(grassMat, '.24'); sway(shrubMat, '.07'); sway(frondMat, '.05', true); A.mat.shrub = shrubMat; A.mat.grass = grassMat; A.mat.frond = frondMat;
 }
 
 export async function loadSky(renderer, name) {

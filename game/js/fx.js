@@ -27,6 +27,7 @@ class Points {
     for (const k in at) at[k].needsUpdate = true;
   }
 }
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), WHITE = new THREE.Color(1, 1, 1), COL = new THREE.Color(), M0 = new THREE.Matrix4(), P0 = new THREE.Vector3(), Q0 = new THREE.Quaternion(), S0 = new THREE.Vector3(), E0 = new THREE.Euler(), ZAX = new THREE.Vector3(0, 0, 1);
 const R = (a = 1) => (Math.random() - .5) * 2 * a;
 
 export class FX {
@@ -35,9 +36,17 @@ export class FX {
     this.lights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 26, 1.7); scene.add(l); return l; }); this.li = 0;
     const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0, -.5); this.tr = Array.from({ length: 40 }, () => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 3.6, 1.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.visible = false; scene.add(m); return { m, t: 0 }; }); this.ti = 0;
     this.scorch = Array.from({ length: 14 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: A.tex.smoke, color: 0x0b0908, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.visible = false; scene.add(m); return m; }); this.si = 0;
+    // solid bits: splinters, shards and spent cartridges
+    this.bits = Array.from({ length: 150 }, () => ({ t: 0 })); this.bi = 0; this.bm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .6, metalness: .2 }), 150); this.bm.frustumCulled = false; this.bm.castShadow = true; for (let i = 0; i < 150; i++) { this.bm.setMatrixAt(i, ZERO); this.bm.setColorAt(i, WHITE); } scene.add(this.bm);
+    this.ringsP = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.72, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xcfc4b4, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return { m, t: 0 }; }); this.ri = 0;
+    this.holes = new THREE.InstancedMesh(new THREE.CircleGeometry(.045, 9), new THREE.MeshStandardMaterial({ color: 0x15120f, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 90); this.holes.frustumCulled = false; this.hi = 0; for (let i = 0; i < 90; i++) this.holes.setMatrixAt(i, ZERO); scene.add(this.holes);
     this.dust = 0; this.lit = .9;
   }
-  setScene(T) { for (const s of [this.smoke, this.fire]) { s.m.uniforms.uFog.value = T.fd; s.m.uniforms.uFogC.value.set(T.fog); s.p.forEach(p => p.life = 0); } this.fogC = new THREE.Color(T.fog); this.lit = { night: .16, sunset: .6, fire: .5 }[T.sky] ?? 1; this.scorch.forEach(m => m.visible = false); this.emitters = []; this.shake = 0; }
+  setScene(T) { for (const s of [this.smoke, this.fire]) { s.m.uniforms.uFog.value = T.fd; s.m.uniforms.uFogC.value.set(T.fog); s.p.forEach(p => p.life = 0); } this.fogC = new THREE.Color(T.fog); this.lit = { night: .16, sunset: .6, fire: .5 }[T.sky] ?? 1; this.scorch.forEach(m => m.visible = false); this.emitters = []; this.shake = 0; for (const b of this.bits) b.t = 0; for (let i = 0; i < 150; i++) this.bm.setMatrixAt(i, ZERO); this.bm.instanceMatrix.needsUpdate = true; for (let i = 0; i < 90; i++) this.holes.setMatrixAt(i, ZERO); this.holes.instanceMatrix.needsUpdate = true; }
+  bit(x, y, z, vx, vy, vz, sx, sy, sz, r, g, b, life = 4) { const i = this.bi = (this.bi + 1) % 150; Object.assign(this.bits[i], { x, y, z, vx, vy, vz, sx, sy, sz, a: Math.random() * 6, b: Math.random() * 6, w: 8 + Math.random() * 14, t: life }); this.bm.setColorAt(i, COL.setRGB(r, g, b)); this.bm.instanceColor.needsUpdate = true; }
+  debris(x, y, z, n, v, c) { for (let i = 0; i < n; i++) { const s = .04 + Math.random() * .13; this.bit(x + R(.4), y + R(.3), z + R(.4), R(v), 2 + Math.random() * v * 1.3, R(v), s * (1 + Math.random() * 2.5), s * .5, s, c[0] * (.6 + Math.random() * .7), c[1] * (.6 + Math.random() * .7), c[2] * (.6 + Math.random() * .7), 3 + Math.random() * 3); } }
+  casing(p, r) { this.bit(p.x, p.y, p.z, r.x * (1.6 + Math.random()), 1.8 + Math.random(), r.z * (1.6 + Math.random()), .012, .012, .04, .85, .6, .22, 3); }
+  hole(p, n) { if (this.cam && p.distanceTo(this.cam) > 60) return; const i = this.hi = (this.hi + 1) % 90; Q0.setFromUnitVectors(ZAX, n); this.holes.setMatrixAt(i, M0.compose(P0.copy(p).addScaledVector(n, .006), Q0, S0.setScalar(.6 + Math.random() * .6))); this.holes.instanceMatrix.needsUpdate = true; }
   light(x, y, z, i, c = 0xffb060) { const l = this.lights[this.li = (this.li + 1) % 3]; l.position.set(x, y, z); l.intensity = i; l.color.set(c); }
   puff(x, y, z, n, s, life, a, c = [.62, .52, .4], up = .5, sp = .8) { const k = this.lit; for (let i = 0; i < n; i++) this.smoke.emit(x + R(.15), y + R(.1), z + R(.15), R(sp), up * Math.random(), R(sp), life * (.7 + Math.random() * .6), s * .35, s, c[0] * k, c[1] * k, c[2] * k, a); }
   muzzle(p, d, big = 1) {
@@ -51,7 +60,7 @@ export class FX {
     this.puff(p.x, p.y, p.z, 3, .75, .8, .42, [.66, .54, .4], 1.4, .5); for (let i = 0; i < 3; i++) this.smoke.emit(p.x, p.y, p.z, R(1.6), 1 + Math.random() * 2.4, R(1.6), .5, .05, .05, .3 * this.lit, .24 * this.lit, .17 * this.lit, 1, { grav: 9, fade: .01 });
   }
   explode(x, y, z, r = 5) {
-    const s = r / 5, k = this.lit;
+    const s = r / 5, k = this.lit; this.fire.emit(x, y + .6 * s, z, 0, 0, 0, .1, 6 * s, 9 * s, 5, 3.4, 1.9, .9, { fade: .01, drag: 0 }); this.debris(x, y + .4, z, 13, 8 * s, [.13, .11, .09]); if (y < 4) { const q = this.ringsP[this.ri = (this.ri + 1) % 5]; q.t = 1; q.s = 6.5 * s; q.m.position.set(x, .12, z); q.m.visible = true; }
     for (let i = 0; i < 16; i++) this.fire.emit(x + R(.6 * s), y + Math.random() * s, z + R(.6 * s), R(5 * s), 1 + Math.random() * 5 * s, R(5 * s), .35 + Math.random() * .4, 1.2 * s, 3.8 * s, 4, 1.5, .35, .9, { drag: 3, fade: .03 });
     for (let i = 0; i < 26; i++) this.fire.emit(x, y + .3, z, R(13 * s), 3 + Math.random() * 11 * s, R(13 * s), .7 + Math.random() * .7, .1, .04, 6, 2.6, .8, 1, { grav: 13, drag: .5, fade: .01 });
     for (let i = 0; i < 22; i++) { const g = .05 + Math.random() * .09; this.smoke.emit(x + R(s), y + .5 + Math.random() * s, z + R(s), R(3 * s), 1.4 + Math.random() * 3.4 * s, R(3 * s), 2 + Math.random() * 2.4, 1.3 * s, 6 * s, g + .1 * k, g + .08 * k, g + .06 * k, .8, { drag: 1.5, fade: .06 }); }
@@ -68,6 +77,8 @@ export class FX {
       if (Math.random() < .5) { const g = .035 + .06 * this.lit; this.smoke.emit(e.x + R(.3), e.y + s, e.z + R(.3), wind + R(.3), 1.9, R(.3), 4.5, .9 * s, 5 * s, g, g, g, .62, { drag: .15 }); } }
     this.emitters = this.emitters.filter(e => e.life > 0);
     if (this.dust && Math.random() < this.dust * dt * 60) { const f = this.fogC, a = Math.random() * 6.3, d = 4 + Math.random() * 26; this.smoke.emit(cam.x + Math.cos(a) * d - 6, .4 + Math.random() * 5, cam.z + Math.sin(a) * d, this.dust * 9 + 1, R(.3), R(.6), 3.5, 3, 9, f.r, f.g, f.b, .1 + .16 * this.dust, { drag: 0, fade: .4 }); }
+    let live = false; for (let i = 0; i < 150; i++) { const b = this.bits[i]; if (b.t <= 0) continue; live = true; b.t -= dt; if (b.t <= 0) { this.bm.setMatrixAt(i, ZERO); continue; } b.vy -= 12 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < .03) { b.y = .03; b.vy *= -.35; b.vx *= .55; b.vz *= .55; b.w *= .5; if (Math.abs(b.vy) < .4) { b.vy = 0; b.w = 0; } } b.a += b.w * dt; b.b += b.w * .7 * dt; const k = Math.min(1, b.t * 2); this.bm.setMatrixAt(i, M0.compose(P0.set(b.x, b.y, b.z), Q0.setFromEuler(E0.set(b.a, b.b, 0)), S0.set(b.sx * k, b.sy * k, b.sz * k))); } if (live) this.bm.instanceMatrix.needsUpdate = true;
+    for (const q of this.ringsP) if (q.t > 0) { q.t -= dt * 2.6; const u = 1 - Math.max(0, q.t); q.m.scale.setScalar(.5 + q.s * Math.sqrt(u)); q.m.material.opacity = .3 * (1 - u) ** 1.5 * (.3 + .7 * this.lit); if (q.t <= 0) q.m.visible = false; }
     this.smoke.update(dt); this.fire.update(dt); for (const l of this.lights) l.intensity *= Math.exp(-dt * 17); this.shake *= Math.exp(-dt * 4.5);
     for (const t of this.tr) { if (!t.m.visible) continue; t.s += dt * 190; const len = Math.min(3.2, t.L * .5), e = Math.min(t.L, t.s); if (t.s - len > t.L) { t.m.visible = false; continue; } const b = Math.max(0, t.s - len); t.m.position.copy(t.a).addScaledVector(t.d, b); const near = Math.min(1, t.m.position.distanceTo(cam) / 12), w = .004 + .01 * near; t.m.material.opacity = .25 + .75 * near; t.m.scale.set(w, w, Math.max(.05, e - b)); }
   }

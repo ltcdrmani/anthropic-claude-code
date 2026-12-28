@@ -14,7 +14,7 @@ import { Hud } from './hud.js';
 import { audio } from './audio.js';
 import { LEVELS } from './levels.js';
 import { WEAPONS } from './weapons.js';
-import { initInput, capture, uncapture, mouse, release, tap, voice, held, runCommand } from './input.js';
+import { initInput, whenFlying, capture, uncapture, mouse, release, tap, voice, held, runCommand } from './input.js';
 
 const $ = id => document.getElementById(id), canvas = $('view'), qs = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('marcos.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('marcos.' + k, JSON.stringify(v)); } catch {} } };
@@ -24,10 +24,11 @@ const touch = matchMedia('(pointer:coarse)').matches;
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { $('loadTxt').textContent = 'This game needs WebGL 2. Please try a recent Chrome, Edge, Firefox or Safari.'; throw new Error('no webgl'); }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .08, 900);
-const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, px: { value: new THREE.Vector2() }, hurt: { value: 0 }, night: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform float t,hurt,night;uniform vec2 px;
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, px: { value: new THREE.Vector2() }, hurt: { value: 0 }, night: { value: 0 }, sun: { value: new THREE.Vector3() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform float t,hurt,night;uniform vec2 px;uniform vec3 sun;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){vec2 d=u-.5;float r=dot(d,d);vec2 ca=d*r*.006;vec3 c=vec3(texture2D(tDiffuse,u+ca).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-ca).b);
 vec3 b=(texture2D(tDiffuse,u+vec2(px.x,0.)).rgb+texture2D(tDiffuse,u-vec2(px.x,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,px.y)).rgb+texture2D(tDiffuse,u-vec2(0.,px.y)).rgb)*.25;c+=clamp(c-b,-.08,.08)*.6;
+if(sun.z>.01){vec2 s=(sun.xy-u)/14.,q=u+s*h(u*vec2(917.,613.)+fract(t));float g=0.;for(int i=0;i<13;i++){vec3 k=texture2D(tDiffuse,q).rgb;float n=length((q-sun.xy)*vec2(1.6,1.));g+=max(0.,dot(k,vec3(.33))-.72)*(1.-smoothstep(.08,.5,n));q+=s;}c+=vec3(1.,.86,.66)*g*sun.z*.1;}
 c=pow(clamp(c,0.,1.),vec3(.93));float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.1-hurt*.5-night*.16);c=mix(c*vec3(.97,1.,1.03),c*vec3(1.025,1.,.97),smoothstep(.15,.75,l));c=mix(c,c*c*(3.-2.*c),.5);
 c*=1.-r*.3;c+=(h(u*vec2(1920.,1080.)+fract(t)*91.)-.5)*(.016+night*.012);gl_FragColor=vec4(clamp(c,0.,1.),1.);}` });
 // An invalid pixel (possible on some graphics cards) would be smeared into a black block by the bloom, so remove any first.
@@ -55,7 +56,7 @@ let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout
 const hud = new Hud(), screens = ['load', 'menu', 'pick', 'help', 'brief', 'paused', 'dead', 'won']; let open = store.get('open', 1), cur = store.get('cur', 0), from = 'menu', busy = false;
 function show(id) { for (const s of screens) $(s).hidden = s !== id; $('screen').hidden = !id; $('screen').classList.toggle('solid', id === 'load'); hud.show(!id); $('touch').hidden = !!id || !touch; canvas.style.cursor = id ? '' : 'none'; if (id) { release(); uncapture(); $(id).querySelector('.main,.back')?.focus({ preventScroll: true }); $('screen').scrollTop = 0; } else document.activeElement?.blur(); }
 const nap = () => new Promise(r => setTimeout(r, 30));
-async function loadLevel(i, menu) { if (busy) return; busy = true; show('load'); $('loadTxt').textContent = menu ? 'Loading' : LEVELS[i].name; await nap(); try { await game.load(i); for (const s of [game.fx.smoke, game.fx.fire]) s.m.uniforms.uH.value = H * renderer.getPixelRatio(); const T = game.world.time; renderer.toneMappingExposure = T.exp; grade.uniforms.night.value = T.sky === 'night' ? 1 : 0; renderer.compile(scene, camera); checks = 0; } finally { busy = false; } }
+async function loadLevel(i, menu) { if (busy) return; busy = true; show('load'); $('loadTxt').textContent = menu ? 'Loading' : LEVELS[i].name; await nap(); try { await game.load(i, undefined, menu ? 'clear' : qs.get('weather')); for (const s of [game.fx.smoke, game.fx.fire]) s.m.uniforms.uH.value = H * renderer.getPixelRatio(); const T = game.world.time; grade.uniforms.night.value = T.sky === 'night' ? 1 : 0; renderer.compile(scene, camera); checks = 0; } finally { busy = false; } }
 async function menu() { await loadLevel(5, true); game.state = 'menu'; const c = Math.min(cur, 9); $('go').textContent = c ? `Continue: mission ${c + 1}` : 'Start mission 1'; $('qualB').textContent = 'Graphics: ' + QN[Q]; show('menu'); }
 async function brief(i) { cur = i; store.set('cur', i); await loadLevel(i); const L = LEVELS[i]; game.state = 'menu'; $('bPlace').textContent = `Mission ${i + 1}. ${L.place}`; $('bName').textContent = L.name; $('bText').textContent = L.brief; $('bTip').textContent = L.tip; show('brief'); }
 function play() { audio.start(); audio.pause(false); game.state = 'play'; show(null); capture(); }
@@ -75,16 +76,18 @@ let last = performance.now(), auto = store.get('q', null) === null, slow = 0, se
 function menuCam(t) { const P = game.player; if (!P || !game.rig) return; const brf = !$('brief').hidden; const a = (brf ? .55 : 2.55) + Math.sin(t * .12) * .13, r = brf ? 3.4 : 2.35; camera.position.set(P.x + Math.sin(a) * r, 1.45 + Math.sin(t * .2) * .06, P.z + Math.cos(a) * r); const s = Math.min(.8, W / H * .42); camera.lookAt(P.x - Math.cos(a) * s, 1.38, P.z + Math.sin(a) * s); camera.fov += (48 - camera.fov) * .2; camera.updateProjectionMatrix(); }
 function frame(now) {
   requestAnimationFrame(frame); let dt = Math.min(.1, (now - last) / 1000); last = now; if (busy || !game.world || self.__hold) return; const t = now / 1000;
-  if (game.state === 'menu') { game.rig.update(dt, { ...game.player, speed: 0, yaw: 0, aiming: false }); menuCam(t); game.fx.update(dt, camera.position); game.world.follow(game.player.x, game.player.z); game.patch.visible = false; }
+  if (game.state === 'menu') { game.rig.update(dt, { ...game.player, speed: 0, yaw: 0, aiming: false }); menuCam(t); game.fx.update(dt, camera.position); game.weather.update(dt, camera, false); game.world.follow(game.player.x, game.player.z); game.patch.visible = false; }
   else { acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { game.step(STEP); acc -= STEP; } if (n >= 5) acc = 0; if (!$('hud').hidden) hud.update(game, dt, camera, W, H); }
   draw(t); if (auto && game.state === 'play' && ++seen > 90) { slow = slow * .97 + dt * .03; if (seen > 200 && slow > .024) { seen = 0; slow = 0; if (Q) { pipeline(Q - 1); } else if (scale > .5) { scale -= .15; pipeline(0); } } }
 }
-function draw(t) { if (game.state === 'pause' && skip++ % 20) return; grade.uniforms.t.value = t; if (game.world?.sky) game.world.sky.material.uniforms.t.value = t; grade.uniforms.hurt.value = game.player ? Math.max(0, .5 - game.player.hurtT) : 0; if (safe) { renderer.setRenderTarget(null); renderer.render(scene, camera); } else composer.render(); if (!safe && !(++checks % (checks < 150 ? 30 : 240))) health(); }
+const sv = new THREE.Vector3(), sf = new THREE.Vector3();
+function rays() { const s = grade.uniforms.sun.value, w = game.world; s.z = 0; if (!Q || !w?.sunDir || !w.sky || w.time.sky === 'night') return; camera.updateMatrixWorld(); const f = camera.getWorldDirection(sf).dot(w.sunDir); if (f < .35) return; sv.copy(camera.position).addScaledVector(w.sunDir, 100).project(camera); const e = Math.max(Math.abs(sv.x), Math.abs(sv.y)); s.set(sv.x * .5 + .5, sv.y * .5 + .5, Math.max(0, Math.min(1, (1.5 - e) * 2)) * (1 - game.weather.now.cover)); }
+function draw(t) { if (game.state === 'pause' && skip++ % 20) return; rays(); grade.uniforms.t.value = t; if (game.world?.sky) game.world.sky.material.uniforms.t.value = t; grade.uniforms.hurt.value = game.player ? Math.max(0, .5 - game.player.hurtT) : 0; if (safe) { renderer.setRenderTarget(null); renderer.render(scene, camera); } else composer.render(); if (!safe && !(++checks % (checks < 150 ? 30 : 240))) health(); }
 // Some graphics drivers fail at one of the effects. If much of the finished picture is pure black, switch to the plain renderer.
 function black() { const g = renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, a = new Uint8Array(h * 4); let n = 0; renderer.setRenderTarget(null); for (let i = 0; i < 8; i++) { g.readPixels(Math.floor((i + .5) / 8 * w), 0, 1, h, g.RGBA, g.UNSIGNED_BYTE, a); for (let k = 0; k < a.length; k += 4) if (a[k] + a[k + 1] + a[k + 2] < 9) n++; } return n / (8 * h); }
 function health() { const b = black(); bad = b > .25 ? bad + 1 : 0; if (bad > 1) { safe = true; console.warn('Black picture detected (' + Math.round(b * 100) + '%), effects switched off'); } }
 
 (async () => {
   try { await loadAssets(p => { $('load').querySelector('i').style.transform = `scaleX(${p})`; }); } catch (e) { console.error(e); $('loadTxt').textContent = 'Some game files could not be loaded. Check your connection and reload the page.'; return; }
-  await (document.fonts?.ready); pipeline(qs.has('q') ? +qs.get('q') : store.get('q', touch ? 1 : 2)); initInput(() => game.state === 'play', canvas, () => { if (game.state === 'play') game.ui.pause(); }); self.__marcos = { game, hud, held, tap, mouse, brief, play, menu, draw, pipeline, black, isSafe: () => safe, runCommand, camera, scene, renderer, THREE }; await menu(); requestAnimationFrame(frame);
+  whenFlying(() => !!game.player?.tank?.air); await (document.fonts?.ready); pipeline(qs.has('q') ? +qs.get('q') : store.get('q', touch ? 1 : 2)); initInput(() => game.state === 'play', canvas, () => { if (game.state === 'play') game.ui.pause(); }); self.__marcos = { game, hud, held, tap, mouse, brief, play, menu, draw, pipeline, black, isSafe: () => safe, runCommand, camera, scene, renderer, THREE }; await menu(); requestAnimationFrame(frame);
 })();

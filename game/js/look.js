@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 
 export const DETAIL = { value: 5 }; // noise layers: lowered on the Low and Medium graphics settings
+// Weather values shared by every material: how wet surfaces are, how hard it rains, how strong the wind is.
+export const ENV = { wet: { value: 0 }, rain: { value: 0 }, wind: { value: .25 }, time: { value: 0 } };
 export const NOISE = `
 uniform int uOct;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -27,11 +29,11 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, fogFactor);
 // Adds colour and roughness code to a standard material. The code sees p (object position), n (object normal) and q (flat wall coordinates).
 export function weather(mat, colour, rough = '', uniforms = {}) {
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniforms, { uOct: DETAIL });
+    Object.assign(s.uniforms, uniforms, { uOct: DETAIL, uWet: ENV.wet });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjP, vObjN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position; vObjN = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vObjP, vObjN; ${Object.keys(uniforms).map(k => `uniform sampler2D ${k};`).join('')} ${NOISE}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 p = vObjP, n = vObjN / max(length(vObjN), 1e-4); vec2 q = abs(n.y) > .7 ? p.xz : abs(n.x) > .6 ? p.zy : p.xy; float dirt = 0.;\n${colour}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vObjP, vObjN; uniform float uWet; ${Object.keys(uniforms).map(k => `uniform sampler2D ${k};`).join('')} ${NOISE}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 p = vObjP, n = vObjN / max(length(vObjN), 1e-4); vec2 q = abs(n.y) > .7 ? p.xz : abs(n.x) > .6 ? p.zy : p.xy; float dirt = 0.;\n${colour}\nfloat soak = uWet * (.7 + .3 * vn(q * 1.7)); diffuseColor.rgb *= 1. - .36 * soak;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}\nroughnessFactor *= 1. - .5 * soak;`);
   };
   mat.customProgramCacheKey = () => colour + rough;
 }
@@ -50,14 +52,20 @@ dirt = clamp(up * (.3 + .6 * nz) + grime * (.35 + .75 * nz) + .28 * smoothstep(.
 float rust = smoothstep(.66, .74, fbm(q * 3.7 + 17.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .065, .03), rust * .75);
 float drip = smoothstep(.55, .8, fbm(vec2(q.x * 9., q.y * .8))) * (1. - up); diffuseColor.rgb *= 1. - .38 * drip;
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .27, .18), dirt * .72);`;
+// Aircraft skin: panel joints, rivets, light soot and dust, no rust.
+export const HULL = `
+float nz = fbm(q * 1.6); dirt = clamp(smoothstep(.35, .95, n.y) * .22 * nz + (1. - smoothstep(.2, 1.4, p.y)) * .5 * nz, 0., .6);
+vec2 cell = vec2(p.z / .92, p.y / .74), g0 = abs(fract(cell) - .5), px0 = max(fwidth(cell), vec2(.0005)); float seam = max(smoothstep(.5 - .006 - px0.x, .5, g0.x) * min(1., .012 / px0.x), smoothstep(.5 - .008 - px0.y, .5, g0.y) * min(1., .016 / px0.y));
+diffuseColor.rgb *= (.9 + .2 * nz) * (.96 + .08 * h2(floor(cell + .5))) * (1. - .5 * clamp(seam, 0., 1.)); diffuseColor.rgb *= 1. - .45 * smoothstep(1.6, 2.8, p.z) * (1. - smoothstep(3., 5.5, p.z)) * smoothstep(2.3, 3., p.y);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .26, .18), dirt * .6);`;
 export const METAL_R = 'roughnessFactor = clamp(roughnessFactor + dirt * .5 + rust * .4, .05, 1.);';
 
 // ---------- sky ----------
 export function skyDome(bg, T, sunDir) {
   const night = T.sky === 'night', m = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { uOct: DETAIL, map: { value: bg }, sun: { value: sunDir }, sunC: { value: new THREE.Color(T.sun) }, haze: { value: new THREE.Color(T.fog) }, amt: { value: T.cloud ?? .5 }, k: { value: T.bg }, night: { value: night ? 1 : 0 }, t: { value: 0 } },
+    side: THREE.BackSide, depthWrite: false, uniforms: { uOct: DETAIL, map: { value: bg }, sun: { value: sunDir }, sunC: { value: new THREE.Color(T.sun) }, haze: { value: new THREE.Color(T.fog) }, amt: { value: T.cloud ?? .5 }, k: { value: T.bg }, night: { value: night ? 1 : 0 }, t: { value: 0 }, gloom: { value: 0 }, flash: { value: 0 } },
     vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=vec4(p.xy,p.w*.99999,p.w);}',
-    fragmentShader: `varying vec3 d;uniform sampler2D map;uniform vec3 sun,sunC,haze;uniform float amt,k,night,t;${NOISE}
+    fragmentShader: `varying vec3 d;uniform sampler2D map;uniform vec3 sun,sunC,haze;uniform float amt,k,night,t,gloom,flash;${NOISE}
 float dens(vec2 p){float w=fbm(p*.5+7.);return smoothstep(1.-amt*.72,1.42-amt*.5,fbm(p*1.15+w*1.4)+w*.55);}
 void main(){vec3 v=normalize(d);vec2 uv=vec2(atan(v.z,v.x)*.15915494+.5,asin(clamp(v.y,-1.,1.))*.31830989+.5);vec3 c=textureLod(map,uv,0.).rgb*k;
 float s=max(dot(v,sun),0.);
@@ -66,7 +74,8 @@ if(night>.5){c*=.75;vec2 g=floor(uv*vec2(1500.,750.));float st=h2(g);vec2 f=frac
 else c+=sunC*(smoothstep(.9996,.9998,s)*14.+.55*pow(s,220.)+.2*pow(s,22.)+.07*pow(s,5.));
 if(v.y>.015&&amt>0.){vec2 p=v.xz/(v.y+.14)*1.25+vec2(t*.006,t*.002);float a=dens(p);if(a>.002){float lit=uOct<3?.55+.5*a:clamp(.62+(a-dens(p+sun.xz*.16))*1.5,0.,1.25);
  vec3 dark=mix(haze,c,.35)*.72,lt=mix(vec3(dot(c,vec3(.33))),sunC,.5)*(night>.5?.16:1.02);vec3 cl=mix(dark,lt,lit)+(night>.5?.05:.5)*sunC*pow(s,9.)*(1.-a);c=mix(c,cl,a*.88*smoothstep(.015,.16,v.y));}}
-c=mix(c,haze+sunC*(night>.5?.02:.12)*pow(s,3.),.88*exp(-max(v.y,0.)*(night>.5?9.:7.)));gl_FragColor=vec4(c,1.);}`,
+c=mix(c,haze+sunC*(night>.5?.02:.12)*pow(s,3.),.88*exp(-max(v.y,0.)*(night>.5?9.:7.)));
+if(gloom>.01){vec2 p=v.xz/(max(v.y,0.)+.22)*.9+vec2(t*.03,t*.012);float b=fbm(p+fbm(p*.6)*1.6);vec3 g=haze*(.42+1.05*b)*(night>.5?1.7:1.);g=mix(g,haze,.8*exp(-max(v.y,0.)*6.));g+=flash*vec3(.5,.6,.85)*(.35+b)*smoothstep(-.05,.4,v.y+.2);c=mix(c,g,clamp(gloom*1.15,0.,1.)*.94);}gl_FragColor=vec4(c,1.);}`,
   });
   const o = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m); o.frustumCulled = false; o.renderOrder = 10; return o; // drawn last, so hidden sky costs nothing
 }

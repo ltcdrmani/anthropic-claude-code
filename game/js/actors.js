@@ -11,11 +11,13 @@ export const TYPES = {
   elite:  { hp: 125, gun: 'ak', uniform: 'elite', speed: 4.0, burst: 5, rate: .11, rest: .95, dmg: 1.15, acc: 1.2, near: 8, far: 28 },
   heavy:  { hp: 260, gun: 'mg', uniform: 'elite', speed: 2.0, burst: 14, rate: .1, rest: 1.6, dmg: .8, acc: .8, near: 8, far: 32, scale: 1.08 },
   sniper: { hp: 70,  gun: 'sniper', uniform: 'guard', speed: 2.5, burst: 1, rate: 1, rest: 3.0, dmg: 3.4, acc: 1.5, near: 20, far: 95, still: true, warn: 1.0 },
-  rpg:    { hp: 80,  gun: 'mg', uniform: 'guard', speed: 3.0, burst: 1, rate: 1, rest: 4.0, dmg: 1, acc: 1, near: 12, far: 45, rocket: true },
+  rpg:    { hp: 80,  gun: 'launcher', uniform: 'guard', speed: 3.0, burst: 1, rate: 1, rest: 4.0, dmg: 1, acc: 1, near: 12, far: 45, rocket: true },
   boss:   { hp: 1500, gun: 'mg', uniform: 'boss', speed: 3.4, burst: 18, rate: .085, rest: 1.2, dmg: 1, acc: 1, near: 9, far: 34, scale: 1.14 },
 };
 const turn = (a, b, m) => { let d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + Math.max(-m, Math.min(m, d)); };
 export const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+// Line of sight to the player, ignoring the vehicle they are sitting in.
+const sees = (ph, P, a, b) => { const o = P.tank?.box, i = o ? ph.boxes.indexOf(o) : -1; if (i >= 0) ph.boxes.splice(i, 1); const r = ph.los(a, b); if (i >= 0) ph.boxes.push(o); return r; };
 const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
 
 export class Enemy {
@@ -40,7 +42,7 @@ export class Enemy {
     const G = this.G, P = G.player, ph = G.world.phys, t = this.t;
     if (!this.alive) { this.deadT += dt; if (this.y > 0 && !this.perch) this.y = Math.max(0, this.y - 6 * dt); this.rig.update(dt, this); return; }
     const dx = P.x - this.x, dz = P.z - this.z, dy = P.y + 1.2 - (this.y + 1.5), dist = Math.hypot(dx, dz), toP = yawTo(dx, dz), D = G.diff; let aiming = false;
-    if ((this.sense -= dt) <= 0) { this.sense = .14; const view = P.dead ? 0 : (P.tank ? 60 : this.type === 'sniper' ? 100 : D.view) * (this.state === 'patrol' ? 1 : 1.5), fov = this.state === 'combat' ? 3.2 : 1.05; this.see = dist < view && Math.abs(angDiff(this.yaw, toP)) < fov && ph.los(this.eye, { x: P.x, y: P.y + (P.tank ? 1.9 : 1.35), z: P.z }) || (dist < 1.6 && !P.dead && this.state === 'combat');
+    if ((this.sense -= dt) <= 0) { this.sense = .14; const view = P.dead ? 0 : (P.tank ? 60 : this.type === 'sniper' ? 100 : D.view * G.weather.sight) * (this.state === 'patrol' ? 1 : 1.5), fov = this.state === 'combat' ? 3.2 : 1.05; this.see = dist < view && Math.abs(angDiff(this.yaw, toP)) < fov && sees(ph, P, this.eye, { x: P.x, y: P.y + (P.tank ? 1.9 : 1.35), z: P.z }) || (dist < 1.6 && !P.dead && this.state === 'combat');
       if (this.see) { this.aware += .14 * (this.state === 'patrol' ? D.notice * (2.2 - Math.min(1.7, dist / view * 1.7)) : 4); if (this.aware >= 1) this.alert(); } else if (this.state === 'patrol') this.aware = Math.max(0, this.aware - .05); }
     if (this.flinch > 0) this.flinch -= dt;
     if (this.state === 'patrol') {
@@ -55,7 +57,7 @@ export class Enemy {
       else if (!this.still) {
         if ((this.think -= dt) <= 0) {
           this.think = 1.8 + Math.random() * 2;
-          if (P.y > 4 && !P.tank && !(this.see && dist > 14 && dist < t.far)) { // player is up a tower: back off to where shots are possible, for both sides
+          if (P.y > 4 && (!P.tank || P.tank.air) && !(this.see && dist > 14 && dist < t.far)) { // player is up a tower: back off to where shots are possible, for both sides
             for (let k = 0; k < 8; k++) { const a = Math.random() * 6.3, r = 17 + Math.random() * 12, nx = P.x + Math.cos(a) * r, nz = P.z + Math.sin(a) * r; if (Math.abs(nx) < G.world.hx - 2 && Math.abs(nz) < G.world.hz - 2 && ph.free(nx, nz) && ph.los({ x: nx, y: 1.5, z: nz }, { x: P.x, y: P.y + 1.35, z: P.z })) { this.goto(nx, nz); this.think = 5; break; } }
           } else if (!this.see || dist > t.far) { this.goto(this.last.x + (Math.random() - .5) * 3, this.last.z + (Math.random() - .5) * 3); if (this.hunt) this.last = { x: P.x, z: P.z }; }
           else { const a = Math.atan2(-dz, -dx) + (Math.random() - .5) * 1.5, r = Math.max(t.near, Math.min(t.far * .8, dist + (Math.random() - .6) * 7)), nx = P.x + Math.cos(a) * r, nz = P.z + Math.sin(a) * r; if (ph.free(nx, nz)) this.goto(nx, nz); }
@@ -77,11 +79,11 @@ export class Enemy {
   }
   fire(dist) {
     const G = this.G, P = G.player, t = this.t, m = this.rig.muzzle(new THREE.Vector3()), to = new THREE.Vector3(P.x, P.y + (P.tank ? 1.6 : 1.2), P.z), d = to.clone().sub(m).normalize(); this.rig.recoil = 1;
-    if (t.rocket) { G.shoot({ from: m, dir: d.add(new THREE.Vector3((Math.random() - .5) * .05, .02, (Math.random() - .5) * .05)).normalize(), speed: 30, dmg: 42 + G.level * 2, blast: 4.2, enemy: true, rocket: true }); audio.shot('sniper', this.x, this.z); return; }
+    if (t.rocket) { G.shoot({ from: m, dir: d.add(new THREE.Vector3((Math.random() - .5) * .05, .02, (Math.random() - .5) * .05)).normalize(), speed: 30, dmg: 42 + G.level * 2, blast: 4.2, enemy: true, rocket: true }); audio.shot('rocket', this.x, this.z); G.fx.puff(m.x - d.x * 1.6, m.y, m.z - d.z * 1.6, 5, 1.8, 1, .4, [.8, .78, .74], .4, 1.6); return; }
     G.fx.muzzle(m, d, t.gun === 'mg' ? 1.2 : .9); audio.shot(t.gun, this.x, this.z);
-    let p = G.diff.acc * t.acc * Math.max(.15, 1.25 - dist / (t.far * 1.5)); if (P.speed > 2.5) p *= .62; if (P.y > 4) p *= .5; if (P.air) p *= .6; const hit = P.tank || Math.random() < p, miss = hit ? .12 : .9;
+    let p = G.diff.acc * t.acc * Math.max(.15, 1.25 - dist / (t.far * 1.5)); if (P.speed > 2.5) p *= .62; if (P.y > 4) p *= P.tank ? 1.3 : .5; if (P.air) p *= .6; const hit = (P.tank && !P.tank.air) || Math.random() < p * (P.tank ? 1.5 : 1), miss = hit ? .12 : .9;
     const e = to.clone().add(new THREE.Vector3((Math.random() - .5) * 2 * miss, (Math.random() - .3) * miss, (Math.random() - .5) * 2 * miss)); const r = e.clone().sub(m).normalize(), L = hit ? m.distanceTo(e) : Math.min(90, G.world.phys.ray(m, r, 90), r.y < 0 ? -m.y / r.y : 90), end = m.clone().addScaledVector(r, L); G.fx.tracer(m, end, [6, 2.6, 1]);
-    if (hit) G.hurtPlayer(G.diff.dmg * t.dmg * (P.tank ? .25 : 1), this); else if (L < 85) G.fx.impact(end);
+    if (hit) G.hurtPlayer(G.diff.dmg * t.dmg * (P.tank ? P.tank.air ? 1.2 : .2 : 1), this); else if (L < 85) G.fx.impact(end);
   }
   dispose() { this.rig.dispose(); }
 }
@@ -92,7 +94,7 @@ export class EnemyTank {
   hear() { this.awake = true; } alert() { this.awake = true; }
   update(dt) {
     if (!this.alive) return; const G = this.G, P = G.player, ph = G.world.phys, dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz), R = 2.0; const i = ph.boxes.indexOf(this.box); if (i >= 0) ph.boxes.splice(i, 1);
-    if ((this.sense -= dt) <= 0) { this.sense = .2; this.see = !P.dead && d < 75 && ph.los({ x: this.x, y: 2.3, z: this.z }, { x: P.x, y: P.y + 1.4, z: P.z }); if (this.see) this.awake = true; }
+    if ((this.sense -= dt) <= 0) { this.sense = .2; this.see = !P.dead && d < 75 && sees(ph, P, { x: this.x, y: 2.3, z: this.z }, { x: P.x, y: P.y + 1.4, z: P.z }); if (this.see) this.awake = true; }
     let sp = 0; if (this.awake && !P.dead) {
       if ((this.think -= dt) <= 0) { this.think = 4 + Math.random() * 3; if (!this.see || d > 42) this.path = ph.path(this.x, this.z, P.x + (Math.random() - .5) * 14, P.z + (Math.random() - .5) * 14, true); else if (Math.random() < .7) { const a = Math.random() * 6.3; this.path = ph.path(this.x, this.z, this.x + Math.cos(a) * 11, this.z + Math.sin(a) * 11, true); } else this.path = []; }
       const p = this.path[0]; if (p && !(this.see && d < 13)) { const w = yawTo(p.x - this.x, p.z - this.z); this.yaw = turn(this.yaw, w, .95 * dt); if (Math.hypot(p.x - this.x, p.z - this.z) < 2) this.path.shift(); else if (Math.abs(angDiff(this.yaw, w)) < .5) sp = 4.2; }
@@ -110,7 +112,7 @@ export class Hostage {
   constructor(G, x, z) { this.G = G; this.x = x; this.z = z; this.y = 0; this.yaw = Math.PI; this.free = false; this.path = []; this.think = 0; this.speed = 0; this.rig = new Soldier(G.scene, G.hostages.length % 2 ? 'hostage2' : 'hostage', null); this.stuck = 0; }
   update(dt) {
     const G = this.G, P = G.player, d = Math.hypot(P.x - this.x, P.z - this.z);
-    if (this.free) { this.think -= dt; if (d > 3.4 && P.y < 2) { if (this.think <= 0) { this.think = .6; this.path = G.world.phys.path(this.x, this.z, P.x, P.z); } const w = Enemy.prototype.walk.call(this, dt, d > 8 ? 6.2 : 4.2); if (w && this.mdir != null) this.yaw = turn(this.yaw, this.mdir, 8 * dt); } else { this.speed *= .8; this.path = []; } }
+    if (this.free) { this.think -= dt; if (d > 3.4 && (P.y < 2 || P.tank?.air)) { if (this.think <= 0) { this.think = .6; this.path = G.world.phys.path(this.x, this.z, P.x, P.z); } const w = Enemy.prototype.walk.call(this, dt, d > 8 ? 6.2 : 4.2); if (w && this.mdir != null) this.yaw = turn(this.yaw, this.mdir, 8 * dt); } else { this.speed *= .8; this.path = []; } }
     else if (d < 12) this.yaw = turn(this.yaw, yawTo(P.x - this.x, P.z - this.z), 2 * dt);
     this.rig.update(dt, { x: this.x, y: 0, z: this.z, yaw: this.yaw, speed: this.speed, kneel: !this.free, captive: !this.free });
   }
