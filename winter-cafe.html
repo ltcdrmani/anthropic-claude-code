@@ -854,9 +854,11 @@ const CHEF = { perDay:()=>Math.random()<.5?1:2, patience:1.7, tip:16,
   } };
 const MOOD_OF = { 'guest.penguin':'drama', 'guest.bear':'kind', 'guest.bunny':'drama', 'guest.cat':'fussy', 'guest.fox':'fussy', 'guest.gingerbread':'kind', 'guest.snowman':'kind', 'guest.reindeer':'drama' };
 /* ---- The Midnight Gluttony Showdown: days 3 and 5, then every fifth day after each. Halfway through the night the regulars stop
-   ordering and cheer while two rivals eat anything you throw at them. secs = length, pay = coins per dish, every = dishes to a
+   ordering and cheer while two rivals grab anything you cook, straight off the plates. You only cook: who wins is up to them.
+   chew = seconds per bite (from, to), form = how much faster or slower a rival can be that night, turn = chance per bite of a hiccup
+   (stops for hic seconds) or a turbo burst (the next few bites are twice as fast). secs = length, pay = coins per dish, every = dishes to a
    fever, fever = seconds of instant cooking, purse = the winner's thank-you, photo = extra if they finish within close. ---- */
-const DUEL = { on:day=>CAFE.id==='yoru'&&(day%5===3||day%5===0), secs:45, intro:4, outro:5, pay:2, every:5, fever:3, purse:15, photo:20, close:2,
+const DUEL = { on:day=>CAFE.id==='yoru'&&(day%5===3||day%5===0), secs:45, intro:4, outro:5, pay:2, every:5, fever:3, chew:[.6,1.15], form:.14, turn:.09, hic:1.8, purse:15, photo:20, close:2,
   matches:[
     { who:['kuma','kitsune'], names:['Kuma the Bottomless','Turbo Kitsune'], win:['“I am still hungry,” said Kuma the Bottomless, eating the trophy.','“I chewed at the speed of sound,” said Turbo Kitsune. Nobody heard it.'] },
     { who:['usagi','neko'], names:['Granny Usagi','Shogun Neko'], win:['“In my day we ate the bowls too,” said Granny Usagi, not even full.','“Victory! Now I must lie down for nine lives,” said Shogun Neko.'] },
@@ -2225,8 +2227,8 @@ const ACT={
     collect(id); },
   pour(id){ if(megaOn(id)) return fillMega();
     const s=G.st[id]; if(s){ if(s.phase==='ready') collect(id); return; } if(!useIce(id)) return; G.st[id]={food:id,phase:'cook',t:0}; Sound.prep(id); renderStation(id); },
-  rival(k){ feed(+k); }, tags(){ Sound.tap(); showTags(); }, shut(){ G.card=false; overlay.innerHTML=''; Sound.tap(); }, give(){ const g=chefHere(); if(!G.plates[G.sel]){ Sound.nope(); return hint('Make a dish first, or tap one on a plate. Then serve it.'); } giveChef(g,G.sel); },
-  plate(i){ i=+i; const p=G.plates[i]; if(G.duel&&p){ G.sel=i; Sound.tap(); renderPlates(); return; } if(!p) return hint(!cleanLeft()?'No clean dishes! Tap the sink to wash some.':'An empty plate. Food lands here when you collect it.');
+  rival(){ Sound.tap(); hint('No need to feed them. Just keep cooking!'); }, tags(){ Sound.tap(); showTags(); }, shut(){ G.card=false; overlay.innerHTML=''; Sound.tap(); }, give(){ const g=chefHere(); if(!G.plates[G.sel]){ Sound.nope(); return hint('Make a dish first, or tap one on a plate. Then serve it.'); } giveChef(g,G.sel); },
+  plate(i){ i=+i; const p=G.plates[i]; if(G.duel?.phase==='fight'&&p){ Sound.tap(); return hint('They’ll grab it themselves. Keep cooking!'); } if(!p) return hint(!cleanLeft()?'No clean dishes! Tap the sink to wash some.':'An empty plate. Food lands here when you collect it.');
     if(serve(i)) return;
     // nobody wants it as it is: select it so a topping or the bin can use it, and say why
     G.sel=i; Sound.tap(); renderPlates();
@@ -2310,11 +2312,11 @@ function chefReview(g,stars){ G.stats.reviews.push({sprite:g.sprite,name:guestNa
 
 /* ---- the Midnight Gluttony Showdown ---- */
 const duelHold=()=>!!G.duel||G.duelDue&&G.queue.length<=G.total/2;
-function startDuel(){ G.duelDue=false; const m=DUEL.matches[G.day%5===3?0:1]; G.duel={m,t:0,phase:'intro',score:[0,0],n:0,fever:0,coins:0,cry:[rnd(DUEL.cries),rnd(DUEL.cries)],cryT:0,beat:0,slam:0}; G.dirty=0; G.rush=0; G.streak=0; renderStreak(); showMorning(false); Sound.siren(); renderPlates(); mountDuel(); say('Midnight Gluttony Showdown!'); }
+function startDuel(){ G.duelDue=false; const m=DUEL.matches[G.day%5===3?0:1]; G.duel={m,t:0,phase:'intro',score:[0,0],n:0,fever:0,coins:0,cry:[rnd(DUEL.cries),rnd(DUEL.cries)],cryT:0,busy:[0,0],turbo:[0,0],form:[0,1].map(()=>1+(Math.random()*2-1)*DUEL.form)}; G.dirty=0; G.rush=0; G.streak=0; renderStreak(); showMorning(false); Sound.siren(); renderPlates(); mountDuel(); say('Midnight Gluttony Showdown!'); }
 function mountDuel(){ document.querySelectorAll('.duel').forEach(e=>e.remove()); const d=G.duel, L=lay; if(!d) return; const area=L.D-L.hud, bar=L.land?60:92, rh=Math.min(area-bar-(L.land?0:90),L.land?172:300), rw=rh*200/216, ch=L.land?128:190, cw=ch*200/216, n=L.land?11:7, fresh=d.phase==='intro'&&d.t<.2;
   const fans=[...GUEST_SPRITES,'guest.vihaan','guest.suji','guest.mani'], crowd=document.createElement('div'); crowd.className='layer duel crowd'; crowd.style.height=L.D+10+'px';
   crowd.innerHTML=Array.from({length:n},(_,i)=>`<span data-mood="happy" style="left:${(i+.5)*L.W/n-cw/2}px;top:${L.D-ch+(i%2?0:-ch*.2)}px;width:${cw}px;height:${ch}px;z-index:${i%2};animation-delay:${-i*.13}s">${sprite(fans[(i*4+1)%fans.length])}</span>`).join('')+`<b class="cheer"></b>`; stage.insertBefore(crowd,$('#ctr'));
-  d.m.who.forEach((id,k)=>{ const e=document.createElement('button'); e.className='duel rival r'+k+(fresh?' slam':''); e.dataset.act='rival'; e.dataset.id=k; e.setAttribute('aria-label','Feed '+d.m.names[k]); e.dataset.mood='happy'; const x=k?L.W-L.slotW/2-rw/2:L.slotW/2-rw/2; e.style.cssText=`left:${x-30}px;top:${L.D-rh}px;width:${rw+60}px;height:${rh+46}px`;
+  d.m.who.forEach((id,k)=>{ const e=document.createElement('button'); e.className='duel rival r'+k+(fresh?' slam':''); e.dataset.act='rival'; e.dataset.id=k; e.setAttribute('aria-label',d.m.names[k]); e.dataset.mood='happy'; const x=k?L.W-L.slotW/2-rw/2:L.slotW/2-rw/2; e.style.cssText=`left:${x-30}px;top:${L.D-rh}px;width:${rw+60}px;height:${rh+46}px`;
     e.innerHTML=`<span class="body" style="left:30px;width:${rw}px;height:${rh}px">${sprite('guest.'+id)}</span><span class="name">${d.m.names[k]}</span><span class="cry" style="${L.land?(k?'right':'left')+`:${rw+22}px;top:12px`:`left:50%;top:-54px;transform:translateX(-50%)`}">${d.cry[k]}</span>`; stage.insertBefore(e,$('#hint')); });
   const top=document.createElement('div'); top.className='duel tug'; top.style.cssText=`left:${L.land?L.W*.04:14}px;width:${L.land?L.W*.92:L.W-28}px;top:${L.hud+6}px;height:${bar-10}px`; top.innerHTML=`<b class="s0">0</b><span class="rope"><i class="pull"></i><i class="mid"></i><i class="knot">${sprite('food.ramen')}</i></span><b class="s1">0</b>`; stage.insertBefore(top,$('#hint'));
   const mid=document.createElement('div'); mid.className='duel clock'; mid.style.cssText=`left:${L.W/2-110}px;width:220px;top:${L.hud+bar+2}px`; mid.innerHTML=`<b></b><span class="pips">${'<i></i>'.repeat(DUEL.every)}</span><small></small>`; stage.insertBefore(mid,$('#hint'));
@@ -2325,27 +2327,32 @@ function renderDuel(){ const d=G.duel; if(!d||!$('.duel.tug')) return; const lea
   const left=d.phase==='fight'?Math.ceil(DUEL.secs-d.t):d.phase==='intro'?DUEL.secs:0, c=$('.duel.clock b'); if(c.textContent!==String(left)) c.textContent=left; $('.duel.clock').classList.toggle('late',d.phase==='fight'&&left<=10); document.querySelectorAll('.pips i').forEach((e,i)=>e.classList.toggle('on',d.fever>0||i<d.n%DUEL.every)); $('.duel.clock small').textContent=d.phase==='end'?'Time’s up!':d.fever>0?'FEVER! '+Math.ceil(d.fever):`Fever in ${DUEL.every-d.n%DUEL.every}`; stage.classList.toggle('fever',d.fever>0);
   [0,1].forEach(k=>{ const e=$('.rival.r'+k+' .cry'); if(e.textContent!==d.cry[k]) e.textContent=d.cry[k]; }); }
 function duelTick(dt){ const d=G.duel, was=d.t; d.t+=dt;
-  if(d.phase==='intro'){ [.9,1.5].forEach((at,k)=>{ if(was<at&&d.t>=at){ Sound.slam(); bounce(); } }); if(d.t>=DUEL.intro){ d.phase='fight'; d.t=0; Sound.taiko(1); flash('EAT!','go'); d.hush=1; hint('Cook ANYTHING! Tap a rival to feed them, or drag a plate over.',4.5); } }
+  if(d.phase==='intro'){ [.9,1.5].forEach((at,k)=>{ if(was<at&&d.t>=at){ Sound.slam(); bounce(); } }); if(d.t>=DUEL.intro){ d.phase='fight'; d.t=0; Sound.taiko(1); flash('EAT!','go'); d.hush=1; hint('Cook ANYTHING, fast! They grab it off the plates themselves.',4.5); } }
   else if(d.phase==='fight'){ if(d.hush>0){ d.hush-=dt; if(d.hush<=0) flash(''); } if(d.fever>0){ d.fever=Math.max(0,d.fever-dt); }
-    d.cryT-=dt; if(d.cryT<=0){ d.cryT=1.5; const k=Math.random()<.5?0:1; d.cry[k]=rnd(DUEL.cries); const c=$('.cheer'); if(c){ c.textContent=rnd(DUEL.cheers); c.style.left=30+Math.random()*40+'%'; if(!matchMedia('(prefers-reduced-motion:reduce)').matches) c.animate([{opacity:0,transform:'translate(-50%,14px)'},{opacity:1,transform:'translate(-50%,0)',offset:.2},{opacity:1,offset:.7},{opacity:0,transform:'translate(-50%,-16px)'}],{duration:1400}); } Sound.cheer(.05); }
+    grab(dt); d.cryT-=dt; if(d.cryT<=0){ d.cryT=1.5; const k=Math.random()<.5?0:1; if(d.busy[k]<=0) d.cry[k]=rnd(DUEL.cries); const c=$('.cheer'); if(c){ c.textContent=rnd(DUEL.cheers); c.style.left=30+Math.random()*40+'%'; if(!matchMedia('(prefers-reduced-motion:reduce)').matches) c.animate([{opacity:0,transform:'translate(-50%,14px)'},{opacity:1,transform:'translate(-50%,0)',offset:.2},{opacity:1,offset:.7},{opacity:0,transform:'translate(-50%,-16px)'}],{duration:1400}); } Sound.cheer(.05); }
     const a=Math.ceil(DUEL.secs-was), b=Math.ceil(DUEL.secs-d.t); if(a!==b&&b<=5&&b>0) Sound.taiko(.6); if(d.t>=DUEL.secs) endDuel(); }
   else if(d.t>=DUEL.outro){ G.duel=null; stage.classList.remove('fever'); document.querySelectorAll('.duel').forEach(e=>e.remove()); G.spawnIn=1.5; hint('The regulars sit back down. Back to work, chef!',3); renderPlates(); }
   if(G.duel) renderDuel(); }
-function feed(k,i=G.sel){ const d=G.duel; if(d?.phase!=='fight'){ return hint(d?.phase==='intro'?'Get cooking! They’re about to start.':'The contest is over!'); } if(!G.plates[i]) i=G.plates.findIndex(Boolean); if(i<0){ Sound.nope(); return hint('Nothing on the plates! Cook anything, quick!'); }
-  const p=G.plates[i]; toss($('#p-'+i+' .food'),lay.plates[i],{slot:k?2:0}); G.plates[i]=null; G.sel=G.plates.findIndex(Boolean); d.score[k]++; d.n++; d.coins+=DUEL.pay; G.coins+=DUEL.pay; G.stats.coins+=DUEL.pay; d.cry[k]=rnd(DUEL.happy); d.cryT=Math.max(d.cryT,.6); Sound.eat(p.id); Sound.taiko(.35);
+/* a rival with an empty mouth takes the oldest dish. If both are free, it's anyone's grab */
+function grab(dt){ const d=G.duel; [0,1].forEach(k=>{ d.busy[k]-=dt; }); G.plates.forEach(p=>{ if(p) p.wait=(p.wait||0)+dt; });
+  for(const k of Math.random()<.5?[0,1]:[1,0]){ if(d.busy[k]>0) continue; let i=-1; G.plates.forEach((p,j)=>{ if(p?.wait>.3&&(i<0||p.n<G.plates[i].n)) i=j; }); if(i<0) return;
+    const [a,b]=DUEL.chew, luck=Math.random(); d.busy[k]=(a+Math.random()*(b-a))*d.form[k]*(d.turbo[k]>0?.5:1); if(d.turbo[k]>0) d.turbo[k]--; feed(k,i);
+    if(luck<DUEL.turn){ d.busy[k]=DUEL.hic; d.cry[k]='HIC!'; Sound.squeak(); } else if(luck<DUEL.turn*2){ d.turbo[k]=4; d.cry[k]='TURBO!'; } } }
+function feed(k,i){ const d=G.duel;
+  const p=G.plates[i]; toss($('#p-'+i+' .food'),lay.plates[i],{slot:k?2:0}); G.plates[i]=null; if(G.sel===i) G.sel=-1; d.score[k]++; d.n++; d.coins+=DUEL.pay; G.coins+=DUEL.pay; G.stats.coins+=DUEL.pay; d.cry[k]=rnd(DUEL.happy); d.cryT=Math.max(d.cryT,.6); Sound.eat(p.id); Sound.taiko(.35);
   const b=$('.rival.r'+k+' .body'); if(!matchMedia('(prefers-reduced-motion:reduce)').matches) b?.animate([{transform:'none'},{transform:'scale(1.12,.92)'},{transform:'scale(.95,1.07)'},{transform:'none'}],{duration:240});
   if(d.n%DUEL.every===0){ d.fever=DUEL.fever; Sound.fever(); flash('FEVER! Instant cooking!','hot'); d.hush=1; }
   renderPlates(); renderHud(); renderDuel(); }
 function endDuel(){ const d=G.duel, [a,b]=d.score, tie=a===b, w=a>b?0:1, photo=d.n>=6&&Math.abs(a-b)<=DUEL.close, prize=d.n?DUEL.purse+(photo?DUEL.photo:0):0; d.phase='end'; d.t=0; d.fever=0; d.cry=tie?['BURP!','BURP!']:w?['Urp...','VICTORY!']:['VICTORY!','Urp...']; G.coins+=prize; G.stats.coins+=prize; d.coins+=prize;
-  $('.rival.r'+(1-w)).dataset.mood=tie?'happy':'sad'; d.verdict=`<small>${tie?'It’s a tie!':'The winner is'}</small>${tie?'Everyone is full!':d.m.names[w]}<small>${a} to ${b} · ${photo?'Photo finish bonus! ':''}+${d.coins} coins</small>`; flash(d.verdict,'won'); G.stats.duel={names:d.m.names,score:d.score,tie,photo,coins:d.coins,line:tie?'“We are both very full,” said both champions, from the floor.':d.m.win[w]};
+  $('.rival.r'+(1-w)).dataset.mood=tie?'happy':'sad'; d.verdict=`<small>${!d.n?'Nobody ate a thing!':tie?'It’s a tie!':'The winner is'}</small>${!d.n?'Still hungry!':tie?'Everyone is full!':d.m.names[w]}<small>${a} to ${b} · ${photo?'Photo finish bonus! ':''}+${d.coins} coins</small>`; flash(d.verdict,'won'); G.stats.duel={names:d.m.names,score:d.score,tie,photo,coins:d.coins,line:!d.n?'Both champions went home hungry and are still talking about it.':tie?'“We are both very full,” said both champions, from the floor.':d.m.win[w]};
   Sound.siren(1); Sound.cheer(.2); if(prize) flyCoins(lay.W/2,lay.D+40,[[prize,'+'+prize+(photo?' photo finish!':' prize')]]); renderHud(); renderDuel(); say(tie?'A tie!':d.m.names[w]+' wins!'); }
-/* drag a plate to a rival, or to a chef's choice guest */
+/* drag a plate to a chef's choice guest */
 const DRAG={on:null,until:0};
 const stageAt=e=>{ const r=stage.getBoundingClientRect(); return [(e.clientX-r.left)/lay.scale,(e.clientY-r.top)/lay.scale]; };
-document.addEventListener('pointerdown',e=>{ const b=e.target.closest?.('.plate'); if(!b||G.phase!=='play'||G.paused||!G.plates[+b.dataset.id]||!(G.duel||chefHere())) return; DRAG.on={i:+b.dataset.id,uid:G.plates[+b.dataset.id].n,id:e.pointerId,x:e.clientX,y:e.clientY,ghost:null}; });
+document.addEventListener('pointerdown',e=>{ const b=e.target.closest?.('.plate'); if(!b||G.phase!=='play'||G.paused||!G.plates[+b.dataset.id]||!chefHere()) return; DRAG.on={i:+b.dataset.id,uid:G.plates[+b.dataset.id].n,id:e.pointerId,x:e.clientX,y:e.clientY,ghost:null}; });
 document.addEventListener('pointermove',e=>{ const D=DRAG.on; if(!D||e.pointerId!==D.id) return; if(!D.ghost){ if(Math.hypot(e.clientX-D.x,e.clientY-D.y)<12) return; const r=lay.plates[D.i], f=$('#p-'+D.i+' .food'); if(!f) return void(DRAG.on=null); D.ghost=document.createElement('div'); D.ghost.className='ghost'; D.ghost.style.cssText=`width:${r.w}px;height:${r.w*.83}px`; D.ghost.innerHTML=f.innerHTML; stage.append(D.ghost); } const [x,y]=stageAt(e); D.ghost.style.left=x+'px'; D.ghost.style.top=y+'px'; });
 const dropPlate=e=>{ const D=DRAG.on; if(!D||e.pointerId!==D.id) return; DRAG.on=null; if(!D.ghost) return; D.ghost.remove(); DRAG.until=performance.now()+80; if(e.type==='pointercancel'||G.phase!=='play'||G.paused||G.plates[D.i]?.n!==D.uid) return; const [x,y]=stageAt(e); if(y>lay.D+70) return;
-  if(G.duel) return feed(x<lay.W/2?0:1,D.i); const g=chefHere(); if(g&&Math.floor(x/lay.slotW)===g.slot) giveChef(g,D.i); };
+  const g=chefHere(); if(g&&Math.floor(x/lay.slotW)===g.slot) giveChef(g,D.i); };
 document.addEventListener('pointerup',dropPlate); document.addEventListener('pointercancel',dropPlate);
 
 /* =====================================================================
