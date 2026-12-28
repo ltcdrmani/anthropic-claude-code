@@ -14,10 +14,10 @@ export function start() {
   document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());
 }
 export function setVolume(v) { Object.assign(vol, v); if (!ac) return; music.gain.setTargetAtTime(vol.mute ? 0 : vol.music * .5, ac.currentTime, .05); fx.gain.setTargetAtTime(vol.mute ? 0 : vol.fx * .9, ac.currentTime, .03); }
-/** The sound that goes on behind the weather: rain, or the low roar of a firestorm. Snow is silent. */
-let drops, muffle; export function weather(kind) {
-  if (!ac || (!drops && !kind)) return; if (!drops) { const s = ac.createBufferSource(), h = ac.createBiquadFilter(), l = muffle = ac.createBiquadFilter(); drops = ac.createGain(); s.buffer = noiseBuf; s.loop = true; h.type = 'highpass'; h.frequency.value = 90; l.type = 'lowpass'; l.frequency.value = 5200; drops.gain.value = 0; s.connect(h); h.connect(l); l.connect(drops); drops.connect(fx); s.start(); }
-  if (kind === 'rain' || kind === 'fire') muffle.frequency.setValueAtTime(kind === 'fire' ? 420 : 5200, ac.currentTime); drops.gain.setTargetAtTime({ rain: .07, fire: .26 }[kind] || 0, ac.currentTime, .4);
+/** The sound that goes on behind the weather: how loud, and how bright (a hiss of rain at 5200, a low roar at 420). */
+let drops, muffle; export function weather(loud, bright) {
+  if (!ac || (!drops && !loud)) return; if (!drops) { const s = ac.createBufferSource(), h = ac.createBiquadFilter(), l = muffle = ac.createBiquadFilter(); drops = ac.createGain(); s.buffer = noiseBuf; s.loop = true; h.type = 'highpass'; h.frequency.value = 90; l.type = 'lowpass'; l.frequency.value = 5200; drops.gain.value = 0; s.connect(h); h.connect(l); l.connect(drops); drops.connect(fx); s.start(); }
+  if (loud) muffle.frequency.setTargetAtTime(bright, ac.currentTime, .3); drops.gain.setTargetAtTime(loud, ac.currentTime, .4);
 }
 export function play(m) { if (mode === m) return; mode = m; step = 0; if (ac) next = ac.currentTime + .08; }
 
@@ -63,6 +63,7 @@ const S = {
   boom: (t, k = 1) => { N(t, 120, .9, { g: .8 * k, to: 26 }); H(t, .9, { f: 1400, to: 80, g: .6 * k, type: 'lowpass' }); H(t + .03, .3, { f: 3200, to: 600, g: .16 }); },
   roar: (t, k = 1) => { for (const [f, d] of [[82, 0], [123, 9], [61, -11]]) tone(fx, t, f / k, 1.05, { type: 'sawtooth', g: .24, to: f / k * .55, a: .09, cut: 780, q: 4, det: d }); H(t, 1, { f: 520 / k, to: 210, g: .55, q: 1.6, a: .1 }); H(t + .05, .7, { f: 1500 / k, to: 600, g: .16, q: 2, a: .1 }); },
   fire: t => { H(t + .2, .75, { f: 420, to: 1500, g: .55, q: .7, a: .06 }); H(t + .2, .6, { f: 120, g: .5, type: 'lowpass', a: .05 }); },
+  thunder: (t, k = 1) => { N(t, 62, 2.2, { g: .5 * k, to: 26 }); H(t, 2.6, { f: 700, to: 60, g: .55 * k, type: 'lowpass', a: .05 }); H(t + .5, 1.8, { f: 380, to: 70, g: .3 * k, type: 'lowpass', a: .3 }); },
   zap: t => { for (let i = 0; i < 9; i++) N(t + .2 + i * .045 + Math.random() * .02, 500 + Math.random() * 2600, .05, { type: 'sawtooth', g: .15, to: 120 }); H(t + .2, .5, { f: 4800, to: 900, g: .4 }); S.boom(t + .28, .7); },
   ice: t => { for (let i = 0; i < 12; i++) N(t + .2 + i * .04, 1700 + Math.random() * 3200, .35, { type: 'triangle', g: .07 }); H(t + .2, .8, { f: 5200, to: 2400, g: .2, q: 3 }); },
   water: t => { H(t + .2, 1.1, { f: 320, to: 1250, g: .6, q: .9, a: .2 }); for (let i = 0; i < 6; i++) N(t + .3 + i * .1, 280 + Math.random() * 300, .12, { g: .1, to: 720 }); },

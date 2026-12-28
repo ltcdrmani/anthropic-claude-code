@@ -1,6 +1,6 @@
 // The game loop: exploring, rivals, battles, the nest and hatching.
 import * as THREE from '../vendor/three.js';
-import { TYPE, TYPES, STAGES, stageOf, statsOf, movesOf, playerMoves, SKY, isGod, isBoss, BOSSES, DRILLS, GOD_DRILLS, dodgeWait, TRAIN_MAX, EVO, evoOf, formOf, fmt, loves, isNight, doubled, weather, STORE } from './data.js';
+import { TYPE, TYPES, STAGES, stageOf, statsOf, movesOf, playerMoves, SKY, isGod, isBoss, BOSSES, DRILLS, GOD_DRILLS, dodgeWait, TRAIN_MAX, EVO, evoOf, formOf, fmt, loves, isNight, doubled, weather, WEATHERS, MOST, STORE } from './data.js';
 import * as K from './combat.js';
 import * as St from './state.js';
 import { PROPS, PROP, makeProp, dropProp } from './props.js';
@@ -11,7 +11,7 @@ import { ELEMENTS, ATTACKS, elementId } from './elements.js';
 import { makeDrone } from './drone.js';
 import { makeOmega } from './omega.js';
 import { Dragon, presculpt, shapes, scales, sunDir } from './dragon.js';
-import { BASE, World, height, steep, pushOut, hole, grow, pull, fall, EDGE, SKY_EDGE, LAKE, dark } from './world.js';
+import { BASE, World, height, steep, pushOut, hole, grow, pull, fall, EDGE, SKY_EDGE, LAKE, dark, look as air, trees } from './world.js';
 import { FX } from './fx.js';
 import { Chest } from './chests.js';
 import * as snd from './audio.js';
@@ -1273,30 +1273,31 @@ function detail() { const L = [...rivals, ...army, ...folk].sort((a, b) => dist(
 let tickDt = 0, autoAt = 0;
 // Weather: comes and goes by itself. When it changes in the middle of a fight, the dragons in it gain or lose their extra power at once.
 let sky = null, drip = 0;
-function weatherTurn(was) {
-  const is = weather.now, [what, who] = { rain: ['It is raining!', 'Water and sea dragons'], snow: ['It is snowing!', 'Ice dragons'], fire: ['Firestorm!', 'Fire dragons'] }[is] || []; for (const f of new Set([P?.f, M?.f, battle?.r.f])) if (f) f.power *= (loves(f, is) ? 2 : 1) / (loves(f, was) ? 2 : 1); snd.weather(is); if (!is) return hint(`The ${was === 'fire' ? 'firestorm' : was} has stopped.`, 3);
-  snd.sfx(is === 'fire' ? 'fire' : 'wind'); hint(`${what} ${loves(P.data, is) ? P.data.name + ' has' : who + ' have'} double power.`, 6);
-}
-/** Nightfall and sunrise work the same way for night dragons. */
-function nightTurn() {
-  const on = weather.night; for (const f of new Set([P?.f, M?.f, battle?.r.f])) if (f && isNight(f)) f.power *= on ? 2 : .5; if (!on) return hint('The sun is coming up.', 3);
-  snd.sfx('wind'); hint(isNight(P.data) ? `Night has fallen! ${P.data.name} has double power.` : 'Night has fallen! Night dragons have double power.', 6);
+function skyTurn(was, late) {
+  const is = weather.on, night = weather.night, D = P.data; if (is === was && night === late) return; const fresh = is.filter(k => !was.includes(k)).pop(), gone = was.find(k => !is.includes(k)), W = WEATHERS[fresh];
+  for (const [f, d] of [[P.f, D], [M?.f, D], [battle?.r.f, battle?.r.data]]) if (f) f.power *= (doubled(d) ? 2 : 1) / (doubled(d, was, late) ? 2 : 1);
+  if (is !== was) { snd.weather(...sky.hum()); if (W) { snd.sfx(fresh === 'fire' ? 'fire' : 'wind'); hint(`${W.shout} ${loves(D, fresh) ? D.name + ' has' : W.who + ' have'} double power.`, 6); } else if (gone && night === late) hint(`${WEATHERS[gone].name}: it is over.`, 3); }
+  if (!STORE && night !== late) { if (night) snd.sfx('wind'); hint(!night ? 'The sun is coming up.' : isNight(D) ? `Night has fallen! ${D.name} has double power.` : 'Night has fallen! Night dragons have double power.', night ? 6 : 3); }
 }
 /** The weather panel. A choice stays until it is changed; Automatic gives the clock back. It can also be opened in a fight. */
 function weatherMenu() {
   if (mode !== 'play' || !P || P.dying || battle?.over) return; mode = 'settings'; keys.clear(); stick.x = stick.y = 0; snd.sfx('ui');
-  ui.weatherPanel({ name: P.data.name, boosted: id => !isGod(P.data) && (id === 'night' ? isNight(P.data) : loves(P.data, id)), now: () => ({ wx: sky.held ? weather.now : 'auto', day: sky.heldDay ? weather.night ? 'night' : 'day' : 'auto' }), onPick: setSky, onClose: () => { ui.close(); mode = 'play'; } });
+  ui.weatherPanel({ name: P.data.name, boosted: id => !isGod(P.data) && (id === 'night' ? isNight(P.data) : loves(P.data, id)), now: () => ({ wx: !sky.held ? ['auto'] : weather.on.length ? weather.on : [''], day: [sky.heldDay ? weather.night ? 'night' : 'day' : 'auto'], ...grove }), onPick: setSky, onClose: () => { ui.close(); mode = 'play'; } });
 }
+const GROVE = STORE ? null : { size: { none: 0, tiny: .3, normal: 1, giant: 2.4 }, leaf: { green: null, autumn: [0xe85a10, 0xf0b020], pink: [0xff7ab8, 0xffd0e4], gold: [0xf0b010, 0xffe070], ice: [0x60c8f0, 0xe0f8ff], dark: [0x5a20a0, 0xa040e0], rainbow: [0xffffff, 0xffffff] }, move: { still: 0, dance: calm ? .3 : 1 } }, grove = { size: ['normal'], leaf: ['green'], move: ['still'] };
 function setSky(kind, id) {
-  snd.sfx('ui'); const auto = id === 'auto';
-  if (kind === 'day') { sky.heldDay = !auto; if (auto) sky.sunset = Math.max(sky.sunset, 20); else if (weather.night !== (id === 'night')) { weather.night = id === 'night'; nightTurn(); } return; }
-  sky.held = !auto; if (auto) sky.t = Math.max(sky.t, 20); else if (weather.now !== id) { const was = weather.now; weather.now = id; weatherTurn(was); }
+  snd.sfx('ui'); if (!STORE && GROVE[kind]) { grove[kind] = [id]; const v = GROVE[kind][id]; if (kind === 'size') trees.want.size = v; else if (kind === 'move') trees.want.dance = v; else { const u = trees.uTree.value; u.z = v ? .94 : 0; u.w = id === 'rainbow' ? 1 : 0; if (v) { trees.uLeafC.value.set(v[0]); trees.uLeafD.value.set(v[1]); } } return; }
+  const auto = id === 'auto', was = weather.on, late = weather.night;
+  if (kind === 'day') { sky.heldDay = !auto; if (auto) sky.sunset = Math.max(sky.sunset, 20); else weather.night = id === 'night'; }
+  else if (auto) { sky.held = false; sky.t = Math.max(sky.t, 20); weather.on = weather.on.length > 1 ? weather.on.slice(-1) : weather.on; }
+  else { const on = sky.held ? weather.on : []; sky.held = true; weather.on = !id ? [] : on.includes(id) ? on.filter(k => k !== id) : [...on, id].slice(-MOST); }   // a fourth one pushes out the oldest
+  skyTurn(was, late);
 }
 function weatherStep(dt) {
-  if (!STORE && mode === 'play' && !paused && sky.day(dt)) nightTurn();
-  const was = weather.now; if (mode === 'play' && !paused && sky.clock(dt)) weatherTurn(was); sky.update(dt, cam.position, fx, P ? P.pos : cam.position); if ((drip -= dt) > 0) return; drip = .25;
-  for (const r of [...rivals, ...folk, ...army]) if (r.tagEl) r.tagEl.classList.toggle('wet', doubled(r.data)); const glow = { snow: [0xffffff, 0x70d8ff], fire: [0xffe070, 0xff4010] }[weather.now] || [0xc0f4ff, 0x1c80f0];
-  if (weather.now || weather.night) for (const r of [P, M, ...rivals.filter(r => dist(r, P) < 90)]) if (r && !r.dying && doubled(r.data)) { const [c, c2] = !STORE && isNight(r.data) ? [0xe8d8ff, 0x8a3cff] : glow; fx.emit(r.center(), low ? 3 : 7, { c, c2, speed: 2.5, dir: V(0, 1, 0), spread: .6, size: .5 * Math.sqrt(r.dragon.scale), life: 1, r: r.r * 1.1, grav: -1 }); }   // a glow on every dragon that is stronger now
+  if (mode === 'play' && !paused) { const was = weather.on, late = weather.night; if (!STORE) sky.day(dt); sky.clock(dt); skyTurn(was, late); }
+  sky.update(dt, cam.position, fx, P.pos); if ((drip -= dt) > 0) return; drip = .25;
+  for (const r of [...rivals, ...folk, ...army]) if (r.tagEl) r.tagEl.classList.toggle('wet', doubled(r.data));
+  if (weather.on.length || weather.night) for (const r of [P, M, ...rivals.filter(r => dist(r, P) < 90)]) if (r && !r.dying && doubled(r.data)) fx.emit(r.center(), low ? 3 : 7, { c: 0xffffff, c2: WEATHERS[weather.on.find(k => loves(r.data, k))]?.dot ?? 0x8a3cff, speed: 2.5, dir: V(0, 1, 0), spread: .6, size: .5 * Math.sqrt(r.dragon.scale), life: 1, r: r.r * 1.1, grav: -1 });   // a glow on every dragon that is stronger now
 }
 function step(dt) {
   now += dt; if (battle?.over && mode === 'play' && now - battle.overAt > 9 && $('result').hidden) { const lost = !!P?.dying; endBattle(); if (lost) { P.dying = 0; P.dragon.dead = 0; place(-8, -22, Math.PI); wingsUi(); } }   // never stay stuck in a finished fight
@@ -1405,7 +1406,7 @@ $('bSound').onclick = () => { if (battle?.over || mode !== 'play') return; const
 
 // ---------- frame ----------
 let last = 0, slow = 0, frames = 0, checkAt = 0;
-function draw() { if (tick++ % shadowEvery === 0) renderer.shadowMap.needsUpdate = true; const d = mode === 'shop' || mode === 'hatch' || mode === 'nest'; if (composer) { look.cam = d ? denCam : cam; look.beams = d ? 0 : STORE ? 1 : 1 - dark.value; composer.render(); } else renderer.render(d ? den : scene, d ? denCam : cam); return d; }
+function draw() { if (tick++ % shadowEvery === 0) renderer.shadowMap.needsUpdate = true; const d = mode === 'shop' || mode === 'hatch' || mode === 'nest'; if (composer) { look.cam = d ? denCam : cam; look.beams = d ? 0 : (1 - dark.value) * (1 - air.uWx.value * .85) * (1 - air.uEcl.value); composer.render(); } else renderer.render(d ? den : scene, d ? denCam : cam); return d; }
 function frame(t) {
   requestAnimationFrame(frame); if (!STORE && globalThis.__ember.hold) { last = t; return; } const raw = (t - last) / 1000; last = t; if (raw > 1) return; const dt = Math.min(.05, raw);
   if (mode === 'settings') { overlay(0); draw(); return; } (mode === 'shop' || mode === 'hatch' || mode === 'nest') ? denStep(dt) : step(dt); draw();
@@ -1418,7 +1419,7 @@ function shed() {
 
 async function boot() {
   const bar = $('load').firstElementChild, prog = f => { bar.style.transform = `scaleX(${f})`; return nap(16); }; ui.setup(); await prog(.1);
-  world = new World(scene, renderer, Q); await prog(.5); fx = new FX(scene, (x, z) => Math.max(0, height(x, z))); base = new Base(scene, height(BASE.x, BASE.z), low); sky = new Weather(scene, world, low, calm); buildDen(); await prog(.6);
+  world = new World(scene, renderer, Q); await prog(.5); fx = new FX(scene, (x, z) => Math.max(0, height(x, z))); base = new Base(scene, height(BASE.x, BASE.z), low); sky = new Weather(scene, world, low, calm, (n, k) => snd.sfx(n, k)); buildDen(); await prog(.6);
   if (Q.bloom) { const T = await import('../vendor/three.js'), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) }); composer = new T.EffectComposer(renderer, rt); renderPass = new T.RenderPass(scene, cam); bloom = new T.UnrealBloomPass(new THREE.Vector2(4, 4), .34, .55, .92); look = new Look(world.sun); composer.addPass(renderPass); composer.addPass(look); composer.addPass(bloom); composer.addPass(new T.OutputPass()); }
   resize(); addEventListener('resize', () => { if (ease < 4) ratio = full(); resize(); }); for (let i = 0; i < 32; i++) addChest(false); for (let i = 0; i < 13; i++) addChest(true); await prog(.7); for (const [i, t] of ['fire', 'tide', 'grove'].entries()) { presculpt(t, S.dragons.length ? stageOf(St.active(S)) : 0, Q.detail); await prog(.75 + i * .05); }
   if (St.active(S)) { setPlayer(St.active(S)); await prog(.92); } camera(.016); step(.016); draw(); await prog(1); requestAnimationFrame(t => { last = t; frame(t); });
@@ -1428,4 +1429,4 @@ async function boot() {
 }
 boot().catch(e => { console.error(e); $('play').textContent = 'This device could not start the 3D view'; $('tag').textContent = 'Dragon Master needs WebGL 2. Try a current version of Chrome, Safari, Edge or Firefox.'; });
 // a handle for automated tests (the store build removes it)
-if (!STORE || globalThis.__TEST__) globalThis.__ember = { weather, get sky() { return sky; }, set blAt(v) { blAt = v; }, get army() { return army; }, get paused() { return paused; }, get souls() { return souls; }, set suckAt(v) { suckAt = v; }, get grown() { return grown; }, growTo(n) { growAt = 0; growTo(n); }, get lobby() { return lobby; }, hacks, Q, fireOrbit, get orb() { return orb; }, get om() { return om; }, get boosting() { return boosting; }, get omGuns() { return omGuns; }, set omAt(v) { omAt = v; }, set orbAt(v) { orbAt = v; }, renderer, morph, shapes,  get fx() { return fx; }, get boss() { return boss('darkgod'); }, get thunder() { return boss('stormgod'); }, get war() { return boss('wargod'); }, god: type => boss(type), set huntAt(v) { huntAt = v; }, become, evolve, dodge, get folk() { return folk; }, get train() { return train; }, startDrill, goBase, layDown, get bed() { return bed; }, trainMenu, runHack: STORE ? null : runHack, trainPress, BASE, get base() { return base; }, get look() { return look; }, set evolveAt(v) { evolveAt = v; }, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D };
+if (!STORE || globalThis.__TEST__) globalThis.__ember = { weather, trees, get sky() { return sky; }, set blAt(v) { blAt = v; }, get army() { return army; }, get paused() { return paused; }, get souls() { return souls; }, set suckAt(v) { suckAt = v; }, get grown() { return grown; }, growTo(n) { growAt = 0; growTo(n); }, get lobby() { return lobby; }, hacks, Q, fireOrbit, get orb() { return orb; }, get om() { return om; }, get boosting() { return boosting; }, get omGuns() { return omGuns; }, set omAt(v) { omAt = v; }, set orbAt(v) { orbAt = v; }, renderer, morph, shapes,  get fx() { return fx; }, get boss() { return boss('darkgod'); }, get thunder() { return boss('stormgod'); }, get war() { return boss('wargod'); }, god: type => boss(type), set huntAt(v) { huntAt = v; }, become, evolve, dodge, get folk() { return folk; }, get train() { return train; }, startDrill, goBase, layDown, get bed() { return bed; }, trainMenu, runHack: STORE ? null : runHack, trainPress, BASE, get base() { return base; }, get look() { return look; }, set evolveAt(v) { evolveAt = v; }, get s() { return S; }, get P() { return P; }, get rivals() { return rivals; }, get battle() { return battle; }, get mode() { return mode; }, get now() { return now; }, get cam() { return cam; }, chests, get world() { return world; }, takeOff, get ratio() { return ratio; }, tapAt, project, view, press, begin, step, denStep, get rail() { return rail; }, get titan() { return titans(); }, get gun() { return P.gun; }, get M() { return M; }, get skies() { return skies(); }, control, get who() { return who; }, keys, hole, grow, draw, D };

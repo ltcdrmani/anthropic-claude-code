@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FORMS } from '../js/forms.js';
-import { TYPES, TYPE, statsOf, stageOf, movesOf, formOf, BOSSES, weather } from '../js/data.js';
+import { TYPES, TYPE, statsOf, stageOf, movesOf, formOf, BOSSES, weather, WEATHERS } from '../js/data.js';
 import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, slay, GUN, TITAN } from '../js/combat.js';
 import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest, ownAll, evolve, trained } from '../js/state.js';
 
@@ -171,7 +171,7 @@ test('the owner\'s guns shoot through a god\'s shield; other infinite hits do no
 
 test('rain doubles the power of water and sea dragons, snow that of ice dragons, a firestorm that of fire dragons, and nothing else', () => {
   const T = ['tide', 'abyss', 'f-kraken', 'seagod', 'frost', 'f-glacier', 'frostgod', 'fire', 'f-lava', 'phoenix', 'sungod', 'flamegod', 'crystal', 'divine'].map(type => ({ type, level: 12 })), dry = T.map(statsOf);
-  for (const [now, from, to] of [['rain', 0, 4], ['snow', 4, 7], ['fire', 7, 12]]) { weather.now = now; const wet = T.map(statsOf); weather.now = '';
+  for (const [now, from, to] of [['rain', 0, 4], ['snow', 4, 7], ['fire', 7, 12]]) { weather.on = [now]; const wet = T.map(statsOf); weather.on = [];
     T.forEach((d, i) => { assert.equal(wet[i].hp, dry[i].hp); const k = wet[i].power === Infinity ? 1 : wet[i].power / dry[i].power; assert.ok(Math.abs(k - (i >= from && i < to ? 2 : 1)) < .01, now + ' ' + d.type + ' ' + k); }); }
   assert.deepEqual(T.map(statsOf), dry);
 });
@@ -179,4 +179,9 @@ test('rain doubles the power of water and sea dragons, snow that of ice dragons,
 test('night doubles the power of night dragons, and nothing else', () => {
   const T = ['shadow', 'eclipse', 'lunar', 'f-phantom', 'darkgod', 'voidgod', 'moongod', 'fire', 'solar', 'tide', 'cosmic', 'divine'].map(type => ({ type, level: 12 })), dry = T.map(statsOf); weather.night = true; const late = T.map(statsOf); weather.night = false;
   T.forEach((d, i) => { assert.equal(late[i].hp, dry[i].hp); const k = late[i].power === Infinity ? 1 : late[i].power / dry[i].power; assert.ok(Math.abs(k - (i < 7 ? 2 : 1)) < .01, d.type + ' ' + k); });
+});
+
+test('every weather makes some dragon stronger, and weather and night do not add up', () => {
+  const all = Object.values(TYPE).map(t => t.element); for (const [id, w] of Object.entries(WEATHERS)) { assert.ok(w.loves.length, id); for (const e of w.loves) assert.ok(all.includes(e), `${id} names ${e}`); }
+  const d = { type: 'shadow', level: 12 }, dry = statsOf(d).power; weather.on = ['rain', 'fog', 'eclipse']; weather.night = true; const both = statsOf(d).power; weather.on = []; weather.night = false; assert.ok(Math.abs(both / dry - 2) < .01);
 });

@@ -204,13 +204,43 @@ export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, d
 export const isBoss = d => d.type in BOSSES;
 export const stageOf = d => isGod(d) || (isBoss(d) && !(STORE && d.kin)) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
 
-/** The weather: '', 'rain', 'snow' or 'fire' (a firestorm). Rain doubles the power of Tide, Abyss, the Sea family and the Sea God; snow that of Frost, the Ice family and the Frost God;
-    a firestorm that of Fire, Magma, Solar, Meteor, Phoenix, the Fire family, the Sun God and the Flame God. */
-export const weather = { now: '', night: false }, LOVES = { rain: ['Tide', 'Abyss'], snow: ['Frost'], fire: ['Fire', 'Magma', 'Solar', 'Meteor', 'Phoenix'] };
-export const loves = (d, kind) => !!LOVES[kind]?.includes(TYPE[STORE && d.kin || d.type]?.element);   // in the store edition a morph does not change strength, so not this either
+/** Every kind of weather: its name, what is said when it starts, the dragons it makes twice as strong (in words, then as elements), and its colour in the panel. */
+const W = (name, shout, who, loves, dot, group) => ({ name, shout, who, loves, dot, group });
+export const WEATHERS = {
+  rain: W('Rain', 'It is raining!', 'Water and sea dragons', ['Tide', 'Abyss'], '#4fb4ff', 'Rain and storms'),
+  snow: W('Snow', 'It is snowing!', 'Ice dragons', ['Frost'], '#e4f6ff', 'Snow and ice'),
+  fire: W('Firestorm', 'Firestorm!', 'Fire dragons', ['Fire', 'Magma', 'Solar', 'Meteor', 'Phoenix'], '#ff7a30', 'Heat and fire'),
+  ...(STORE ? {} : {
+    drizzle: W('Drizzle', 'A light drizzle is falling.', 'Water and forest dragons', ['Tide', 'Grove'], '#9fd4e8', 'Rain and storms'),
+    thunder: W('Thunderstorm', 'Thunderstorm!', 'Storm dragons', ['Storm'], '#ffe35e', 'Rain and storms'),
+    hurricane: W('Hurricane', 'Hurricane!', 'Sea, storm and wind dragons', ['Tide', 'Abyss', 'Storm', 'Tempest'], '#3c7fa8', 'Rain and storms'),
+    acid: W('Acid rain', 'Acid rain!', 'Venom dragons', ['Venom'], '#a8ff3c', 'Rain and storms'),
+    cloudy: W('Cloudy', 'Clouds are rolling in.', 'Metal and earth dragons', ['Obsidian', 'Earth'], '#a9b6bd', 'Rain and storms'),
+    hail: W('Hail', 'It is hailing!', 'Crystal and gem dragons', ['Crystal'], '#c4f0f4', 'Snow and ice'),
+    sleet: W('Sleet', 'Sleet is falling.', 'Ice and water dragons', ['Frost', 'Tide'], '#a4c4d8', 'Snow and ice'),
+    blizzard: W('Blizzard', 'Blizzard!', 'Ice and wind dragons', ['Frost', 'Tempest'], '#ffffff', 'Snow and ice'),
+    wind: W('Windstorm', 'A windstorm is blowing!', 'Wind and sky dragons', ['Tempest'], '#b8ffd8', 'Wind and fog'),
+    tornado: W('Tornado', 'Tornado!', 'Wind and war dragons', ['Tempest', 'War'], '#8f9c94', 'Wind and fog'),
+    sand: W('Sandstorm', 'Sandstorm!', 'Sand, wild and earth dragons', ['Dune', 'Earth'], '#e0b060', 'Wind and fog'),
+    fog: W('Fog', 'Thick fog is rolling in.', 'Shadow dragons', ['Shadow', 'Void'], '#8c9a9e', 'Wind and fog'),
+    leaves: W('Falling leaves', 'Autumn leaves are falling.', 'Forest and thorn dragons', ['Grove', 'Briar'], '#e88a30', 'Wind and fog'),
+    petals: W('Petal storm', 'Petals are filling the air!', 'Flower dragons', ['Bloom', 'Briar'], '#ff9cc8', 'Wind and fog'),
+    heat: W('Heatwave', 'Heatwave!', 'Sun and phoenix dragons', ['Solar', 'Phoenix'], '#ffc23a', 'Heat and fire'),
+    ash: W('Volcanic ash', 'Volcanic ash is falling!', 'Magma and metal dragons', ['Magma', 'Obsidian'], '#7a5a50', 'Heat and fire'),
+    rainbow: W('Rainbow', 'A rainbow!', 'Flower, gem and light dragons', ['Bloom', 'Crystal', 'Aurora'], '#ff70c0', 'Sky and magic'),
+    aurora: W('Northern lights', 'The northern lights are dancing.', 'Aurora dragons', ['Aurora'], '#4dffb0', 'Sky and magic'),
+    meteor: W('Meteor shower', 'Meteor shower!', 'Meteor and space dragons', ['Meteor', 'Cosmic'], '#ffb45e', 'Sky and magic'),
+    eclipse: W('Solar eclipse', 'The sun is going dark. A solar eclipse!', 'Eclipse and moon dragons', ['Eclipse', 'Lunar', 'Void'], '#8a4cff', 'Sky and magic'),
+    chaos: W('Chaos storm', 'CHAOS STORM!', 'Chaos, time, war and space dragons', ['Chaos', 'Time', 'War', 'Cosmic'], '#ff3d8b', 'Sky and magic'),
+  }),
+};
+/** What is on right now: up to three kinds of weather at once, oldest first. */
+export const weather = { on: [], night: false }, MOST = 3;
+export const loves = (d, kinds) => [].concat(kinds).some(k => WEATHERS[k]?.loves.includes(TYPE[STORE && d.kin || d.type]?.element));   // in the store edition a morph does not change strength, so not this either
 /** At night, night dragons have double power: Shadow, Eclipse, Lunar, the Night family, and the Dark, Void and Moon Gods. */
 export const isNight = d => ['Shadow', 'Eclipse', 'Lunar', 'Void'].includes(TYPE[d.type]?.element);
-export const doubled = d => loves(d, weather.now) || (!STORE && weather.night && isNight(d));
+/** Double is the most: several weathers, or weather and night, do not add up. */
+export const doubled = (d, on = weather.on, night = weather.night) => loves(d, on) || (!STORE && night && isNight(d));
 
 export function statsOf(d) {
   if (isGod(d)) return { hp: Infinity, power: Infinity };
