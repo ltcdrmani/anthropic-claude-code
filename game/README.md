@@ -38,6 +38,8 @@ Reloading is automatic: at once when the magazine is empty, and a top-up in quie
 - Each mission starts clear, rainy or stormy at random and can change while you play. Mission 7 is always a sandstorm. Rain makes it harder for enemies to see and hear you. Add `?weather=clear`, `rain` or `storm` to the address to choose the starting weather.
 - Missions 3, 4, 5, 6, 8, 9 and 10 have a helicopter (blue on the compass). Its rockets reload by themselves, and its landing pad repairs it.
 
+Infinite health is on by default. Switch it off in the main menu or the pause menu; it also covers the tank and the helicopter.
+
 ## Where to change things
 
 - `js/levels.js`: missions, enemy placement and `diffFor`, the difficulty curve

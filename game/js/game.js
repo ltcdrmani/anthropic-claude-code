@@ -79,6 +79,7 @@ export class Game {
   // ---------- damage ----------
   hurtPlayer(d, from) {
     const P = this.player; if (P.dead || P.invuln > 0 || this.state !== 'play') return; if (from) this.ui.hitFrom(Math.atan2(-(from.x - P.x), -(from.z - P.z)) - this.cam.yaw);
+    if (this.endless) { if (P.tank) this.fx.impact(V(P.x, P.y + 1.6, P.z), 'metal'); else if (P.hurtT > .4) { P.hurtT = .25; audio.hurt(); } return; } // infinite health: you feel the hit but lose nothing
     if (P.tank) { P.tank.hp -= d; this.fx.impact(V(P.x, P.y + 1.6, P.z), 'metal'); if (P.tank.air) { if (P.tank.hp <= 0) shotDown(this); return; } if (P.tank.hp <= 0) { const t = P.tank; this.leaveTank(); this.fx.explode(t.x, 1.5, t.z, 8); audio.boom(t.x, t.z); this.burn(t.m.root); this.fx.blaze(t.x, 1.8, t.z, 1.2, 40); t.dead = true; P.hp = Math.min(P.hp, 60); P.invuln = 1.5; this.tankT = 14; this.ui.toast('Tank lost. A replacement is on its way.'); } return; }
     P.hp -= d * (P.boost > 0 ? .5 : 1); P.hurtT = 0; audio.hurt(); this.fx.shake = Math.max(this.fx.shake, .16); if (P.hp <= 0) { P.hp = 0; this.die(); }
   }
