@@ -131,3 +131,4 @@ body:not(.fighting) #mind{display:none}
 .elems{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 8px}.elems button{min-height:44px;padding:0 13px;border:0;border-radius:5px 15px;background:var(--d);color:#fff;font-weight:800;box-shadow:inset 0 0 0 2px #ffffff26}.elems button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--c),0 0 14px -2px var(--c)}.elAbout{margin:0 0 9px;font-size:16px}
 body.ammo :is(#gun,#titan,#snipe,#slayer,#laser,#ak,#blaster){box-shadow:inset 0 -3px 0 var(--ammo);transition:box-shadow .3s}
 .drills .godly{background:linear-gradient(120deg,#8a5a08,#1c3c9c);box-shadow:inset 0 0 0 2px #ffcf6b}.drills .godly:hover{background:linear-gradient(120deg,#a06a0c,#264cb8)}.drills .godly small{color:#ffe9b8}.drills .godly em{color:#fff}
+.tag.wet::after{content:' ×2';color:#7fe4ff;font-weight:900}.tag.wet{box-shadow:0 0 0 2px #38b8ff}

@@ -204,11 +204,16 @@ export const BOSSES = { darkgod: { a: 0xff5060, b: 0x70000c, shield: 0xff1030, d
 export const isBoss = d => d.type in BOSSES;
 export const stageOf = d => isGod(d) || (isBoss(d) && !(STORE && d.kin)) ? 2 : d.level >= 12 ? 2 : d.level >= 5 ? 1 : 0;
 
+/** The weather. In the rain, water and sea dragons have double power: Tide, Abyss, the Sea family and the Sea God. */
+export const weather = { rain: false };
+export const isWet = d => TYPE[d.type]?.element === 'Tide' || TYPE[d.type]?.element === 'Abyss';
+export const soaked = d => !STORE && weather.rain && isWet(d);
+
 export function statsOf(d) {
   if (isGod(d)) return { hp: Infinity, power: Infinity };
   const own = TYPE[STORE && d.kin || d.type];   // in the store edition a morph changes looks and moves, not strength
   const m = TIER_MULT[own.tier] * STAGES[stageOf(d)].mult * (1 + .12 * (d.level - 1)) * (d.boost || 1) * (evoOf(d)?.mult ?? 1), T = d.train;   // `boost`: strength from growing, never saved
-  const k = own.might; return { hp: Math.round(310 * m * (k?.hp ?? 1) * (1 + TRAIN_GAIN * (T?.health || 0))), power: Math.round(14 * m * (k?.power ?? 1) * (1 + TRAIN_GAIN * (T?.power || 0)) * 10) / 10 };
+  const k = own.might; return { hp: Math.round(310 * m * (k?.hp ?? 1) * (1 + TRAIN_GAIN * (T?.health || 0))), power: Math.round(14 * m * (k?.power ?? 1) * (1 + TRAIN_GAIN * (T?.power || 0)) * (soaked(d) ? 2 : 1) * 10) / 10 };
 }
 
 /** The four buttons, plus the Divine dragon's railgun. `range` is the reach beyond the two bodies; `cd` is seconds between uses. */

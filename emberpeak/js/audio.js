@@ -14,6 +14,11 @@ export function start() {
   document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : ac.resume());
 }
 export function setVolume(v) { Object.assign(vol, v); if (!ac) return; music.gain.setTargetAtTime(vol.mute ? 0 : vol.music * .5, ac.currentTime, .05); fx.gain.setTargetAtTime(vol.mute ? 0 : vol.fx * .9, ac.currentTime, .03); }
+/** The sound of rain, from silent (0) to a downpour (1). */
+let drops; export function rain(k) {
+  if (!ac || (!drops && !k)) return; if (!drops) { const s = ac.createBufferSource(), h = ac.createBiquadFilter(), l = ac.createBiquadFilter(); drops = ac.createGain(); s.buffer = noiseBuf; s.loop = true; h.type = 'highpass'; h.frequency.value = 500; l.type = 'lowpass'; l.frequency.value = 5200; drops.gain.value = 0; s.connect(h); h.connect(l); l.connect(drops); drops.connect(fx); s.start(); }
+  drops.gain.setTargetAtTime(k * .07, ac.currentTime, .4);
+}
 export function play(m) { if (mode === m) return; mode = m; step = 0; if (ac) next = ac.currentTime + .08; }
 
 function tone(bus, t, f, dur, { type = 'sine', g = .2, to = f, a = .005, cut = 0, det = 0, q = .7 } = {}) {

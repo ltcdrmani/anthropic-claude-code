@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FORMS } from '../js/forms.js';
-import { TYPES, TYPE, statsOf, stageOf, movesOf, formOf, BOSSES } from '../js/data.js';
+import { TYPES, TYPE, statsOf, stageOf, movesOf, formOf, BOSSES, weather } from '../js/data.js';
 import { FURY, fighter, hit, use, think, tick, ready, alive, shoot, slay, GUN, TITAN } from '../js/combat.js';
 import { fresh, clean, buyEgg, hatch, win, active, rivalFor, openChest, ownAll, evolve, trained } from '../js/state.js';
 
@@ -167,4 +167,9 @@ test('the owner\'s guns shoot through a god\'s shield; other infinite hits do no
   const me = fighter({ type: 'fire', level: 13 }), god = () => { const g = fighter({ type: 'darkgod', level: 13 }); g.wardUntil = 99; return g; }, a = god(), b = god();
   assert.ok(shoot(me, a, 1, () => .5, Infinity, 'gun').dmg > 0 && a.hp < a.max);
   assert.ok(shoot(me, b, 1, () => .5, Infinity, true).immune && b.hp === b.max);
+});
+
+test('rain doubles the power of water and sea dragons, and nothing else', () => {
+  const T = ['tide', 'abyss', 'f-kraken', 'seagod', 'fire', 'frost', 'f-lava', 'divine'].map(type => ({ type, level: 12 })), dry = T.map(statsOf); weather.rain = true; const wet = T.map(statsOf); weather.rain = false;
+  T.forEach((d, i) => { assert.equal(wet[i].hp, dry[i].hp); const k = wet[i].power === Infinity ? 1 : wet[i].power / dry[i].power; assert.ok(Math.abs(k - (i < 4 ? 2 : 1)) < .01, d.type + ' ' + k); });
 });

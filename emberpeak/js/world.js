@@ -90,9 +90,9 @@ export class World {
   }
 
   sky(renderer) {
-    const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: this.uSun, uTime: time },
+    const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: this.uSun, uTime: time, uRain: this.uRain = { value: 0 } },
       vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
-      fragmentShader: `uniform float uTime; varying vec3 vD; ${SKY} ${NOISE}
+      fragmentShader: `uniform float uTime, uRain; varying vec3 vD; ${SKY} ${NOISE}
  vec2 hit(vec3 d,vec3 c,float r){ float b=dot(d,c); float k=b*b-dot(c,c)+r*r; return vec2(k,b-sqrt(max(k,0.))); }
  vec3 world(vec3 d,vec3 c,float r,vec3 a,vec3 b,vec3 bg,float sc){ vec2 h=hit(d,c,r); if(h.x<0.||h.y<0.) return bg; vec3 n=(d*h.y-c)/r; float l=max(dot(n,normalize(uSun+vec3(.5,.1,.9))),0.); float band=fb(vec2(n.y*sc+fb(n.xz*3.)*1.2,n.x*.8)*2.); vec3 s=mix(a,b,smoothstep(.25,.65,band)); float rim=pow(1.-max(dot(n,-d),0.),3.); s=s*l*1.0+rim*vec3(.35,.6,.75)*.35; return mix(bg,bg*.8+s*.85,smoothstep(0.,.02*r,sqrt(h.x))*.92); }
  void main(){ vec3 d=normalize(vD); vec3 c=skyCol(d);
@@ -102,6 +102,7 @@ export class World {
   c=world(d,vec3(3.4,3.1,-5.),.26,vec3(.7,.75,.8),vec3(.45,.5,.6),c,5.); c=world(d,vec3(.8,4.4,-5.),.13,vec3(.8,.6,.5),vec3(.6,.4,.4),c,5.);
   if(d.y>.01){ vec2 u=d.xz/(d.y+.12); float n=fb(u*1.1+vec2(uTime*.004,0.)); float n2=fb(u*2.6-vec2(uTime*.006,3.)); float cl=smoothstep(.47,.8,n+n2*.32)*smoothstep(.02,.18,d.y); float li=pow(max(dot(d,uSun),0.),3.); vec2 su=normalize(uSun.xz)*.16; float thick=fb((u+su)*1.1+vec2(uTime*.004,0.))+fb((u+su)*2.6-vec2(uTime*.006,3.))*.32, edge=clamp((n+n2*.32-thick)*3.2+.45,0.,1.); vec3 cc=mix(vec3(.26,.33,.46),mix(vec3(.80,.84,.90),vec3(1.45,1.02,.70),li*.85+.12),edge); c=mix(c,cc,cl*.82);   // clouds: bright toward the sun, blue in their own shade
    vec2 az=normalize(d.xz+1e-5); vec2 sw=az*2.6+ns(az*3.+uTime*.05)*.9+d.y*.7; float band=smoothstep(.42,.85,ns(sw*1.7+vec2(uTime*.05,-uTime*.03)))*smoothstep(.22,.36,d.y)*smoothstep(.85,.4,d.y); float ray=.55+.45*ns(az*24.+uTime*.3); c+=mix(vec3(.10,.95,.62),vec3(.55,.25,1.),smoothstep(.3,.7,d.y))*band*ray*(1.-cl)*smoothstep(.55,-.2,dot(d,uSun))*.42; }   // northern lights, away from the sun
+  if(uRain>0.){ vec2 u=d.xz/(max(d.y,0.)+.16); float n=fb(u*1.3+vec2(uTime*.02,0.)); vec3 g=mix(vec3(.13,.24,.28),mix(vec3(.11,.155,.20),vec3(.42,.49,.54),n),smoothstep(.0,.22,d.y)); c=mix(c,g,uRain*.93); }   // rain clouds
   gl_FragColor=vec4(c,1.); }` });
     const m = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), mat); m.frustumCulled = false; m.renderOrder = -5; this.scene.add(m);
     // reflections for scales and eyes come from the same sky, with a forest-coloured floor
