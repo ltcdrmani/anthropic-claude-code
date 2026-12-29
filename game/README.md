@@ -51,6 +51,8 @@ Infinite health is on by default. Switch it off in the main menu or the pause me
 - `js/flight.js`: the helicopter
 - `js/look.js`: weathering, fog, clouds and mountains
 
+After changing a `.glb` or `.hdr` file, run `python3 tools/pack.py`: the game loads the packed copies in `assets/packed/`.
+
 ## Credits
 
 - [three.js](https://threejs.org) 0.180 (MIT), in `vendor/`

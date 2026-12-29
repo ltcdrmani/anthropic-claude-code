@@ -11,6 +11,19 @@ export const A = { tex: {}, mat: {}, uniforms: {}, sky: {}, soldier: null, stone
 const base = new URL('../assets/', import.meta.url).href;
 const texLoader = new THREE.TextureLoader();
 
+// Models and sky lighting come packed as JavaScript (see tools/pack.py), so they load for public visitors too.
+async function packed(name) {
+  const s = atob((await import(`../assets/packed/${name}.js`)).default), b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b.buffer;
+}
+const model = async name => new GLTFLoader().parseAsync(await packed(name), '');
+async function hdrTex(name) {
+  const d = new HDRLoader().parse(await packed(name)), t = new THREE.DataTexture(d.data, d.width, d.height, THREE.RGBAFormat, d.type);
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.LinearSRGBColorSpace; t.generateMipmaps = false; t.flipY = true; t.needsUpdate = true;
+  return t;
+}
+
 async function tex(name, srgb = true, ext = 'jpg') {
   const t = await texLoader.loadAsync(`${base}tex/${name}.${ext}`);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -36,8 +49,8 @@ export async function loadAssets(progress) {
   const tick = v => { progress(++done / total); return v; };
   await Promise.all([
     ...names.map(async ([n, s = 1, e]) => { A.tex[n] = await tex(n, !!s, e); tick(); }),
-    new GLTFLoader().loadAsync(base + 'model/people.glb').then(g => { A.soldier = g; tick(); }),
-    new GLTFLoader().loadAsync(base + 'model/stone.glb').then(g => { g.scene.traverse(o => { if (o.isMesh) A.stone = o.geometry; }); tick(); }),
+    model('people').then(g => { A.soldier = g; tick(); }),
+    model('stone').then(g => { g.scene.traverse(o => { if (o.isMesh) A.stone = o.geometry; }); tick(); }),
   ]);
   for (const n of PEOPLE) A.tex['h_' + n].flipY = A.tex['h_' + n + '_n'].flipY = false;
 
@@ -121,7 +134,7 @@ transformed.x += b * ${amp} * uWind * (.55 + sin(uTime * 2.1 + ph) + .45 * sin(u
 
 export async function loadSky(renderer, name) {
   if (A.sky[name]) return A.sky[name];
-  const [hdr, bg] = await Promise.all([new HDRLoader().loadAsync(`${base}sky/${name}.hdr`), texLoader.loadAsync(`${base}sky/${name}.jpg`)]);
+  const [hdr, bg] = await Promise.all([hdrTex(name), texLoader.loadAsync(`${base}sky/${name}.jpg`)]);
   hdr.mapping = bg.mapping = THREE.EquirectangularReflectionMapping;
   bg.colorSpace = THREE.SRGBColorSpace;
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(hdr).texture;
